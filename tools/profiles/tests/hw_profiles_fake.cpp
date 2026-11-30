@@ -6,6 +6,8 @@
 
 #include "hw_profiles_fake.h"
 
+#include <cstdio>
+
 #include "rp_hw-profiles.h"
 
 namespace fake {
@@ -166,6 +168,22 @@ int rp_HPWriteUserDefinedValue(const char* key, int value) {
         return fake::state().writeError;
     }
     fake::state().user[key] = static_cast<uint32_t>(value);
+    return RP_HP_OK;
+}
+
+// The printers of the library: a marker line each, to see that the tool calls them.
+int rp_HPPrint() {
+    std::printf("PROFILE OF THE BOARD\n");
+    return fails("rp_HPPrint") ? RP_HP_EU : RP_HP_OK;
+}
+
+int rp_HPPrintAll() {
+    std::printf("ALL PROFILES\n");
+    return RP_HP_OK;
+}
+
+int rp_HPPrintPivotTable(char* keys) {
+    std::printf("TABLE %s\n", keys);
     return RP_HP_OK;
 }
 

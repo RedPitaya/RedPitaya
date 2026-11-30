@@ -11,6 +11,7 @@
 #include <cstring>
 #include <string_view>
 
+#include "profiles_spec.h"
 #include "rp-cli/error.h"
 #include "rp_hw-profiles.h"
 
@@ -123,28 +124,6 @@ auto hpDetails(const char* call, int code) -> Json {
 }
 
 }  // namespace
-
-auto legacyKeys() -> const std::vector<LegacyKey>& {
-    static const std::vector<LegacyKey> keys = {
-        {"osc_rate", "board.oscillator_hz"},
-        {"fast_adc_bits", "fast_adc.bits"},
-        {"fast_adc_fs", "fast_adc.full_scale_v"},
-        {"fast_dac_fs", "fast_dac.full_scale_v"},
-        {"is_dac_50ohm", "fast_dac.load_50ohm"},
-        {"is_daisy_clock_sync", "features.daisy_clock_sync"},
-        {"gpio_n", "gpio.n"},
-        {"gpio_p", "gpio.p"},
-        {"e3", "e3.present"},
-        {"e3_gpio", "e3.high_speed_gpio"},
-        {"e3_qspi", "e3.qspi_emmc"},
-    };
-    return keys;
-}
-
-auto userKeys() -> const std::vector<std::string>& {
-    static const std::vector<std::string> keys = {"fast_adc_rate", "fast_dac_rate", "spec_max_rate", "adc_low_pass", "dac_low_pass", "gen_min_speed", "gen_max_speed"};
-    return keys;
-}
 
 auto findPath(const Json& root, const std::string& path) -> const Json* {
     const Json* node = &root;
@@ -310,46 +289,10 @@ auto addFailureWarnings(rp::cli::Output& out, const std::vector<Failure>& failur
     }
 }
 
-auto allowedKeys(const std::vector<std::string>& keys) -> Json {
-    Json list = Json::array();
-    for (const auto& key : keys) {
-        list.pushBack(key);
-    }
-    return list;
-}
-
-auto legacyKeyNames() -> std::vector<std::string> {
-    std::vector<std::string> names;
-    for (const auto& k : legacyKeys()) {
-        names.emplace_back(k.key);
-    }
-    return names;
-}
-
-auto requireUserKey(const std::string& key) -> void {
-    for (const auto& k : userKeys()) {
-        if (k == key) {
-            return;
-        }
-    }
-    Json details = Json::object();
-    details["key"] = key;
-    details["allowed"] = allowedKeys(userKeys());
-    fail(Exit::Param, "Unknown user-defined key '" + key + "'", details);
-}
-
-auto requireArgs(int argc, int needed, const char* action, const char* usage) -> void {
-    if (argc < needed) {
-        Json details = Json::object();
-        details["action"] = action;
-        fail(Exit::Param, std::string("Missing arguments of ") + action, details, std::string("Usage: profiles ") + usage);
-    }
-}
-
 // The state of a user-defined key after -w/-r.
 auto userValue(const std::string& key) -> Json {
     std::vector<Failure> failures;
-    Json profile = readProfile(failures);
+    const Json profile = readProfile(failures);
     const Json* item = findPath(profile, "user_defined." + key);
     Json result = Json::object();
     result["key"] = key;
@@ -363,61 +306,57 @@ auto userValue(const std::string& key) -> Json {
 
 }  // namespace
 
-auto jsonMain(int argc, char** argv, rp::cli::Output& out) -> int {
-    const std::string action = argc >= 2 ? argv[1] : "-p";
-
-    if (action == "-p") {
-        if (argc > 2) {
-            fail(Exit::Param, "Too many arguments for -p");
-        }
+auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
+    const std::string& action = values.action();
+    if (action.empty() || action == "print") {
         std::vector<Failure> failures;
         out.result() = readProfile(failures);
         addFailureWarnings(out, failures);
         return 0;
     }
-    if (action == "-pa" || action == "-t") {
+    if (action == "print_all" || action == "table") {
         Json details = Json::object();
-        details["action"] = action;
-        fail(Exit::Param, "'" + action + "' has no JSON form", details, "Use --json alone (or -p --json) for the profile of this board.");
+        details["action"] = values.actionForm();
+        fail(Exit::Param, "'" + values.actionForm() + "' has no JSON form", details, "Use --json alone (or -p --json) for the profile of this board.");
     }
-    if (action == "-f" || action == "-n" || action == "-i" || action == "-c") {
-        if (argc > 2) {
-            fail(Exit::Param, "Too many arguments for " + action);
+    if (action == "fpga") {
+        const char* fpga = nullptr;
+        const int code = rp_HPGetFPGAVersion(&fpga);
+        if (code != RP_HP_OK) {
+            fail(Exit::Hw, "Cannot read the FPGA configuration name", hpDetails("rp_HPGetFPGAVersion", code));
         }
-        if (action == "-f") {
-            const char* fpga = nullptr;
-            const int code = rp_HPGetFPGAVersion(&fpga);
-            if (code != RP_HP_OK) {
-                fail(Exit::Hw, "Cannot read the FPGA configuration name", hpDetails("rp_HPGetFPGAVersion", code));
-            }
-            out.result()["fpga"] = fpga;
-        } else if (action == "-n") {
-            char* name = nullptr;
-            const int code = rp_HPGetModelName(&name);
-            if (code != RP_HP_OK) {
-                fail(Exit::Hw, "Cannot read the model name", hpDetails("rp_HPGetModelName", code));
-            }
-            out.result()["name"] = name;
-        } else if (action == "-i") {
-            rp_HPeModels_t model{};
-            const int code = rp_HPGetModel(&model);
-            if (code != RP_HP_OK) {
-                fail(Exit::Hw, "Cannot read the board model", hpDetails("rp_HPGetModel", code));
-            }
-            out.result()["model_id"] = static_cast<int>(model);
-        } else {
-            bool valid = false;
-            const int code = rp_HPGetIsValidEepromModel(&valid);
-            if (code != RP_HP_OK) {
-                fail(Exit::Hw, "Cannot check the model in the EEPROM", hpDetails("rp_HPGetIsValidEepromModel", code));
-            }
-            out.result()["eeprom_valid"] = valid;
-        }
+        out.result()["fpga"] = fpga;
         return 0;
     }
-    if (action == "-v") {
-        requireArgs(argc, 3, "-v", "-v KEY --json");
-        const std::string key = argv[2];
+    if (action == "name") {
+        char* name = nullptr;
+        const int code = rp_HPGetModelName(&name);
+        if (code != RP_HP_OK) {
+            fail(Exit::Hw, "Cannot read the model name", hpDetails("rp_HPGetModelName", code));
+        }
+        out.result()["name"] = name;
+        return 0;
+    }
+    if (action == "id") {
+        rp_HPeModels_t model{};
+        const int code = rp_HPGetModel(&model);
+        if (code != RP_HP_OK) {
+            fail(Exit::Hw, "Cannot read the board model", hpDetails("rp_HPGetModel", code));
+        }
+        out.result()["model_id"] = static_cast<int>(model);
+        return 0;
+    }
+    if (action == "check") {
+        bool valid = false;
+        const int code = rp_HPGetIsValidEepromModel(&valid);
+        if (code != RP_HP_OK) {
+            fail(Exit::Hw, "Cannot check the model in the EEPROM", hpDetails("rp_HPGetIsValidEepromModel", code));
+        }
+        out.result()["eeprom_valid"] = valid;
+        return 0;
+    }
+    if (action == "value") {
+        const std::string key = values.get<std::string>("key");
         for (const auto& k : legacyKeys()) {
             if (key == k.key) {
                 std::vector<Failure> failures;
@@ -434,35 +373,19 @@ auto jsonMain(int argc, char** argv, rp::cli::Output& out) -> int {
                 return 0;
             }
         }
-        Json details = Json::object();
-        details["key"] = key;
-        details["allowed"] = allowedKeys(legacyKeyNames());
-        fail(Exit::Param, "Unknown key '" + key + "'", details);
+        fail(Exit::Internal, "No profile path for the key '" + key + "'");  // the table and legacyKeys() disagree
     }
-    if (action == "-w") {
-        requireArgs(argc, 4, "-w", "-w KEY VALUE --json");
-        const std::string key = argv[2];
-        requireUserKey(key);
-        const std::string_view text = argv[3];
-        int value = 0;
-        const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
-        if (parsed.ec != std::errc() || parsed.ptr != text.data() + text.size() || value <= 0) {
-            Json details = Json::object();
-            details["key"] = key;
-            details["value"] = std::string(text);
-            fail(Exit::Param, "The value must be a positive integer", details);
-        }
-        const int code = rp_HPWriteUserDefinedValue(key.c_str(), value);
+    if (action == "write") {
+        const std::string key = values.get<std::string>("key");
+        const int code = rp_HPWriteUserDefinedValue(key.c_str(), values.get<int>("value"));
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot write the user-defined value", hpDetails("rp_HPWriteUserDefinedValue", code), "Run as root.");
         }
         out.result() = userValue(key);
         return 0;
     }
-    if (action == "-r") {
-        requireArgs(argc, 3, "-r", "-r KEY --json");
-        const std::string key = argv[2];
-        requireUserKey(key);
+    if (action == "remove") {
+        const std::string key = values.get<std::string>("key");
         const int code = rp_HPDeleteUserDefinedValue(key.c_str());
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot remove the user-defined value", hpDetails("rp_HPDeleteUserDefinedValue", code), "Run as root.");
@@ -470,10 +393,7 @@ auto jsonMain(int argc, char** argv, rp::cli::Output& out) -> int {
         out.result() = userValue(key);
         return 0;
     }
-    Json details = Json::object();
-    details["action"] = action;
-    details["allowed"] = allowedKeys({"-p", "-f", "-n", "-i", "-c", "-v KEY", "-w KEY VALUE", "-r KEY"});
-    fail(Exit::Param, "Unknown action '" + action + "'", details);
+    fail(Exit::Internal, "Unhandled action '" + action + "'");
 }
 
 }  // namespace profiles

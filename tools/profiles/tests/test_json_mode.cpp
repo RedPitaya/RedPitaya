@@ -5,8 +5,10 @@
 
 #include "hw_profiles_fake.h"
 #include "json_mode.h"
+#include "profiles_spec.h"
 #include "rp-cli/testing.h"
 #include "rp_hw-profiles.h"
+#include "text_mode.h"
 
 using profiles::Failure;
 using profiles::findPath;
@@ -22,10 +24,11 @@ class JsonMode : public ::testing::Test {
     void SetUp() override { fake::reset(); }
 };
 
-// Runs "profiles --json <args>" in the JSON mode body.
+// Runs "profiles --json <args>" through run(spec, ...).
 auto runJson(std::vector<std::string> args) -> rp::cli::testing::RunResult {
     args.insert(args.begin(), "--json");
-    return runInProcess("profiles", args, [](int argc, char** argv, rp::cli::Output& out) { return profiles::jsonMain(argc, argv, out); });
+    const auto spec = profiles::makeSpec();
+    return runInProcess(spec, args, [&](const rp::cli::Values& v, rp::cli::Output& out) { return profiles::dispatch(spec, v, out); });
 }
 
 auto contains(const std::string& text, const std::string& part) -> bool {
@@ -172,7 +175,7 @@ TEST_F(JsonMode, ValueTypesAreReal) {
 TEST_F(JsonMode, ValueErrors) {
     const auto unknown = runJson({"-v", "foo"});
     EXPECT_EQ(unknown.exitCode, 2);
-    EXPECT_TRUE(contains(unknown.out, R"("details":{"key":"foo","allowed":["osc_rate",)")) << unknown.out;
+    EXPECT_TRUE(contains(unknown.out, R"("details":{"argument":"key","value":"foo","expected":"enum","choices":["osc_rate",)")) << unknown.out;
     EXPECT_EQ(runJson({"-v"}).exitCode, 2);
     fake::state().failing = {"rp_HPGetFastADCBits"};
     const auto failed = runJson({"-v", "fast_adc_bits"});
@@ -181,16 +184,17 @@ TEST_F(JsonMode, ValueErrors) {
 }
 
 TEST_F(JsonMode, NoJsonFormForAllProfilesAndTable) {
-    for (const char* action : {"-pa", "-t"}) {
-        const auto r = runJson({action});
+    for (const std::vector<std::string>& args : {std::vector<std::string>{"-pa"}, std::vector<std::string>{"-t", "fast"}}) {
+        const auto r = runJson(args);
+        const std::string& action = args.front();
         EXPECT_EQ(r.exitCode, 2) << action;
         EXPECT_TRUE(contains(r.out, "has no JSON form")) << r.out;
     }
 }
 
 TEST_F(JsonMode, UnknownActionAndPrefixForms) {
-    // the text mode matches by prefix (-pxyz works as -p); the JSON mode takes exact forms only
-    for (const char* action : {"-x", "-pxyz", "-file", "--print"}) {
+    // exact forms only, in both modes (the old text mode took -pxyz as -p)
+    for (const char* action : {"-x", "-pxyz", "-file", "--prints"}) {
         const auto r = runJson({action});
         EXPECT_EQ(r.exitCode, 2) << action;
         EXPECT_TRUE(contains(r.out, R"("name":"E_PARAM")")) << action;
@@ -212,7 +216,7 @@ TEST_F(JsonMode, WriteErrors) {
     EXPECT_EQ(runJson({"-w", "fast_adc_rate"}).exitCode, 2);         // missing value
     EXPECT_EQ(runJson({"-w", "fast_adc_rate", "abc"}).exitCode, 2);  // not a number (the text mode crashes in std::stoi)
     EXPECT_EQ(runJson({"-w", "fast_adc_rate", "12x"}).exitCode, 2);  // trailing garbage
-    EXPECT_EQ(runJson({"-w", "fast_adc_rate", "-5"}).exitCode, 2);   // not positive
+    EXPECT_EQ(runJson({"-w", "fast_adc_rate", "-5"}).exitCode, 3);   // below the range [1..]: E_RANGE
     EXPECT_EQ(runJson({"-w", "osc_rate", "1"}).exitCode, 2);         // not a user-defined key
     EXPECT_EQ(runJson({"-r"}).exitCode, 2);
     EXPECT_TRUE(fake::state().user.empty());

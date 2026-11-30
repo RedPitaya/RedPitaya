@@ -28,8 +28,11 @@ endif()
 
 add_executable(profiles_tests
     ../src/json_mode.cpp
+    ../src/text_mode.cpp
+    ../src/profiles_spec.cpp
     hw_profiles_fake.cpp
-    test_json_mode.cpp)
+    test_json_mode.cpp
+    test_text_mode.cpp)
 target_include_directories(profiles_tests PRIVATE
     ../src
     ${RP_ROOT}/rp-api/api-hw-profiles/include)
