@@ -15,6 +15,8 @@
 #include <string>
 
 #include "common/version.h"
+#include "json_mode.h"
+#include "rp-cli/run.h"
 #include "rp.h"
 #include "rp_hw-profiles.h"
 
@@ -66,7 +68,9 @@ void usage(char** argv) {
     rp_HPPrintKeys();
 }
 
-int main(int argc, char** argv) {
+// The text mode as it always was: scripts of the OS parse this output (overlay.sh -f, startup.sh -i,
+// reboot.sh -v e3, getsysinfo.sh, bug_report.sh -p). Do not change it.
+static int legacyMain(int argc, char** argv) {
     if (argc < 2) {
         usage(argv);
         return EXIT_FAILURE;
@@ -291,4 +295,10 @@ int main(int argc, char** argv) {
     }
 
     return EXIT_SUCCESS;
+}
+
+int main(int argc, char** argv) {
+    return rp::cli::run("profiles", argc, argv, [](int argc, char** argv, rp::cli::Output& out) {
+        return out.isJson() ? profiles::jsonMain(argc, argv, out) : legacyMain(argc, argv);
+    });
 }

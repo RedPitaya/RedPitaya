@@ -9,6 +9,26 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
 
 project(profiles)
 
+option(BUILD_UNIT_TESTS "Build and run the unit tests of the JSON mode (host only)" OFF)
+
+## On the board (ARM) the tool itself is built. On the build host only the unit tests of the JSON
+## mode are built, against a fake hardware-profiles library (tests/hw_profiles_fake.cpp).
+if(${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm")
+    set(PROFILES_BUILD_TOOL ON)
+else()
+    set(PROFILES_BUILD_TOOL OFF)
+endif()
+
+if(NOT PROFILES_BUILD_TOOL)
+    if(BUILD_UNIT_TESTS AND NOT CMAKE_CROSSCOMPILING)
+        enable_testing()
+        add_subdirectory(tests)
+    else()
+        message(STATUS "profiles: nothing to build on ${CMAKE_SYSTEM_PROCESSOR} without BUILD_UNIT_TESTS")
+    endif()
+    return()
+endif()
+
 if(NOT DEFINED INSTALL_DIR)
     message(FATAL_ERROR,"Installation path not set.")
 endif()
@@ -53,7 +73,8 @@ include_directories(${INSTALL_DIR}/include)
 file(GLOB SOURCES "src/*.cpp")
 file(GLOB RP_HEADERS "src/*.h")
 
-add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC)
+# -Wno-psabi: GCC notes about the ARM ABI change of GCC 7.1 (rp-cli JSON templates), as in streaming_manager
+add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC -Wno-psabi)
 add_compile_definitions(ARCH_ARM)
 add_compile_options($<$<CONFIG:Debug>:-DTRACE_ENABLE>)
 add_compile_options(-Wall -Wpedantic -Wno-pointer-arith -Wextra -DVERSION=${VERSION} -DREVISION=${REVISION} $<$<CONFIG:Debug>:-g3> $<$<CONFIG:Release>:-Os> -ffunction-sections -fdata-sections)
@@ -62,7 +83,8 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_directories(${PROJECT_NAME} PRIVATE ${INSTALL_DIR}/lib)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE rp rp-hw-calib rp-hw-profiles rp-i2c rp-spi rp-gpio rp-hw i2c)
+# rp-cli-core: JSON output and exit codes of the console tools (rp-api/api-cli)
+target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-core rp rp-hw-calib rp-hw-profiles rp-i2c rp-spi rp-gpio rp-hw i2c)
 
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${INSTALL_DIR}/bin)
 

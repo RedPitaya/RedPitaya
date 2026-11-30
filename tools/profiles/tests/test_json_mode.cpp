@@ -1,0 +1,228 @@
+#include <gtest/gtest.h>
+
+#include <string>
+#include <vector>
+
+#include "hw_profiles_fake.h"
+#include "json_mode.h"
+#include "rp-cli/testing.h"
+#include "rp_hw-profiles.h"
+
+using profiles::Failure;
+using profiles::findPath;
+using profiles::readProfile;
+using rp::cli::Json;
+using rp::cli::toString;
+using rp::cli::testing::runInProcess;
+
+namespace {
+
+class JsonMode : public ::testing::Test {
+   protected:
+    void SetUp() override { fake::reset(); }
+};
+
+// Runs "profiles --json <args>" in the JSON mode body.
+auto runJson(std::vector<std::string> args) -> rp::cli::testing::RunResult {
+    args.insert(args.begin(), "--json");
+    return runInProcess("profiles", args, [](int argc, char** argv, rp::cli::Output& out) { return profiles::jsonMain(argc, argv, out); });
+}
+
+auto contains(const std::string& text, const std::string& part) -> bool {
+    return text.find(part) != std::string::npos;
+}
+
+}  // namespace
+
+TEST_F(JsonMode, FullProfileSections) {
+    std::vector<Failure> failures;
+    const Json p = readProfile(failures);
+    EXPECT_TRUE(failures.empty());
+    std::vector<std::string> keys;
+    for (const auto& [key, value] : p.asObject()) {
+        keys.push_back(key);
+    }
+    EXPECT_EQ(keys, (std::vector<std::string>{"board", "fpga", "fast_adc", "fast_dac", "slow_adc", "slow_dac", "ext_trigger", "gpio", "e3", "features", "user_defined"}));
+}
+
+TEST_F(JsonMode, FullProfileValuesAndTypes) {
+    std::vector<Failure> failures;
+    const Json p = readProfile(failures);
+    EXPECT_EQ(findPath(p, "board.model_id")->asInt(), STEM_125_14_v1_1);
+    EXPECT_EQ(findPath(p, "board.name")->asString(), "STEMlab 125-14 v1.1");
+    EXPECT_EQ(findPath(p, "board.zynq")->asString(), "Z7010");
+    EXPECT_EQ(findPath(p, "board.ram_mb")->asUInt(), 512u);
+    EXPECT_EQ(findPath(p, "board.oscillator_hz")->asUInt(), 125000000u);
+    EXPECT_EQ(findPath(p, "fpga.version")->asString(), "z10_125");
+    EXPECT_EQ(findPath(p, "fast_adc.channels")->asUInt(), 2u);
+    EXPECT_EQ(findPath(p, "fast_adc.bits")->asUInt(), 14u);
+    EXPECT_TRUE(findPath(p, "fast_adc.signed")->asBool());
+    EXPECT_DOUBLE_EQ(findPath(p, "fast_adc.full_scale_v")->asDouble(), 1.0);
+    EXPECT_EQ(toString(*findPath(p, "fast_adc.gain")), R"([{"lv":1,"hv":20},{"lv":1,"hv":20}])");
+    EXPECT_EQ(toString(*findPath(p, "fast_dac.out_full_scale_v")), "[1,1]");
+    EXPECT_EQ(findPath(p, "fast_dac.gen_max_hz")->asUInt(), 50000000u);
+    EXPECT_EQ(findPath(p, "slow_adc")->size(), 4u);
+    EXPECT_EQ(toString(findPath(p, "slow_adc")->at(size_t{0})), R"({"bits":12,"signed":false,"full_scale_v":3.5})");
+    EXPECT_EQ(toString(findPath(p, "gpio")->at("n")), "8");
+}
+
+TEST_F(JsonMode, ProfileFloatsUseShortDecimalForm) {
+    std::vector<Failure> failures;
+    const Json p = readProfile(failures);
+    // 1.1f is 1.10000002384185791015625; the JSON shows what the profile source says
+    EXPECT_EQ(toString(findPath(p, "slow_dac")->at(size_t{0}).at("full_scale_v")), "1.1");
+}
+
+TEST_F(JsonMode, UserDefinedValues) {
+    fake::state().user["fast_adc_rate"] = 100000000;
+    std::vector<Failure> failures;
+    const Json p = readProfile(failures);
+    EXPECT_EQ(toString(*findPath(p, "user_defined.fast_adc_rate")), R"({"default":125000000,"overridden":true,"value":100000000})");
+    EXPECT_EQ(toString(*findPath(p, "user_defined.gen_max_speed")), R"({"default":50000000,"overridden":false,"value":50000000})");
+    EXPECT_EQ(findPath(p, "user_defined")->size(), 7u);
+}
+
+TEST_F(JsonMode, FailingGetterGivesNullAndWarning) {
+    fake::state().failing = {"rp_HPGetFastADCBits", "rp_HPGetFastDACOutFullScale", "rp_HPGetSlowADCFullScale"};
+    std::vector<Failure> failures;
+    const Json p = readProfile(failures);
+    EXPECT_TRUE(findPath(p, "fast_adc.bits")->isNull());
+    EXPECT_EQ(toString(*findPath(p, "fast_dac.out_full_scale_v")), "[null,null]");
+    std::vector<std::string> fields;
+    for (const auto& f : failures) {
+        fields.push_back(f.field);
+        EXPECT_EQ(f.hpCode, RP_HP_EU);
+    }
+    EXPECT_EQ(fields,
+              (std::vector<std::string>{"fast_adc.bits",
+                                        "fast_dac.out_full_scale_v[0]",
+                                        "fast_dac.out_full_scale_v[1]",
+                                        "slow_adc[0].full_scale_v",
+                                        "slow_adc[1].full_scale_v",
+                                        "slow_adc[2].full_scale_v",
+                                        "slow_adc[3].full_scale_v"}));
+
+    const auto r = runJson({});
+    EXPECT_EQ(r.exitCode, 0);
+    EXPECT_TRUE(contains(r.out, R"("ok":true)"));
+    EXPECT_TRUE(contains(r.out, R"({"message":"Cannot read fast_adc.bits from the profile","details":{"field":"fast_adc.bits","hp_code":2}})")) << r.out;
+    EXPECT_TRUE(contains(r.err, "profiles: warning: Cannot read fast_adc.bits from the profile"));
+}
+
+TEST_F(JsonMode, FailingChannelCountGivesEmptyArrays) {
+    fake::state().failing = {"rp_HPGetFastADCChannelsCount"};
+    std::vector<Failure> failures;
+    const Json p = readProfile(failures);
+    EXPECT_TRUE(findPath(p, "fast_adc.channels")->isNull());
+    EXPECT_EQ(toString(*findPath(p, "fast_adc.gain")), "[]");
+}
+
+TEST_F(JsonMode, ModelErrorIsHwError) {
+    fake::state().modelError = RP_HP_ERE;
+    const auto r = runJson({});
+    EXPECT_EQ(r.exitCode, 6);
+    EXPECT_TRUE(contains(r.out, R"("name":"E_HW")"));
+    EXPECT_TRUE(contains(r.out, R"("details":{"call":"rp_HPGetModel","hp_code":3})")) << r.out;
+    EXPECT_TRUE(contains(r.out, R"("remedy":"Check the model in the EEPROM with 'profiles -c'.")"));
+}
+
+TEST_F(JsonMode, NoActionAndPrintAreTheFullProfile) {
+    const auto a = runJson({});
+    const auto b = runJson({"-p"});
+    EXPECT_EQ(a.exitCode, 0);
+    EXPECT_TRUE(contains(a.out, R"("result":{"board":{"model_id":2,)"));
+    // same result apart from elapsed_s
+    EXPECT_EQ(a.out.substr(0, a.out.find("\"elapsed_s\"")), b.out.substr(0, b.out.find("\"elapsed_s\"")));
+}
+
+TEST_F(JsonMode, ShortActions) {
+    EXPECT_TRUE(contains(runJson({"-f"}).out, R"("result":{"fpga":"z10_125"})"));
+    EXPECT_TRUE(contains(runJson({"-n"}).out, R"("result":{"name":"STEMlab 125-14 v1.1"})"));
+    EXPECT_TRUE(contains(runJson({"-i"}).out, R"("result":{"model_id":2})"));
+    EXPECT_TRUE(contains(runJson({"-c"}).out, R"("result":{"eeprom_valid":true})"));
+}
+
+TEST_F(JsonMode, ShortActionErrors) {
+    fake::state().failing = {"rp_HPGetFPGAVersion"};
+    const auto r = runJson({"-f"});
+    EXPECT_EQ(r.exitCode, 6);
+    EXPECT_TRUE(contains(r.out, R"("call":"rp_HPGetFPGAVersion")"));
+    EXPECT_EQ(runJson({"-f", "extra"}).exitCode, 2);
+}
+
+TEST_F(JsonMode, LegacyValueKeysAllResolve) {
+    std::vector<Failure> failures;
+    const Json p = readProfile(failures);
+    for (const auto& k : profiles::legacyKeys()) {
+        const Json* v = findPath(p, k.path);
+        ASSERT_NE(v, nullptr) << k.key << " -> " << k.path;
+        const auto r = runJson({"-v", k.key});
+        EXPECT_EQ(r.exitCode, 0) << k.key;
+        EXPECT_TRUE(contains(r.out, std::string(R"("result":{"key":")") + k.key + R"(","value":)" + toString(*v) + "}")) << r.out;
+    }
+    EXPECT_EQ(profiles::legacyKeys().size(), 11u);
+}
+
+TEST_F(JsonMode, ValueTypesAreReal) {
+    EXPECT_TRUE(contains(runJson({"-v", "fast_adc_bits"}).out, R"("value":14})"));
+    EXPECT_TRUE(contains(runJson({"-v", "is_daisy_clock_sync"}).out, R"("value":true})"));
+    EXPECT_TRUE(contains(runJson({"-v", "fast_adc_fs"}).out, R"("value":1})"));
+}
+
+TEST_F(JsonMode, ValueErrors) {
+    const auto unknown = runJson({"-v", "foo"});
+    EXPECT_EQ(unknown.exitCode, 2);
+    EXPECT_TRUE(contains(unknown.out, R"("details":{"key":"foo","allowed":["osc_rate",)")) << unknown.out;
+    EXPECT_EQ(runJson({"-v"}).exitCode, 2);
+    fake::state().failing = {"rp_HPGetFastADCBits"};
+    const auto failed = runJson({"-v", "fast_adc_bits"});
+    EXPECT_EQ(failed.exitCode, 6);
+    EXPECT_TRUE(contains(failed.out, R"("field":"fast_adc.bits")"));
+}
+
+TEST_F(JsonMode, NoJsonFormForAllProfilesAndTable) {
+    for (const char* action : {"-pa", "-t"}) {
+        const auto r = runJson({action});
+        EXPECT_EQ(r.exitCode, 2) << action;
+        EXPECT_TRUE(contains(r.out, "has no JSON form")) << r.out;
+    }
+}
+
+TEST_F(JsonMode, UnknownActionAndPrefixForms) {
+    // the text mode matches by prefix (-pxyz works as -p); the JSON mode takes exact forms only
+    for (const char* action : {"-x", "-pxyz", "-file", "--print"}) {
+        const auto r = runJson({action});
+        EXPECT_EQ(r.exitCode, 2) << action;
+        EXPECT_TRUE(contains(r.out, R"("name":"E_PARAM")")) << action;
+    }
+}
+
+TEST_F(JsonMode, WriteAndRemoveUserValue) {
+    const auto w = runJson({"-w", "fast_adc_rate", "100000000"});
+    EXPECT_EQ(w.exitCode, 0) << w.out;
+    EXPECT_TRUE(contains(w.out, R"("result":{"key":"fast_adc_rate","value":100000000,"default":125000000,"overridden":true})")) << w.out;
+    EXPECT_EQ(fake::state().user["fast_adc_rate"], 100000000u);
+
+    const auto r = runJson({"-r", "fast_adc_rate"});
+    EXPECT_EQ(r.exitCode, 0);
+    EXPECT_TRUE(contains(r.out, R"("result":{"key":"fast_adc_rate","value":125000000,"default":125000000,"overridden":false})")) << r.out;
+}
+
+TEST_F(JsonMode, WriteErrors) {
+    EXPECT_EQ(runJson({"-w", "fast_adc_rate"}).exitCode, 2);         // missing value
+    EXPECT_EQ(runJson({"-w", "fast_adc_rate", "abc"}).exitCode, 2);  // not a number (the text mode crashes in std::stoi)
+    EXPECT_EQ(runJson({"-w", "fast_adc_rate", "12x"}).exitCode, 2);  // trailing garbage
+    EXPECT_EQ(runJson({"-w", "fast_adc_rate", "-5"}).exitCode, 2);   // not positive
+    EXPECT_EQ(runJson({"-w", "osc_rate", "1"}).exitCode, 2);         // not a user-defined key
+    EXPECT_EQ(runJson({"-r"}).exitCode, 2);
+    EXPECT_TRUE(fake::state().user.empty());
+    fake::state().writeError = RP_HP_EU;
+    const auto r = runJson({"-w", "fast_adc_rate", "100"});
+    EXPECT_EQ(r.exitCode, 6);
+    EXPECT_TRUE(contains(r.out, R"("remedy":"Run as root.")"));
+}
+
+TEST_F(JsonMode, StdoutIsOneLine) {
+    const auto r = runJson({});
+    EXPECT_EQ(r.out.find('\n'), r.out.size() - 1);
+}
