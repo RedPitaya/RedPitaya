@@ -358,3 +358,12 @@ TEST(Parse, RangeMessageInPositionalNotation) {
     EXPECT_EQ(e.code, Exit::Range);
     EXPECT_NE(e.message.find("[0..50000000]"), std::string::npos) << e.message;
 }
+
+TEST(Parse, RemediesPointToHelpOrChoices) {
+    Error e = parseError(profilesLike(), {"-pxyz"});
+    EXPECT_EQ(e.remedy, "Run 'profiles --help' for the options.");
+    e = parseError(profilesLike(), {"-v", "foo"});
+    EXPECT_EQ(e.remedy, "Choices: osc_rate, fast_adc_bits, e3");
+    e = parseError(acquireLike(), {"99999"});
+    EXPECT_EQ(e.remedy, "Run 'acquire --help' for the options.");
+}

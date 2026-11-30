@@ -130,7 +130,7 @@ struct Target {
     const std::optional<Range>* range;
 };
 
-[[noreturn]] auto badValue(const Target& t, const std::string& text, const std::string& why, Json extra = Json::object()) -> void {
+[[noreturn]] auto badValue(const Target& t, const std::string& text, const std::string& why, Json extra = Json::object(), std::string remedy = {}) -> void {
     Json d = Json::object();
     d[t.key] = t.name;
     d["value"] = text;
@@ -138,7 +138,7 @@ struct Target {
     for (const auto& [k, v] : extra.asObject()) {
         d[k] = v;
     }
-    fail(Exit::Param, "Invalid value '" + text + "' for " + t.label + ": " + why, d);
+    fail(Exit::Param, "Invalid value '" + text + "' for " + t.label + ": " + why, d, std::move(remedy));
 }
 
 // At most one sign: "+5", "-5"; not "+-5" or "--5".
@@ -263,7 +263,17 @@ auto convert(const Target& t, const std::string& text) -> Value {
             if (!close.empty()) {
                 extra["suggestion"] = close;
             }
-            badValue(t, text, close.empty() ? "not one of the choices" : "not one of the choices (did you mean '" + close + "'?)", extra);
+            // the choices in the remedy: the text mode prints it as "hint:", as the old usage listed them
+            std::string list;
+            size_t shown = 0;
+            for (const auto& c : *t.choices) {
+                if (shown++ == 30) {
+                    list += ", ...";
+                    break;
+                }
+                list += (list.empty() ? "" : ", ") + c;
+            }
+            badValue(t, text, close.empty() ? "not one of the choices" : "not one of the choices (did you mean '" + close + "'?)", extra, "Choices: " + list);
         }
         case Type::String:
         case Type::Path:
@@ -296,10 +306,20 @@ class Parser {
     }
 
     auto run() -> Values {
-        for (m_i = 1; m_i < m_argc; ++m_i) {
-            token(m_argv[m_i]);
+        try {
+            for (m_i = 1; m_i < m_argc; ++m_i) {
+                token(m_argv[m_i]);
+            }
+            finish();
+        } catch (const CliError& e) {
+            if (!e.error().remedy.empty()) {
+                throw;
+            }
+            // every command-line error points to the help (printed as "hint:" in the text mode)
+            Error error = e.error();
+            error.remedy = "Run '" + m_spec.name() + " --help' for the options.";
+            throw CliError(std::move(error));
         }
-        finish();
         return std::move(m_values);
     }
 
