@@ -58,11 +58,12 @@ LIBRP_ARB_DIR		   	= rp-api/api-arb
 LIBRP_UPDATER_DIR		= rp-api/api-updater
 LIBRP_LA_DIR		   	= rp-api/api-la
 LIBRP_PTCC_DIR		   	= rp-api/api-ptcc
+LIBRP_CLI_DIR		   	= rp-api/api-cli
 ECOSYSTEM_DIR   		= Applications/ecosystem
 
-.PHONY: api librp librp250_12 librp_hw librp_dsp librp_hw_profiles librp_hw_calibration librp_hw_can librparb librp_sweep librpapp librpla libptcc
+.PHONY: api librp librp250_12 librp_hw librp_dsp librp_hw_profiles librp_hw_calibration librp_hw_can librparb librp_sweep librpapp librpla libptcc librp_cli
 
-api: librp librp_hw librp_hw_can librp_dsp librpapp librp_formatter librparb librp_sweep librpla librpupdater librp_calibration libptcc
+api: librp librp_hw librp_hw_can librp_dsp librpapp librp_formatter librparb librp_sweep librpla librpupdater librp_calibration libptcc librp_cli
 
 librp: librp250_12 librp_hw_calibration librp_hw_profiles
 	cmake -B$(abspath $(LIBRP_DIR)/build) -S$(abspath $(LIBRP_DIR)) $(CMAKEVAR)
@@ -95,6 +96,10 @@ librp_dsp: librp
 librp_sweep: librp
 	cmake -B$(abspath $(LIBRP_SWEEP_DIR)/build) -S$(abspath $(LIBRP_SWEEP_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(LIBRP_SWEEP_DIR)/build install -j$(CPU_CORES)
+
+librp_cli:
+	cmake -B$(abspath $(LIBRP_CLI_DIR)/build) -S$(abspath $(LIBRP_CLI_DIR)) $(CMAKEVAR)
+	$(MAKE) -C $(LIBRP_CLI_DIR)/build install -j$(CPU_CORES)
 
 librp_formatter:
 	cmake -B$(abspath $(LIBRP_FORMATTER_DIR)/build) -S$(abspath $(LIBRP_FORMATTER_DIR)) $(CMAKEVAR)
