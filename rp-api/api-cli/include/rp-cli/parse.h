@@ -31,6 +31,12 @@
 
 namespace rp::cli {
 
+// A deprecated option or action that was used; run() turns it into a warning.
+struct DeprecatedUse {
+    std::string form;  // as given: "-sdac", "--old"
+    Deprecation info;
+};
+
 class Values {
    public:
     // The chosen action ("" if the tool has actions but none was given and none is the default).
@@ -56,7 +62,10 @@ class Values {
         return has(name) ? get<T>(name) : fallback;
     }
 
+    auto deprecatedUses() const -> const std::vector<DeprecatedUse>& { return m_deprecated; }
+
     // Used by parse().
+    auto addDeprecatedUse(DeprecatedUse use) -> void { m_deprecated.push_back(std::move(use)); }
     auto setAction(std::string name, std::string form) -> void;
     auto add(const std::string& name, Value value) -> void;
     auto setDefault(const std::string& name, Value value) -> void;
@@ -66,6 +75,7 @@ class Values {
     std::string m_actionForm;
     std::map<std::string, std::vector<Value>, std::less<>> m_values;
     std::map<std::string, Value, std::less<>> m_defaults;
+    std::vector<DeprecatedUse> m_deprecated;
 };
 
 // argv[0] is the program name and is skipped.

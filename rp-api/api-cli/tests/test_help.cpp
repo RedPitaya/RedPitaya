@@ -24,6 +24,8 @@ auto sample() -> ToolSpec {
     s.option("calib").type(Type::Path).group("Calibration").kind(Kind::Destructive).help("Calibration file");
     s.action("info").alias("-i").alias("--info").help("Board info");
     s.action("value").alias("-v").arg("key", Type::Enum, "Key").argChoices({"a", "b"}).help("A value");
+    s.field("action", FieldType::String, "The action");
+    s.field("size", FieldType::UInt, "Samples").unit("samples").nullable();
     s.addStandardOptions();
     return s;
 }
@@ -104,9 +106,7 @@ TEST(Help, Version) {
 namespace {
 auto echoBody(const Values& v, Output& out) -> int {
     out.result()["action"] = v.action();
-    if (v.has("size")) {
-        out.result()["size"] = v.get<uint64_t>("size");
-    }
+    out.result()["size"] = v.has("size") ? Json(v.get<uint64_t>("size")) : Json();
     std::fputs("body ran\n", out.isJson() ? stderr : out.text());
     return 0;
 }
@@ -216,6 +216,7 @@ TEST(Help, GoldenText) {
         "Output:\n"
         "  -h, --help         Show this help and exit\n"
         "      --version      Show the version and exit\n"
+        "      --describe     Print the description of the tool as JSON and exit\n"
         "      --json         Print the result as one JSON line (rp-cli/1 envelope)\n"
         "      --quiet        Print no informational messages on stderr\n"
         "      --verbose      Print debug messages on stderr\n";
@@ -234,4 +235,14 @@ TEST(Help, WidthFromColumns) {
     ::setenv("COLUMNS", "junk", 1);
     EXPECT_EQ(renderHelp(sample()), renderHelp(sample(), 80));  // unreadable: 80
     ::unsetenv("COLUMNS");
+}
+
+TEST(Help, DefaultOnlyWithJson) {
+    ToolSpec s("t", "T");
+    s.action("print").alias("-p").help("Print").isDefault(true);
+    s.action("list").alias("-l").help("List");
+    s.addStandardOptions();
+    const std::string h = renderHelp(s, 100);
+    EXPECT_NE(h.find("Print (default with --json)"), std::string::npos) << h;
+    EXPECT_EQ(h.find("Print (default)"), std::string::npos);
 }

@@ -354,6 +354,9 @@ class Parser {
                 }
                 m_action = &a;
                 m_actionForm = t;
+                if (a.deprecation()) {
+                    m_values.addDeprecatedUse({t, *a.deprecation()});
+                }
                 return;
             }
         }
@@ -444,6 +447,9 @@ class Parser {
             Json d = Json::object();
             d["option"] = form;
             fail(Exit::Param, "Option '" + form + "' is given more than once", d);
+        }
+        if (o.deprecation() && !m_values.isExplicit(o.name())) {
+            m_values.addDeprecatedUse({form, *o.deprecation()});
         }
         m_values.add(o.name(), std::move(value));
         m_formsUsed[o.name()] = form;

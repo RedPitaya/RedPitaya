@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "rp-cli/describe.h"
 #include "rp-cli/help.h"
 
 #ifndef _WIN32
@@ -30,6 +31,7 @@ struct StandardFlags {
     Verbosity verbosity = Verbosity::Normal;
     bool help = false;  // run(spec): answered before the full parse
     bool version = false;
+    bool describe = false;
 };
 
 // Removes the standard flags from argv in place; returns the new argc.
@@ -279,6 +281,8 @@ auto scanStandardFlags(const ToolSpec& spec, int argc, char** argv) -> StandardF
             flags.help = true;
         } else if (arg == "--version" && spec.hasStandard("version")) {
             flags.version = true;
+        } else if (arg == "--describe" && spec.hasStandard("describe")) {
+            flags.describe = true;
         } else if (arg == "--json" && spec.hasStandard("json")) {
             flags.mode = OutputMode::Json;
         } else if (arg == "--quiet" && spec.hasStandard("quiet")) {
@@ -315,14 +319,20 @@ auto runWithStreams(std::string_view tool, int argc, char** argv, const Body& bo
 auto runSpecWithStreams(const ToolSpec& spec, int argc, char** argv, const SpecBody& body, std::FILE* out, std::FILE* err) -> int {
     const StandardFlags flags = scanStandardFlags(spec, argc, argv);
     Output output(spec.name(), flags.mode, flags.verbosity, out, err);
+    output.bind(&spec);
     SignalGuard signals(output);
     return complete(output, [&]() -> int {
         if (const auto problems = spec.validate(); !problems.empty()) {
             throw CliError(tableProblems(problems));
         }
-        // --help and --version win over everything else on the command line, also over a missing
-        // required argument ("acquire --help" without SIZE)
+        // --describe, --help and --version win over everything else on the command line, also over a
+        // missing required argument ("acquire --help" without SIZE)
+        if (flags.describe) {
+            // always JSON, without an envelope: it is read by programs
+            return output.finishRaw(toString(describe(spec)));
+        }
         if (flags.help) {
+            output.skipResultCheck();
             const std::string text = renderHelp(spec);
             if (output.isJson()) {
                 output.result()["help"] = text;
@@ -332,6 +342,7 @@ auto runSpecWithStreams(const ToolSpec& spec, int argc, char** argv, const SpecB
             return 0;
         }
         if (flags.version) {
+            output.skipResultCheck();
             if (output.isJson()) {
                 output.result() = versionJson(spec);
             } else {
@@ -340,6 +351,22 @@ auto runSpecWithStreams(const ToolSpec& spec, int argc, char** argv, const SpecB
             return 0;
         }
         const Values values = parse(spec, argc, argv);
+        output.setAction(values.action());
+        for (const auto& use : values.deprecatedUses()) {
+            Json details = Json::object();
+            details["form"] = use.form;
+            details["since"] = use.info.since;
+            details["replacement"] = use.info.replacement;
+            details["note"] = use.info.note;
+            std::string message = "'" + use.form + "' is deprecated";
+            if (!use.info.since.empty()) {
+                message += " since " + use.info.since;
+            }
+            if (!use.info.replacement.empty()) {
+                message += ": use " + use.info.replacement;
+            }
+            output.warn(message, std::move(details));
+        }
         return body(values, output);
     });
 }

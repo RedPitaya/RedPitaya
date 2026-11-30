@@ -22,6 +22,9 @@
 #include <variant>
 #include <vector>
 
+#include "rp-cli/error.h"
+#include "rp-cli/result.h"
+
 namespace rp::cli {
 
 enum class Type { Flag, Bool, Int, UInt, Float, String, Enum, Path };
@@ -31,6 +34,21 @@ enum class Kind { Read, Configure, Destructive };
 
 auto typeName(Type type) -> const char*;  // "flag", "bool", "int", ...
 auto kindName(Kind kind) -> const char*;  // "read", "configure", "destructive"
+
+// An option or action that still works but should not be used any more. Using it adds a warning
+// (stderr; "warnings" in JSON mode); --describe shows it.
+struct Deprecation {
+    std::string since;        // build or version, e.g. "3.06"
+    std::string replacement;  // what to use instead, e.g. "--freq"
+    std::string note;
+};
+
+// A command line of the tool with what it does; runnableOnMock: it works without a board.
+struct Example {
+    std::string args;
+    std::string help;
+    bool runnableOnMock = false;
+};
 
 struct Range {
     double min = 0;
@@ -63,6 +81,7 @@ class OptionSpec {
     auto valueName(std::string name) -> OptionSpec&;  // shown in --help, default from the type
     auto hidden() -> OptionSpec&;
     auto standard() -> OptionSpec&;  // set by addStandardOptions()
+    auto deprecated(Deprecation info) -> OptionSpec&;
 
     auto name() const -> const std::string& { return m_name; }
     auto shortLetter() const -> char { return m_short; }
@@ -82,6 +101,7 @@ class OptionSpec {
     auto valueLabel() const -> std::string;
     auto isHidden() const -> bool { return m_hidden; }
     auto isStandard() const -> bool { return m_standard; }
+    auto deprecation() const -> const std::optional<Deprecation>& { return m_deprecation; }
     auto takesValue() const -> bool { return m_type != Type::Flag; }
 
    private:
@@ -103,6 +123,7 @@ class OptionSpec {
     std::string m_valueName;
     bool m_hidden = false;
     bool m_standard = false;
+    std::optional<Deprecation> m_deprecation;
 };
 
 // A positional argument of an action ("-v KEY": key).
@@ -130,7 +151,10 @@ class ActionSpec {
     auto option(std::string name) -> ActionSpec&;                      // an option allowed with this action
     auto kind(Kind kind) -> ActionSpec&;
     auto help(std::string text) -> ActionSpec&;
-    auto isDefault() -> ActionSpec&;  // the action when none is given
+    // The action when none is given. jsonOnly: the tool shows its help without an action in the text
+    // mode (profiles); --help says "(default with --json)".
+    auto isDefault(bool jsonOnly = false) -> ActionSpec&;
+    auto deprecated(Deprecation info) -> ActionSpec&;
 
     auto name() const -> const std::string& { return m_name; }
     auto aliases() const -> const std::vector<std::string>& { return m_aliases; }
@@ -140,6 +164,8 @@ class ActionSpec {
     auto kindOf() const -> Kind { return m_kind; }
     auto helpText() const -> const std::string& { return m_help; }
     auto defaultAction() const -> bool { return m_default; }
+    auto defaultOnlyWithJson() const -> bool { return m_defaultJsonOnly; }
+    auto deprecation() const -> const std::optional<Deprecation>& { return m_deprecation; }
 
    private:
     std::string m_name;
@@ -149,10 +175,27 @@ class ActionSpec {
     Kind m_kind = Kind::Read;
     std::string m_help;
     bool m_default = false;
+    bool m_defaultJsonOnly = false;
+    std::optional<Deprecation> m_deprecation;
 };
 
 class ToolSpec {
    public:
+    // The declaration of a result field in progress; converts to its handle.
+    class FieldDecl {
+       public:
+        FieldDecl(ToolSpec& spec, size_t index) : m_spec(spec), m_index(index) {}
+        auto unit(std::string unit) -> FieldDecl&;
+        auto action(std::string action) -> FieldDecl&;  // returned only by this action
+        auto nullable() -> FieldDecl&;                  // may be null (could not be read)
+        operator FieldRef() const { return FieldRef(m_index); }
+        auto ref() const -> FieldRef { return FieldRef(m_index); }
+
+       private:
+        ToolSpec& m_spec;
+        size_t m_index;
+    };
+
     ToolSpec(std::string name, std::string summary);
 
     auto description(std::string text) -> ToolSpec&;
@@ -160,7 +203,14 @@ class ToolSpec {
     // Adds an option; the reference stays valid while the spec lives.
     auto option(std::string name) -> OptionSpec&;
     auto action(std::string name) -> ActionSpec&;
-    // --help, --version, --json, --quiet, --verbose (long forms only; "-h" if the tool does not
+    // Declares a field of the JSON result:
+    //   const FieldRef rate = spec.field("fast_adc.rate_hz", FieldType::UInt, "ADC sample rate").unit("Hz").action("print");
+    // The tool writes it through the handle (Output::set, setField); --describe lists it.
+    auto field(std::string path, FieldType type, std::string help) -> FieldDecl;
+    auto example(Example example) -> ToolSpec&;
+    // Codes the tool returns besides the ones of the library (0, 1, 2, 3, 9, 10, 130).
+    auto exitCodes(std::vector<Exit> codes) -> ToolSpec&;
+    // --help, --version, --describe, --json, --quiet, --verbose (long forms only; "-h" if the tool does not
     // use it). An option the tool has already declared under one of these names is kept: the tool
     // gives the name its own meaning, run() does not interpret it then.
     auto addStandardOptions() -> ToolSpec&;
@@ -175,6 +225,11 @@ class ToolSpec {
     auto findAction(const std::string& name) const -> const ActionSpec*;
     // Is the standard option `name` (json, quiet, ...) the one of run(), not the tool's own?
     auto hasStandard(const std::string& name) const -> bool;
+    auto resultFields() const -> const std::vector<ResultField>& { return m_resultFields; }
+    auto fieldAt(FieldRef ref) const -> const ResultField&;  // std::out_of_range for a foreign handle
+    auto examples() const -> const std::vector<Example>& { return m_examples; }
+    // The codes of the library and the tool's own ones, sorted.
+    auto allExitCodes() const -> std::vector<Exit>;
 
     // Self-check of the table: duplicate names and forms, defaults out of range, gaps in the
     // positional indices, missing help... Empty when the table is fine.
@@ -187,6 +242,10 @@ class ToolSpec {
     std::string m_usage;
     std::deque<OptionSpec> m_options;
     std::deque<ActionSpec> m_actions;
+    std::vector<ResultField> m_resultFields;
+    friend class FieldDecl;
+    std::vector<Example> m_examples;
+    std::vector<Exit> m_exitCodes;
 };
 
 }  // namespace rp::cli

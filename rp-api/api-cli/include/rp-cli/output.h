@@ -25,10 +25,13 @@
 
 #include "rp-cli/error.h"
 #include "rp-cli/json.h"
+#include "rp-cli/result.h"
 
 namespace rp::cli {
 
 inline constexpr const char* kEnvelopeSchema = "rp-cli/1";
+
+class ToolSpec;
 
 enum class OutputMode { Text, Json };
 enum class Verbosity { Quiet, Normal, Verbose };
@@ -48,8 +51,18 @@ class Output {
     auto errStream() const -> std::FILE* { return m_err; }
     auto startTime() const -> std::chrono::steady_clock::time_point { return m_start; }
 
-    // JSON mode: the result object of the envelope.
+    // JSON mode: the result object of the envelope. Prefer set(): a value written here directly is
+    // only checked before the envelope is printed.
     auto result() -> Json&;
+
+    // The declared fields: run(spec) binds the table and the action of the command line.
+    auto bind(const ToolSpec* spec) -> void { m_spec = spec; }
+    auto setAction(std::string action) -> void { m_action = std::move(action); }
+    // Writes a declared field (setField): one index per "[]" of its path.
+    auto set(FieldRef field, Json value) -> void;
+    auto set(FieldRef field, std::initializer_list<size_t> indices, Json value) -> void;
+    // The result was made by the library itself (--help, --version in JSON mode): not checked.
+    auto skipResultCheck() -> void { m_checkResult = false; }
     // The stream for the tool's own text output (stdout unless redirected in tests).
     auto text() -> std::FILE*;
 
@@ -60,8 +73,9 @@ class Output {
     // stderr in every mode; in JSON mode also into "warnings" as {"message":..., "details":{...}}.
     auto warn(std::string_view message, Json details = Json::object()) -> void;
 
-    // JSON mode: prints the success envelope. Text mode: checks that the tool's own output on the
-    // stdout stream was written. Returns 0, or 10 (E_IO) if stdout could not be written; the reason
+    // JSON mode: checks the result against the declared fields of the action (bound table), then
+    // prints the success envelope; a mismatch is E_INTERNAL in strict mode, warnings otherwise.
+    // Text mode: checks that the tool's own output on the stdout stream was written. Returns 0, or 10 (E_IO) if stdout could not be written; the reason
     // goes to stderr then.
     auto finishOk() -> int;
     // JSON mode: prints the error envelope to stdout.
@@ -69,6 +83,9 @@ class Output {
     // to stderr. Returns the exit code of the error.
     // Called after the output was finished, the error is still printed to stderr.
     auto finishError(const Error& error) -> int;
+    // Prints one line that is not an envelope (--describe) and finishes the output; in both modes.
+    // Returns 0, or 10 (E_IO) if stdout could not be written.
+    auto finishRaw(std::string_view line) -> int;
     auto finished() const -> bool { return m_finished.load(); }
     // True once the final line has started to go out (read by the signal handler of run()).
     auto finishing() const -> bool { return m_finishing.load(); }
@@ -90,6 +107,9 @@ class Output {
     std::mutex m_mutex;
     std::atomic<bool> m_finished{false};
     std::atomic<bool> m_finishing{false};
+    const ToolSpec* m_spec = nullptr;
+    std::string m_action;
+    bool m_checkResult = true;
 };
 
 }  // namespace rp::cli

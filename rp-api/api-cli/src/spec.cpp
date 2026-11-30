@@ -148,6 +148,10 @@ auto OptionSpec::standard() -> OptionSpec& {
     m_standard = true;
     return *this;
 }
+auto OptionSpec::deprecated(Deprecation info) -> OptionSpec& {
+    m_deprecation = std::move(info);
+    return *this;
+}
 
 auto OptionSpec::valueLabel() const -> std::string {
     if (!m_valueName.empty()) {
@@ -217,8 +221,13 @@ auto ActionSpec::help(std::string text) -> ActionSpec& {
     m_help = std::move(text);
     return *this;
 }
-auto ActionSpec::isDefault() -> ActionSpec& {
+auto ActionSpec::isDefault(bool jsonOnly) -> ActionSpec& {
     m_default = true;
+    m_defaultJsonOnly = jsonOnly;
+    return *this;
+}
+auto ActionSpec::deprecated(Deprecation info) -> ActionSpec& {
+    m_deprecation = std::move(info);
     return *this;
 }
 
@@ -234,6 +243,57 @@ auto ToolSpec::description(std::string text) -> ToolSpec& {
 auto ToolSpec::usageLine(std::string line) -> ToolSpec& {
     m_usage = std::move(line);
     return *this;
+}
+
+auto ToolSpec::field(std::string path, FieldType type, std::string help) -> FieldDecl {
+    ResultField f;
+    f.path = std::move(path);
+    f.type = type;
+    f.help = std::move(help);
+    m_resultFields.push_back(std::move(f));
+    return FieldDecl(*this, m_resultFields.size() - 1);
+}
+
+auto ToolSpec::FieldDecl::unit(std::string unit) -> FieldDecl& {
+    m_spec.m_resultFields[m_index].unit = std::move(unit);
+    return *this;
+}
+
+auto ToolSpec::FieldDecl::action(std::string action) -> FieldDecl& {
+    m_spec.m_resultFields[m_index].action = std::move(action);
+    return *this;
+}
+
+auto ToolSpec::FieldDecl::nullable() -> FieldDecl& {
+    m_spec.m_resultFields[m_index].nullable = true;
+    return *this;
+}
+
+auto ToolSpec::fieldAt(FieldRef ref) const -> const ResultField& {
+    return m_resultFields.at(ref.index());
+}
+
+auto ToolSpec::example(Example example) -> ToolSpec& {
+    m_examples.push_back(std::move(example));
+    return *this;
+}
+
+auto ToolSpec::exitCodes(std::vector<Exit> codes) -> ToolSpec& {
+    m_exitCodes = std::move(codes);
+    return *this;
+}
+
+auto ToolSpec::allExitCodes() const -> std::vector<Exit> {
+    // run() itself can end with these: success, an old nonzero code in JSON mode, a command-line
+    // error, an internal error, an unwritable stdout, a signal
+    std::vector<Exit> codes = {Exit::Ok, Exit::Generic, Exit::Param, Exit::Range, Exit::Internal, Exit::Io, Exit::Interrupted};
+    for (const Exit c : m_exitCodes) {
+        if (std::find(codes.begin(), codes.end(), c) == codes.end()) {
+            codes.push_back(c);
+        }
+    }
+    std::sort(codes.begin(), codes.end(), [](Exit a, Exit b) { return toInt(a) < toInt(b); });
+    return codes;
 }
 
 auto ToolSpec::option(std::string name) -> OptionSpec& {
@@ -288,6 +348,7 @@ auto ToolSpec::addStandardOptions() -> ToolSpec& {
         o->shortName('h');
     }
     add("version", "Show the version and exit");
+    add("describe", "Print the description of the tool as JSON and exit");
     add("json", "Print the result as one JSON line (rp-cli/1 envelope)");
     add("quiet", "Print no informational messages on stderr");
     add("verbose", "Print debug messages on stderr");
@@ -492,6 +553,37 @@ auto ToolSpec::validate() const -> std::vector<std::string> {
     }
     if (defaults > 1) {
         problems.push_back("more than one default action");
+    }
+    std::set<std::string> fieldKeys;
+    for (const auto& f : m_resultFields) {
+        const std::string owner = "result field '" + f.path + "'";
+        if (!validFieldPath(f.path)) {
+            problems.push_back(owner + ": the path must be names of lowercase letters, digits and '_', separated by '.', arrays as 'name[]'");
+        }
+        if (!f.action.empty() && findAction(f.action) == nullptr) {
+            problems.push_back(owner + " names the unknown action '" + f.action + "'");
+        }
+        if (!fieldKeys.insert(f.action + "|" + f.path).second) {
+            problems.push_back("duplicate " + owner);
+        }
+        if (f.help.empty()) {
+            problems.push_back(owner + " has no help");
+        }
+    }
+    // a field of every action and a field of one action with the same path would clash
+    for (const auto& f : m_resultFields) {
+        if (f.action.empty()) {
+            for (const auto& g : m_resultFields) {
+                if (!g.action.empty() && g.path == f.path) {
+                    problems.push_back("result field '" + f.path + "' is declared for every action and for '" + g.action + "'");
+                }
+            }
+        }
+    }
+    for (const auto& e : m_examples) {
+        if (e.help.empty()) {
+            problems.push_back("example '" + e.args + "' has no help");
+        }
     }
     return problems;
 }

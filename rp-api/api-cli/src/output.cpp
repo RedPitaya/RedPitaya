@@ -6,6 +6,8 @@
 
 #include "rp-cli/output.h"
 
+#include "rp-cli/spec.h"
+
 #include <cerrno>
 #include <cmath>
 #include <cstring>
@@ -18,6 +20,17 @@ Output::Output(std::string tool, OutputMode mode, Verbosity verbosity, std::FILE
 
 auto Output::result() -> Json& {
     return m_result;
+}
+
+auto Output::set(FieldRef field, Json value) -> void {
+    set(field, {}, std::move(value));
+}
+
+auto Output::set(FieldRef field, std::initializer_list<size_t> indices, Json value) -> void {
+    if (m_spec == nullptr) {
+        throw CliError(Error{Exit::Internal, "Output::set without a bound option table", {}, Json::object()});
+    }
+    setField(m_result, m_spec->fieldAt(field), indices, std::move(value));
 }
 
 auto Output::text() -> std::FILE* {
@@ -78,6 +91,24 @@ auto Output::reportWriteFailure(int savedErrno) -> int {
 }
 
 auto Output::finishOk() -> int {
+    if (m_mode == OutputMode::Json && m_spec != nullptr && m_checkResult && !m_finished.load()) {
+        const auto problems = checkResult(m_spec->resultFields(), m_action, m_result);
+        if (!problems.empty()) {
+            if (strictResults()) {
+                Json list = Json::array();
+                for (const auto& p : problems) {
+                    list.pushBack(p);
+                }
+                Json details = Json::object();
+                details["action"] = m_action;
+                details["problems"] = std::move(list);
+                return finishError(Error{Exit::Internal, "The result does not match the declared result fields: " + problems.front(), {}, std::move(details)});
+            }
+            for (const auto& p : problems) {
+                warn("Result: " + p);
+            }
+        }
+    }
     std::lock_guard lock(m_mutex);
     if (m_finished.exchange(true)) {
         return toInt(Exit::Ok);
@@ -95,6 +126,19 @@ auto Output::finishOk() -> int {
         if (std::fflush(m_out) != 0 || std::ferror(m_out) != 0) {
             return reportWriteFailure(errno);
         }
+    }
+    return toInt(Exit::Ok);
+}
+
+auto Output::finishRaw(std::string_view line) -> int {
+    std::lock_guard lock(m_mutex);
+    if (m_finished.exchange(true)) {
+        return toInt(Exit::Ok);
+    }
+    m_finishing = true;
+    errno = 0;
+    if (!printLine(m_out, line)) {
+        return reportWriteFailure(errno);
     }
     return toInt(Exit::Ok);
 }

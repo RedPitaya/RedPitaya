@@ -88,6 +88,8 @@ class Json {
     auto at(std::string_view key) const -> const Json&;
     // Array element by index; std::out_of_range if missing.
     auto at(size_t index) const -> const Json&;
+    // Mutable array element; std::logic_error if not an array, std::out_of_range if missing.
+    auto element(size_t index) -> Json&;
 
     // Appends to an array; a null value becomes an empty array first. Returns the new element.
     auto pushBack(Json value) -> Json&;

@@ -5,6 +5,8 @@ declare their options, parse the command line, print results and report errors, 
 AI agents (an MCP server) can use every tool the same way:
 
 - `--json`: the result or the error as exactly one JSON line on stdout (the `rp-cli/1` envelope);
+- `--describe`: the machine-readable description of the tool (`rp-cli-describe/1`): actions,
+  options with types, units, ranges and choices, result fields, exit codes, examples;
 - the same exit codes in every tool, each error with a remedy;
 - `--help` and `--version` made from the option table, so they can not drift from the code.
 
@@ -12,7 +14,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 
 | Library | What | Dependencies |
 |---|---|---|
-| `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `version.h` | the C++20 standard library only |
+| `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
 
 ## Using it in a tool
@@ -27,7 +29,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-core ...)
 add_compile_options(-Wno-psabi)
 ```
 
-A tool with an option table:
+A tool with an option table. The fields of the JSON result are declared in the table too: the
+library builds the result from them and lists them in `--describe`, so the result and its
+description can not drift apart.
 
 ```cpp
 #include <cstdio>
@@ -40,13 +44,14 @@ int main(int argc, char** argv) {
         .positional(0).required().help("Number of samples");
     spec.option("tr_ch").shortName('t').type(rp::cli::Type::Enum)
         .choices({"1P", "1N", "2P", "2N", "EP", "EN"}).help("Trigger source");
-    spec.addStandardOptions();  // --help/-h, --version, --json, --quiet, --verbose
+    const rp::cli::FieldRef taken = spec.field("size", rp::cli::FieldType::UInt, "Samples taken").unit("samples");
+    spec.addStandardOptions();  // --help/-h, --version, --describe, --json, --quiet, --verbose
 
-    return rp::cli::run(spec, argc, argv, [](const rp::cli::Values& v, rp::cli::Output& out) {
+    return rp::cli::run(spec, argc, argv, [&](const rp::cli::Values& v, rp::cli::Output& out) {
         const auto size = v.get<uint32_t>("size");
         // ... on an error: rp::cli::fail(rp::cli::Exit::Timeout, "No trigger", details, "remedy");
         if (out.isJson()) {
-            out.result()["size"] = size;          // the envelope is printed by run()
+            out.set(taken, size);                    // through the declared field
         } else {
             std::fprintf(out.text(), "%u\n", size);  // the text output as before
         }
@@ -119,6 +124,38 @@ envelope, as any program does; the reader has gone anyway.
 `warnings` holds `{"message", "details"}` objects. Keys are `snake_case` with the unit as a suffix
 (`rate_hz`, `full_scale_v`, `elapsed_s`).
 
+## Result fields
+
+- `spec.field(path, type, help)` declares a field: `.unit("Hz")`, `.action("print")` (returned only by
+  that action), `.nullable()` (may be null: a value that could not be read). The path is dotted names
+  of lowercase letters, digits and `_`; `name[]` is an array (`slow_adc[].bits`, `values[]`).
+- The tool writes through the handle: `out.set(field, value)`, `out.set(field, {index}, value)` (one
+  index per `[]`), or `rp::cli::setField(json, spec.fieldAt(field), ...)` into its own object first.
+- Before the envelope is printed the result is checked against the fields of the action: a value at a
+  path that is not declared, a missing field, null where it is not allowed, a value of the wrong type.
+  With `RP_CLI_STRICT=1` (set by `testing::runInProcess` and by the board tests) a mismatch is
+  `E_INTERNAL`; in normal use it is a warning and the result still goes out.
+- Bulk data (samples, LA captures) never goes into the result: it is written to a file or a socket in
+  chunks; the result has the summary and where the data went (see `tasks/cli/dataflow.md`).
+
+## --describe and the schemas
+
+`--describe` prints one JSON line (no envelope, also with `--json`) made from the table: the
+options, the actions, the declared result fields, `example(...)` for typical command lines and `exitCodes({...})` for the codes the tool itself
+returns (the library adds 0, 1, 2, 3, 9, 10, 130). A deprecated option or action
+(`.deprecated({"since", "replacement", "note"})`) still works and adds a warning.
+
+The formats are fixed by JSON Schemas (draft 2020-12) in `schema/`:
+
+| File | What |
+|---|---|
+| `envelope.schema.json` | the `--json` line (`rp-cli/1`): the code/name pairs of the errors, `result` xor `error` |
+| `describe.schema.json` | the `--describe` line (`rp-cli-describe/1`) |
+| `validate.py SCHEMA [FILE|-]` | checks JSON lines against a schema; needs the Python package `jsonschema` (in the board image and on the boards); exit 77 without it |
+
+Adding a key keeps the version of a schema; removing a key or changing its meaning makes the next
+version (`rp-cli/2`, `rp-cli-describe/2`).
+
 ## Tests
 
 - The library: `cmake -S rp-api/api-cli -B build -DBUILD_UNIT_TESTS=ON` on the build host (the
@@ -126,5 +163,10 @@ envelope, as any program does; the reader has gone anyway.
 - A tool body: `rp::cli::testing::runInProcess(spec, {"--json", "100"}, body)` returns the exit
   code, stdout and stderr (file descriptors 1 and 2 are redirected, so old `printf` output is
   captured too).
+- The schemas: `ctest -R schema` runs `rp_cli_samples` (descriptions and every kind of envelope)
+  through `validate.py`; skipped where `jsonschema` is missing. In the board image:
+  `rp_cli_samples envelopes | python3 schema/validate.py schema/envelope.schema.json -`.
+  `testing::checkDescribe(json)` is a dependency-free structure check for unit tests.
 - On a board: `redpitaya-regress/src/sh/clicompat.sh` (text mode unchanged) and a host test of the
-  JSON mode (`redpitaya-regress/src/host/profilesjson.py` for `profiles`).
+  JSON mode (`redpitaya-regress/src/host/profilesjson.py` for `profiles`, which also checks every
+  JSON line and `--describe` against the schemas on the board).

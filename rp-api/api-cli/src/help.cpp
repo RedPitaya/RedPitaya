@@ -133,7 +133,7 @@ auto actionForms(const ActionSpec& a) -> std::string {
 auto actionDetails(const ActionSpec& a) -> std::string {
     std::string s = a.helpText();
     if (a.defaultAction()) {
-        s += " (default)";
+        s += a.defaultOnlyWithJson() ? " (default with --json)" : " (default)";
     }
     for (const auto& arg : a.args()) {
         std::string label = arg.name;

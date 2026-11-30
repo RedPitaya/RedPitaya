@@ -366,6 +366,17 @@ auto Json::at(size_t index) const -> const Json& {
     return array[index];
 }
 
+auto Json::element(size_t index) -> Json& {
+    if (!isArray()) {
+        typeMismatch(Type::Array, type());
+    }
+    auto& array = std::get<Array>(m_value);
+    if (index >= array.size()) {
+        throw std::out_of_range("JSON: index " + std::to_string(index) + " out of range");
+    }
+    return array[index];
+}
+
 auto Json::pushBack(Json value) -> Json& {
     if (isNull()) {
         m_value = Array{};

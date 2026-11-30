@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rp-cli-describe/1/describe.schema.json",
+  "title": "rp-cli-describe/1: what a console tool prints with --describe",
+  "description": "Every key is always present; a missing value is null. Adding a key keeps the version, removing one or changing its meaning makes rp-cli-describe/2.",
+  "type": "object",
+  "required": ["schema", "tool", "version", "revision", "summary", "description", "model", "actions", "options", "result_fields", "exit_codes", "examples"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "rp-cli-describe/1"},
+    "tool": {"type": "string", "minLength": 1},
+    "version": {"type": "string"},
+    "revision": {"type": "string"},
+    "summary": {"type": "string", "minLength": 1},
+    "description": {"type": ["string", "null"]},
+    "model": {
+      "description": "The board model the ranges are for; null when the ranges do not depend on the model",
+      "oneOf": [
+        {"type": "null"},
+        {"type": "object", "required": ["id", "name"], "properties": {"id": {"type": "integer"}, "name": {"type": "string"}}}
+      ]
+    },
+    "actions": {"type": "array", "items": {"$ref": "#/$defs/action"}},
+    "options": {"type": "array", "items": {"$ref": "#/$defs/option"}},
+    "result_fields": {"type": "array", "items": {"$ref": "#/$defs/resultField"}},
+    "exit_codes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/exitCode"}},
+    "examples": {"type": "array", "items": {"$ref": "#/$defs/example"}}
+  },
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "form": {"type": "string", "pattern": "^-[^\\s=]+$"},
+    "type": {"enum": ["flag", "bool", "int", "uint", "float", "string", "enum", "path"]},
+    "kind": {"enum": ["read", "configure", "destructive"]},
+    "numberOrNull": {"type": ["number", "null"]},
+    "choices": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}]},
+    "deprecation": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["since", "replacement", "note"],
+          "additionalProperties": false,
+          "properties": {
+            "since": {"type": ["string", "null"]},
+            "replacement": {"type": ["string", "null"]},
+            "note": {"type": ["string", "null"]}
+          }
+        }
+      ]
+    },
+    "option": {
+      "type": "object",
+      "required": ["name", "forms", "type", "unit", "minimum", "maximum", "enum", "default", "required", "repeatable", "positional", "attached_value", "kind", "group", "standard", "help", "deprecated"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "forms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/form"}},
+        "type": {"$ref": "#/$defs/type"},
+        "unit": {"type": ["string", "null"]},
+        "minimum": {"$ref": "#/$defs/numberOrNull"},
+        "maximum": {"$ref": "#/$defs/numberOrNull"},
+        "enum": {"$ref": "#/$defs/choices"},
+        "default": {"type": ["boolean", "number", "string", "null"]},
+        "required": {"type": "boolean"},
+        "repeatable": {"type": "boolean"},
+        "positional": {"type": ["integer", "null"], "minimum": 0},
+        "attached_value": {"type": "boolean"},
+        "kind": {"$ref": "#/$defs/kind"},
+        "group": {"type": ["string", "null"]},
+        "standard": {"type": "boolean"},
+        "help": {"type": "string", "minLength": 1},
+        "deprecated": {"$ref": "#/$defs/deprecation"}
+      }
+    },
+    "action": {
+      "type": "object",
+      "required": ["name", "forms", "kind", "default", "help", "args", "options", "deprecated"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "forms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/form"}},
+        "kind": {"$ref": "#/$defs/kind"},
+        "default": {"type": "boolean"},
+        "help": {"type": "string", "minLength": 1},
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "type", "required", "variadic", "minimum", "maximum", "enum", "help"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"$ref": "#/$defs/name"},
+              "type": {"$ref": "#/$defs/type"},
+              "required": {"type": "boolean"},
+              "variadic": {"type": "boolean"},
+              "minimum": {"$ref": "#/$defs/numberOrNull"},
+              "maximum": {"$ref": "#/$defs/numberOrNull"},
+              "enum": {"$ref": "#/$defs/choices"},
+              "help": {"type": "string"}
+            }
+          }
+        },
+        "options": {"oneOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/name"}}]},
+        "deprecated": {"$ref": "#/$defs/deprecation"}
+      }
+    },
+    "resultField": {
+      "type": "object",
+      "required": ["path", "type", "unit", "nullable", "action", "help"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string", "pattern": "^[a-z0-9_]+(\\[\\])?(\\.[a-z0-9_]+(\\[\\])?)*$", "description": "dotted names; name[] is an array"},
+        "type": {"enum": ["bool", "int", "uint", "float", "string", "any"]},
+        "unit": {"type": ["string", "null"]},
+        "nullable": {"type": "boolean", "description": "the value may be null (could not be read)"},
+        "action": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/name"}]},
+        "help": {"type": "string", "minLength": 1}
+      }
+    },
+    "exitCode": {
+      "type": "object",
+      "required": ["code", "name", "remedy"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {"type": "integer", "minimum": 0, "maximum": 255},
+        "name": {"type": "string", "pattern": "^(OK|E_[A-Z]+)$"},
+        "remedy": {"type": ["string", "null"]}
+      }
+    },
+    "example": {
+      "type": "object",
+      "required": ["args", "help", "runnable_on_mock"],
+      "additionalProperties": false,
+      "properties": {
+        "args": {"type": "string"},
+        "help": {"type": "string", "minLength": 1},
+        "runnable_on_mock": {"type": "boolean"}
+      }
+    }
+  }
+}

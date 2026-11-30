@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "rp-cli/1/envelope.schema.json",
+  "title": "rp-cli/1: the JSON line a console tool prints with --json",
+  "type": "object",
+  "required": ["schema", "tool", "ok", "warnings", "elapsed_s"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "rp-cli/1"},
+    "tool": {"type": "string", "minLength": 1},
+    "ok": {"type": "boolean"},
+    "result": {"type": "object", "description": "The result of the tool; its fields are listed by --describe (result_fields)"},
+    "error": {"$ref": "#/$defs/error"},
+    "warnings": {"type": "array", "items": {"$ref": "#/$defs/warning"}},
+    "elapsed_s": {"type": "number", "minimum": 0}
+  },
+  "if": {"properties": {"ok": {"const": true}}},
+  "then": {"required": ["result"], "not": {"required": ["error"]}},
+  "else": {"required": ["error"], "not": {"required": ["result"]}},
+  "$defs": {
+    "error": {
+      "type": "object",
+      "required": ["code", "name", "message", "remedy", "details"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {"type": "integer"},
+        "name": {"type": "string"},
+        "message": {"type": "string", "minLength": 1},
+        "remedy": {"type": "string", "minLength": 1},
+        "details": {"type": "object"}
+      },
+      "oneOf": [
+        {"properties": {"code": {"const": 1}, "name": {"const": "E_GENERIC"}}},
+        {"properties": {"code": {"const": 2}, "name": {"const": "E_PARAM"}}},
+        {"properties": {"code": {"const": 3}, "name": {"const": "E_RANGE"}}},
+        {"properties": {"code": {"const": 4}, "name": {"const": "E_BUSY"}}},
+        {"properties": {"code": {"const": 5}, "name": {"const": "E_TIMEOUT"}}},
+        {"properties": {"code": {"const": 6}, "name": {"const": "E_HW"}}},
+        {"properties": {"code": {"const": 7}, "name": {"const": "E_UNSUPPORTED"}}},
+        {"properties": {"code": {"const": 8}, "name": {"const": "E_INCOMPLETE"}}},
+        {"properties": {"code": {"const": 9}, "name": {"const": "E_INTERNAL"}}},
+        {"properties": {"code": {"const": 10}, "name": {"const": "E_IO"}}},
+        {"properties": {"code": {"const": 130}, "name": {"const": "E_INTERRUPTED"}}}
+      ]
+    },
+    "warning": {
+      "type": "object",
+      "required": ["message", "details"],
+      "additionalProperties": false,
+      "properties": {
+        "message": {"type": "string", "minLength": 1},
+        "details": {"type": "object"}
+      }
+    }
+  }
+}

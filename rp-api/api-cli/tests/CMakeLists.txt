@@ -25,7 +25,9 @@ add_executable(rp_cli_tests
     test_spec.cpp
     test_parse.cpp
     test_help.cpp
-    test_parse_fuzz.cpp)
+    test_parse_fuzz.cpp
+    test_describe.cpp
+    test_result.cpp)
 target_link_libraries(rp_cli_tests PRIVATE
     rp-cli-testing
     GTest::gtest_main
@@ -39,3 +41,16 @@ gtest_discover_tests(rp_cli_tests PROPERTIES LABELS rp_cli TIMEOUT 120)
 add_custom_command(TARGET rp_cli_tests POST_BUILD
     COMMAND rp_cli_tests --gtest_brief=1
     COMMENT "Running rp-cli unit tests")
+
+## The full check of the formats against the JSON Schemas (schema/validate.py, Python jsonschema).
+## jsonschema is in the board image and on the boards; where it is missing the tests are skipped
+## (exit 77). Nothing is installed for them. Run with ctest.
+add_executable(rp_cli_samples samples.cpp)
+target_link_libraries(rp_cli_samples PRIVATE rp-cli-testing)
+target_compile_options(rp_cli_samples PRIVATE -Wno-error)
+set(RP_CLI_SCHEMA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../schema)
+add_test(NAME rp_cli_schema_describe
+    COMMAND sh -c "$<TARGET_FILE:rp_cli_samples> describe | python3 ${RP_CLI_SCHEMA_DIR}/validate.py ${RP_CLI_SCHEMA_DIR}/describe.schema.json -")
+add_test(NAME rp_cli_schema_envelopes
+    COMMAND sh -c "$<TARGET_FILE:rp_cli_samples> envelopes | python3 ${RP_CLI_SCHEMA_DIR}/validate.py ${RP_CLI_SCHEMA_DIR}/envelope.schema.json -")
+set_tests_properties(rp_cli_schema_describe rp_cli_schema_envelopes PROPERTIES SKIP_RETURN_CODE 77 LABELS rp_cli)

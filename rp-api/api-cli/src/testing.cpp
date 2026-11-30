@@ -6,7 +6,10 @@
 
 #include "rp-cli/testing.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <memory>
@@ -110,6 +113,11 @@ auto runCaptured(const std::string& tool, const std::vector<std::string>& args, 
     }
     argv.push_back(nullptr);
 
+    // the unit tests of a tool check its results strictly unless the test chose otherwise
+    const bool setStrict = std::getenv("RP_CLI_STRICT") == nullptr;
+    if (setStrict) {
+        ::setenv("RP_CLI_STRICT", "1", 1);
+    }
     RunResult result;
     {
 #ifndef _WIN32
@@ -119,6 +127,9 @@ auto runCaptured(const std::string& tool, const std::vector<std::string>& args, 
         // no descriptor redirection: only what goes through Output is captured
         result.exitCode = runner(static_cast<int>(storage.size()), argv.data(), out.get(), err.get());
 #endif
+    }
+    if (setStrict) {
+        ::unsetenv("RP_CLI_STRICT");
     }
     result.out = readAll(out.get());
     result.err = readAll(err.get());
@@ -133,6 +144,220 @@ auto runInProcess(const std::string& tool, const std::vector<std::string>& args,
 
 auto runInProcess(const ToolSpec& spec, const std::vector<std::string>& args, const SpecBody& body) -> RunResult {
     return runCaptured(spec.name(), args, [&](int argc, char** argv, std::FILE* o, std::FILE* e) { return detail::runSpecWithStreams(spec, argc, argv, body, o, e); });
+}
+
+namespace {
+
+class DescribeChecker {
+   public:
+    auto run(const Json& d) -> std::vector<std::string> {
+        object(d, "", {"schema", "tool", "version", "revision", "summary", "description", "model", "actions", "options", "result_fields", "exit_codes", "examples"});
+        if (!d.isObject()) {
+            return m_problems;
+        }
+        if (const Json* s = d.find("schema"); s == nullptr || !s->isString() || s->asString() != "rp-cli-describe/1") {
+            problem("schema", "is not rp-cli-describe/1");
+        }
+        string(d, "tool", false, true);
+        string(d, "version", false, false);
+        string(d, "revision", false, false);
+        string(d, "summary", false, true);
+        string(d, "description", true, false);
+        if (const Json* m = d.find("model"); m != nullptr && !m->isNull() && !m->isObject()) {
+            problem("model", "is neither null nor an object");
+        }
+        each(d, "actions", [&](const Json& a, const std::string& p) {
+            object(a, p, {"name", "forms", "kind", "default", "help", "args", "options", "deprecated"});
+            name(a, p + ".name");
+            forms(a, p);
+            oneOf(a, p, "kind", {"read", "configure", "destructive"});
+            boolean(a, p, "default");
+            string(a, "help", false, true, p);
+            each(
+                a,
+                "args",
+                [&](const Json& x, const std::string& q) {
+                    object(x, q, {"name", "type", "required", "variadic", "minimum", "maximum", "enum", "help"});
+                    oneOf(x, q, "type", kTypes);
+                    boolean(x, q, "required");
+                    boolean(x, q, "variadic");
+                    numberOrNull(x, q, "minimum");
+                    numberOrNull(x, q, "maximum");
+                },
+                p);
+            deprecation(a, p);
+        });
+        each(d, "options", [&](const Json& o, const std::string& p) {
+            object(o,
+                   p,
+                   {"name",
+                    "forms",
+                    "type",
+                    "unit",
+                    "minimum",
+                    "maximum",
+                    "enum",
+                    "default",
+                    "required",
+                    "repeatable",
+                    "positional",
+                    "attached_value",
+                    "kind",
+                    "group",
+                    "standard",
+                    "help",
+                    "deprecated"});
+            name(o, p + ".name");
+            forms(o, p);
+            oneOf(o, p, "type", kTypes);
+            string(o, "unit", true, false, p);
+            numberOrNull(o, p, "minimum");
+            numberOrNull(o, p, "maximum");
+            for (const char* key : {"required", "repeatable", "attached_value", "standard"}) {
+                boolean(o, p, key);
+            }
+            oneOf(o, p, "kind", {"read", "configure", "destructive"});
+            string(o, "help", false, true, p);
+            if (const Json* def = o.find("default"); def != nullptr && (def->isArray() || def->isObject())) {
+                problem(p + ".default", "is not a scalar");
+            }
+            deprecation(o, p);
+        });
+        each(d, "result_fields", [&](const Json& f, const std::string& p) {
+            object(f, p, {"path", "type", "unit", "nullable", "action", "help"});
+            string(f, "path", false, true, p);
+            oneOf(f, p, "type", {"bool", "int", "uint", "float", "string", "any"});
+            boolean(f, p, "nullable");
+            string(f, "help", false, true, p);
+        });
+        each(d, "exit_codes", [&](const Json& c, const std::string& p) {
+            object(c, p, {"code", "name", "remedy"});
+            if (const Json* code = c.find("code"); code == nullptr || !(code->type() == Json::Type::Int || code->type() == Json::Type::UInt)) {
+                problem(p + ".code", "is not an integer");
+            }
+            string(c, "name", false, true, p);
+        });
+        each(d, "examples", [&](const Json& e, const std::string& p) {
+            object(e, p, {"args", "help", "runnable_on_mock"});
+            string(e, "help", false, true, p);
+            boolean(e, p, "runnable_on_mock");
+        });
+        return m_problems;
+    }
+
+   private:
+    inline static const std::vector<std::string> kTypes = {"flag", "bool", "int", "uint", "float", "string", "enum", "path"};
+
+    auto problem(const std::string& path, const std::string& what) -> void { m_problems.push_back(path + ": " + what); }
+
+    // exactly these keys
+    auto object(const Json& j, const std::string& path, const std::vector<std::string>& keys) -> void {
+        if (!j.isObject()) {
+            problem(path.empty() ? "(root)" : path, "is not an object");
+            return;
+        }
+        for (const auto& k : keys) {
+            if (j.find(k) == nullptr) {
+                problem(path.empty() ? k : path + "." + k, "is missing");
+            }
+        }
+        for (const auto& [k, v] : j.asObject()) {
+            if (std::find(keys.begin(), keys.end(), k) == keys.end()) {
+                problem(path.empty() ? k : path + "." + k, "is not allowed");
+            }
+        }
+    }
+
+    auto string(const Json& j, const std::string& key, bool nullable, bool nonEmpty, const std::string& path = "") -> void {
+        const Json* v = j.find(key);
+        const std::string p = path.empty() ? key : path + "." + key;
+        if (v == nullptr || (v->isNull() && nullable)) {
+            return;
+        }
+        if (!v->isString()) {
+            problem(p, "is not a string");
+        } else if (nonEmpty && v->asString().empty()) {
+            problem(p, "is empty");
+        }
+    }
+
+    auto boolean(const Json& j, const std::string& path, const std::string& key) -> void {
+        if (const Json* v = j.find(key); v != nullptr && !v->isBool()) {
+            problem(path + "." + key, "is not a bool");
+        }
+    }
+
+    auto numberOrNull(const Json& j, const std::string& path, const std::string& key) -> void {
+        if (const Json* v = j.find(key); v != nullptr && !v->isNull() && !v->isNumber()) {
+            problem(path + "." + key, "is neither a number nor null");
+        }
+    }
+
+    auto oneOf(const Json& j, const std::string& path, const std::string& key, const std::vector<std::string>& allowed) -> void {
+        const Json* v = j.find(key);
+        if (v != nullptr && (!v->isString() || std::find(allowed.begin(), allowed.end(), v->asString()) == allowed.end())) {
+            problem(path + "." + key, "is not one of the allowed words");
+        }
+    }
+
+    auto name(const Json& j, const std::string& path) -> void {
+        const Json* v = j.find("name");
+        if (v == nullptr || !v->isString()) {
+            return;
+        }
+        const std::string& n = v->asString();
+        const bool ok = !n.empty() && std::all_of(n.begin(), n.end(), [](unsigned char c) { return std::islower(c) || std::isdigit(c) || c == '_' || c == '-'; });
+        if (!ok) {
+            problem(path, "is not a valid name");
+        }
+    }
+
+    auto forms(const Json& j, const std::string& path) -> void {
+        const Json* v = j.find("forms");
+        if (v == nullptr) {
+            return;
+        }
+        if (!v->isArray() || v->size() == 0) {
+            problem(path + ".forms", "is not a non-empty array");
+            return;
+        }
+        for (const auto& f : v->asArray()) {
+            if (!f.isString() || f.asString().size() < 2 || f.asString()[0] != '-') {
+                problem(path + ".forms", "has an entry that is not a form");
+            }
+        }
+    }
+
+    auto deprecation(const Json& j, const std::string& path) -> void {
+        const Json* v = j.find("deprecated");
+        if (v == nullptr || v->isNull()) {
+            return;
+        }
+        object(*v, path + ".deprecated", {"since", "replacement", "note"});
+    }
+
+    auto each(const Json& j, const std::string& key, const std::function<void(const Json&, const std::string&)>& check, const std::string& path = "") -> void {
+        const Json* v = j.find(key);
+        const std::string p = path.empty() ? key : path + "." + key;
+        if (v == nullptr) {
+            return;
+        }
+        if (!v->isArray()) {
+            problem(p, "is not an array");
+            return;
+        }
+        for (size_t i = 0; i < v->size(); ++i) {
+            check(v->at(i), p + "[" + std::to_string(i) + "]");
+        }
+    }
+
+    std::vector<std::string> m_problems;
+};
+
+}  // namespace
+
+auto checkDescribe(const Json& describe) -> std::vector<std::string> {
+    return DescribeChecker().run(describe);
 }
 
 }  // namespace rp::cli::testing
