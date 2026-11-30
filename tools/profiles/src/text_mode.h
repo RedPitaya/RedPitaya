@@ -7,6 +7,7 @@
 #ifndef PROFILES_TEXT_MODE_H
 #define PROFILES_TEXT_MODE_H
 
+#include "profiles_spec.h"
 #include "rp-cli/output.h"
 #include "rp-cli/parse.h"
 #include "rp-cli/spec.h"
@@ -20,7 +21,7 @@ namespace profiles {
 auto textAction(const rp::cli::ToolSpec& spec, const rp::cli::Values& values, rp::cli::Output& out) -> int;
 
 // The body of run(): the text or the JSON mode.
-auto dispatch(const rp::cli::ToolSpec& spec, const rp::cli::Values& values, rp::cli::Output& out) -> int;
+auto dispatch(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out) -> int;
 
 }  // namespace profiles
 

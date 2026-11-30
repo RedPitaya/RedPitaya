@@ -1,5 +1,5 @@
 /**
- * @brief The option table of the profiles tool.
+ * @brief The option table of the profiles tool and the fields of its JSON result.
  *
  * No dependency on librp or the hardware-profiles library: the table is also built on the host
  * (the --describe golden files, the unit tests).
@@ -11,6 +11,7 @@
 #define PROFILES_SPEC_H
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "rp-cli/spec.h"
@@ -28,7 +29,41 @@ auto legacyKeyNames() -> std::vector<std::string>;
 // The keys the user can override ("-w KEY VALUE", "-r KEY").
 auto userKeys() -> const std::vector<std::string>&;
 
-auto makeSpec() -> rp::cli::ToolSpec;
+using rp::cli::FieldRef;
+
+// The declared fields of the JSON result; the JSON mode writes only through them.
+struct ProfileFields {
+    // -p (and --json without an action): the profile
+    FieldRef modelId, name, eepromModel, eepromValid, mac, zynq, ramMb, oscillatorHz;
+    FieldRef fpgaVersion, dtsVersion;
+    FieldRef adcChannels, adcRate, adcBits, adcSigned, adcFullScale, adcSpectrumRate, adcLowPass, adcGainLv, adcGainHv;
+    FieldRef adcLvHv, adcAcDc, adcFilter, adcSplitTrigger, adc16bit, adcCalibInFpga;
+    FieldRef dacChannels, dacRate, dacBits, dacSigned, dacFullScale, dacOutFullScale, dacLowPass, dacGenMin, dacGenMax;
+    FieldRef dacGainX5, dacLoad50, dacTempProtection;
+    FieldRef slowAdcBits, slowAdcSigned, slowAdcFullScale, slowDacBits, slowDacSigned, slowDacFullScale;
+    FieldRef extLevel, extFullScale, extSigned;
+    FieldRef gpioN, gpioP;
+    FieldRef e3Present, e3HsGpio, e3HsRate, e3Qspi;
+    FieldRef daisy, pll, attenuator, dma094, xstreaming, fastCalibration;
+    struct User {
+        FieldRef def, overridden, value;
+    };
+    std::vector<std::pair<std::string, User>> user;  // in the order of userKeys()
+    // the other actions
+    FieldRef fpga, modelName, modelIdOnly, checkValid;
+    FieldRef valueKey, valueValue;
+    struct KeyState {
+        FieldRef key, value, def, overridden;
+    };
+    KeyState write, remove;
+};
+
+struct Profiles {
+    rp::cli::ToolSpec spec;
+    ProfileFields fields;
+};
+
+auto makeProfiles() -> Profiles;
 
 }  // namespace profiles
 

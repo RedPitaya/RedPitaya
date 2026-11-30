@@ -1,6 +1,9 @@
 /**
  * @brief JSON mode of the profiles tool (--json).
  *
+ * Every value is written through a declared field (profiles_spec.cpp): the result and its
+ * description in --describe come from the same declaration, and rp-cli checks the result against it.
+ *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
 
@@ -11,14 +14,15 @@
 #include <cstring>
 #include <string_view>
 
-#include "profiles_spec.h"
 #include "rp-cli/error.h"
+#include "rp-cli/result.h"
 #include "rp_hw-profiles.h"
 
 namespace profiles {
 
 using rp::cli::Exit;
 using rp::cli::fail;
+using rp::cli::FieldRef;
 using rp::cli::Json;
 
 namespace {
@@ -50,39 +54,48 @@ auto toJson(const char* value) -> Json {
     return Json(value);
 }
 
-// Fills obj[key] from a getter "int f(T*)"; on error the field is null and recorded.
+// Writes the profile into a JSON object through the declared fields; a getter that fails leaves
+// its field null and is recorded with the concrete path ("fast_adc.gain[1].hv").
 class Filler {
    public:
-    explicit Filler(std::vector<Failure>& failures) : m_failures(failures) {}
+    Filler(const rp::cli::ToolSpec& spec, Json& target, std::vector<Failure>& failures) : m_spec(spec), m_target(target), m_failures(failures) {}
+
+    auto set(FieldRef field, std::initializer_list<size_t> indices, Json value) -> void { rp::cli::setField(m_target, m_spec.fieldAt(field), indices, std::move(value)); }
 
     template <typename T, typename Getter>
-    auto put(Json& obj, const std::string& path, const char* key, Getter getter) -> void {
+    auto put(FieldRef field, std::initializer_list<size_t> indices, Getter getter) -> void {
         T value{};
         const int code = getter(&value);
         if (code == RP_HP_OK) {
-            obj[key] = toJson(value);
+            set(field, indices, toJson(value));
         } else {
-            obj[key] = nullptr;
-            m_failures.push_back({path.empty() ? std::string(key) : path + "." + key, code});
+            set(field, indices, Json());
+            m_failures.push_back({concretePath(field, indices), code});
         }
     }
 
-    // Element of an array: obj is the array element object or the array itself (key == nullptr).
     template <typename T, typename Getter>
-    auto push(Json& array, const std::string& path, Getter getter) -> void {
-        T value{};
-        const int code = getter(&value);
-        if (code == RP_HP_OK) {
-            array.pushBack(toJson(value));
-        } else {
-            array.pushBack(nullptr);
-            m_failures.push_back({path + "[" + std::to_string(array.size() - 1) + "]", code});
-        }
+    auto put(FieldRef field, Getter getter) -> void {
+        put<T>(field, {}, getter);
     }
 
-    auto record(const std::string& path, int code) -> void { m_failures.push_back({path, code}); }
+    auto record(FieldRef field, int code) -> void { m_failures.push_back({concretePath(field, {}), code}); }
 
    private:
+    auto concretePath(FieldRef field, std::initializer_list<size_t> indices) const -> std::string {
+        std::string path = m_spec.fieldAt(field).path;
+        for (const size_t i : indices) {
+            const auto pos = path.find("[]");
+            if (pos == std::string::npos) {
+                break;
+            }
+            path.replace(pos, 2, "[" + std::to_string(i) + "]");
+        }
+        return path;
+    }
+
+    const rp::cli::ToolSpec& m_spec;
+    Json& m_target;
     std::vector<Failure>& m_failures;
 };
 
@@ -96,24 +109,10 @@ auto zynqName(rp_HPeZynqModels_t zynq) -> const char* {
     return "unknown";
 }
 
-auto readChannelCount(Filler& f, Json& obj, const std::string& path, int (*getter)(uint8_t*)) -> uint8_t {
-    uint8_t count = 0;
-    f.put<uint8_t>(obj, path, "channels", getter);
-    if (const Json* c = obj.find("channels"); c != nullptr && !c->isNull()) {
-        count = static_cast<uint8_t>(c->asUInt());
-    }
-    return count;
-}
-
-auto readSlow(Filler& f, Json& array, const std::string& path, uint8_t count, int (*isSigned)(uint8_t, bool*), int (*bits)(uint8_t, uint8_t*),
-              int (*fullScale)(uint8_t, float*)) -> void {
-    for (uint8_t ch = 0; ch < count; ++ch) {
-        auto& item = array.pushBack(Json::object());
-        const std::string p = path + "[" + std::to_string(ch) + "]";
-        f.put<uint8_t>(item, p, "bits", [&](uint8_t* v) { return bits(ch, v); });
-        f.put<bool>(item, p, "signed", [&](bool* v) { return isSigned(ch, v); });
-        f.put<float>(item, p, "full_scale_v", [&](float* v) { return fullScale(ch, v); });
-    }
+// A channel count that drives a loop: 0 if it cannot be read (the failure is recorded elsewhere).
+auto count(int (*getter)(uint8_t*)) -> uint8_t {
+    uint8_t n = 0;
+    return getter(&n) == RP_HP_OK ? n : 0;
 }
 
 auto hpDetails(const char* call, int code) -> Json {
@@ -140,140 +139,112 @@ auto findPath(const Json& root, const std::string& path) -> const Json* {
     return node;
 }
 
-auto readProfile(std::vector<Failure>& failures) -> Json {
+auto readProfile(const Profiles& profiles, std::vector<Failure>& failures) -> Json {
     rp_HPeModels_t model{};
     const int modelCode = rp_HPGetModel(&model);
     if (modelCode != RP_HP_OK) {
         fail(Exit::Hw, "Cannot read the board model from the EEPROM", hpDetails("rp_HPGetModel", modelCode), "Check the model in the EEPROM with 'profiles -c'.");
     }
 
-    Filler f(failures);
+    const ProfileFields& f = profiles.fields;
     Json p = Json::object();
+    Filler fill(profiles.spec, p, failures);
 
-    auto& board = p["board"];
-    board["model_id"] = static_cast<int>(model);
-    f.put<char*>(board, "board", "name", rp_HPGetModelName);
-    f.put<char*>(board, "board", "eeprom_model", rp_HPGetModelEEPROM);
-    f.put<bool>(board, "board", "eeprom_valid", rp_HPGetIsValidEepromModel);
-    f.put<char*>(board, "board", "mac", rp_HPGetModelETH_MAC_Address);
+    fill.set(f.modelId, {}, static_cast<int>(model));
+    fill.put<char*>(f.name, rp_HPGetModelName);
+    fill.put<char*>(f.eepromModel, rp_HPGetModelEEPROM);
+    fill.put<bool>(f.eepromValid, rp_HPGetIsValidEepromModel);
+    fill.put<char*>(f.mac, rp_HPGetModelETH_MAC_Address);
     {
         rp_HPeZynqModels_t zynq{};
         const int code = rp_HPGetZynqModel(&zynq);
-        if (code == RP_HP_OK) {
-            board["zynq"] = zynqName(zynq);
-        } else {
-            board["zynq"] = nullptr;
-            f.record("board.zynq", code);
+        fill.set(f.zynq, {}, code == RP_HP_OK ? Json(zynqName(zynq)) : Json());
+        if (code != RP_HP_OK) {
+            fill.record(f.zynq, code);
         }
     }
-    f.put<uint32_t>(board, "board", "ram_mb", rp_HPGetDDRSize);
-    f.put<uint32_t>(board, "board", "oscillator_hz", rp_HPGetBaseSpeedHz);
+    fill.put<uint32_t>(f.ramMb, rp_HPGetDDRSize);
+    fill.put<uint32_t>(f.oscillatorHz, rp_HPGetBaseSpeedHz);
+    fill.put<const char*>(f.fpgaVersion, rp_HPGetFPGAVersion);
+    fill.put<const char*>(f.dtsVersion, rp_HPGetDTSVersion);
 
-    auto& fpga = p["fpga"];
-    f.put<const char*>(fpga, "fpga", "version", rp_HPGetFPGAVersion);
-    f.put<const char*>(fpga, "fpga", "dts_version", rp_HPGetDTSVersion);
-
-    auto& adc = p["fast_adc"];
-    const uint8_t adcChannels = readChannelCount(f, adc, "fast_adc", rp_HPGetFastADCChannelsCount);
-    f.put<uint32_t>(adc, "fast_adc", "rate_hz", rp_HPGetBaseFastADCSpeedHz);
-    f.put<uint8_t>(adc, "fast_adc", "bits", rp_HPGetFastADCBits);
-    f.put<bool>(adc, "fast_adc", "signed", rp_HPGetFastADCIsSigned);
-    f.put<float>(adc, "fast_adc", "full_scale_v", rp_HPGetHWADCFullScale);
-    f.put<uint32_t>(adc, "fast_adc", "spectrum_rate_hz", rp_HPGetSpectrumFastADCSpeedHz);
-    f.put<uint32_t>(adc, "fast_adc", "low_pass_hz", rp_HPGetFastADCMaxLowPassFilterHz);
+    fill.put<uint8_t>(f.adcChannels, rp_HPGetFastADCChannelsCount);
+    fill.put<uint32_t>(f.adcRate, rp_HPGetBaseFastADCSpeedHz);
+    fill.put<uint8_t>(f.adcBits, rp_HPGetFastADCBits);
+    fill.put<bool>(f.adcSigned, rp_HPGetFastADCIsSigned);
+    fill.put<float>(f.adcFullScale, rp_HPGetHWADCFullScale);
+    fill.put<uint32_t>(f.adcSpectrumRate, rp_HPGetSpectrumFastADCSpeedHz);
+    fill.put<uint32_t>(f.adcLowPass, rp_HPGetFastADCMaxLowPassFilterHz);
     // the input divider of the 1:1 (LV) and 1:20 (HV) modes per channel, as in "profiles -p"
-    auto& gain = adc["gain"];
-    gain = Json::array();
-    for (uint8_t ch = 0; ch < adcChannels; ++ch) {
-        auto& item = gain.pushBack(Json::object());
-        const std::string path = "fast_adc.gain[" + std::to_string(ch) + "]";
-        f.put<float>(item, path, "lv", [&](float* v) { return rp_HPGetFastADCGain(ch, RP_HP_ADC_GAIN_NORMAL, v); });
-        f.put<float>(item, path, "hv", [&](float* v) { return rp_HPGetFastADCGain(ch, RP_HP_ADC_GAIN_HIGH, v); });
+    p["fast_adc"]["gain"] = Json::array();  // also when there are no channels
+    for (uint8_t ch = 0, n = count(rp_HPGetFastADCChannelsCount); ch < n; ++ch) {
+        fill.put<float>(f.adcGainLv, {ch}, [&](float* v) { return rp_HPGetFastADCGain(ch, RP_HP_ADC_GAIN_NORMAL, v); });
+        fill.put<float>(f.adcGainHv, {ch}, [&](float* v) { return rp_HPGetFastADCGain(ch, RP_HP_ADC_GAIN_HIGH, v); });
     }
-    f.put<bool>(adc, "fast_adc", "lv_hv", rp_HPGetFastADCIsLV_HV);
-    f.put<bool>(adc, "fast_adc", "ac_dc", rp_HPGetFastADCIsAC_DC);
-    f.put<bool>(adc, "fast_adc", "filter", rp_HPGetFastADCIsFilterPresent);
-    f.put<bool>(adc, "fast_adc", "split_trigger", rp_HPGetFastADCIsSplitTrigger);
-    f.put<bool>(adc, "fast_adc", "mode_16bit", rp_HPGetIsFastADC16BitMode);
-    f.put<bool>(adc, "fast_adc", "calib_in_fpga", rp_HPGetIsCalibInFPGA);
+    fill.put<bool>(f.adcLvHv, rp_HPGetFastADCIsLV_HV);
+    fill.put<bool>(f.adcAcDc, rp_HPGetFastADCIsAC_DC);
+    fill.put<bool>(f.adcFilter, rp_HPGetFastADCIsFilterPresent);
+    fill.put<bool>(f.adcSplitTrigger, rp_HPGetFastADCIsSplitTrigger);
+    fill.put<bool>(f.adc16bit, rp_HPGetIsFastADC16BitMode);
+    fill.put<bool>(f.adcCalibInFpga, rp_HPGetIsCalibInFPGA);
 
-    auto& dac = p["fast_dac"];
-    const uint8_t dacChannels = readChannelCount(f, dac, "fast_dac", rp_HPGetFastDACChannelsCount);
-    f.put<uint32_t>(dac, "fast_dac", "rate_hz", rp_HPGetBaseFastDACSpeedHz);
-    f.put<uint8_t>(dac, "fast_dac", "bits", rp_HPGetFastDACBits);
-    f.put<bool>(dac, "fast_dac", "signed", rp_HPGetFastDACIsSigned);
-    f.put<float>(dac, "fast_dac", "full_scale_v", rp_HPGetHWDACFullScale);
-    auto& outFs = dac["out_full_scale_v"];
-    outFs = Json::array();
-    for (uint8_t ch = 0; ch < dacChannels; ++ch) {
-        f.push<float>(outFs, "fast_dac.out_full_scale_v", [&](float* v) { return rp_HPGetFastDACOutFullScale(ch, v); });
+    fill.put<uint8_t>(f.dacChannels, rp_HPGetFastDACChannelsCount);
+    fill.put<uint32_t>(f.dacRate, rp_HPGetBaseFastDACSpeedHz);
+    fill.put<uint8_t>(f.dacBits, rp_HPGetFastDACBits);
+    fill.put<bool>(f.dacSigned, rp_HPGetFastDACIsSigned);
+    fill.put<float>(f.dacFullScale, rp_HPGetHWDACFullScale);
+    p["fast_dac"]["out_full_scale_v"] = Json::array();
+    for (uint8_t ch = 0, n = count(rp_HPGetFastDACChannelsCount); ch < n; ++ch) {
+        fill.put<float>(f.dacOutFullScale, {ch}, [&](float* v) { return rp_HPGetFastDACOutFullScale(ch, v); });
     }
-    f.put<uint32_t>(dac, "fast_dac", "low_pass_hz", rp_HPGetFastDACMaxLowPassFilterHz);
-    f.put<uint32_t>(dac, "fast_dac", "gen_min_hz", rp_HPGetGenMinSpeedHz);
-    f.put<uint32_t>(dac, "fast_dac", "gen_max_hz", rp_HPGetGenMaxSpeedHz);
-    f.put<bool>(dac, "fast_dac", "gain_x5", rp_HPGetIsGainDACx5);
-    f.put<bool>(dac, "fast_dac", "load_50ohm", rp_HPGetIsDAC50OhmMode);
-    f.put<bool>(dac, "fast_dac", "temp_protection", rp_HPGetFastDACIsTempProtection);
+    fill.put<uint32_t>(f.dacLowPass, rp_HPGetFastDACMaxLowPassFilterHz);
+    fill.put<uint32_t>(f.dacGenMin, rp_HPGetGenMinSpeedHz);
+    fill.put<uint32_t>(f.dacGenMax, rp_HPGetGenMaxSpeedHz);
+    fill.put<bool>(f.dacGainX5, rp_HPGetIsGainDACx5);
+    fill.put<bool>(f.dacLoad50, rp_HPGetIsDAC50OhmMode);
+    fill.put<bool>(f.dacTempProtection, rp_HPGetFastDACIsTempProtection);
 
-    {
-        Json tmp = Json::object();
-        const uint8_t n = readChannelCount(f, tmp, "slow_adc", rp_HPGetSlowADCChannelsCount);
-        auto& slowAdc = p["slow_adc"];
-        slowAdc = Json::array();
-        readSlow(f, slowAdc, "slow_adc", n, rp_HPGetSlowADCIsSigned, rp_HPGetSlowADCBits, rp_HPGetSlowADCFullScale);
+    p["slow_adc"] = Json::array();
+    for (uint8_t ch = 0, n = count(rp_HPGetSlowADCChannelsCount); ch < n; ++ch) {
+        fill.put<uint8_t>(f.slowAdcBits, {ch}, [&](uint8_t* v) { return rp_HPGetSlowADCBits(ch, v); });
+        fill.put<bool>(f.slowAdcSigned, {ch}, [&](bool* v) { return rp_HPGetSlowADCIsSigned(ch, v); });
+        fill.put<float>(f.slowAdcFullScale, {ch}, [&](float* v) { return rp_HPGetSlowADCFullScale(ch, v); });
     }
-    {
-        Json tmp = Json::object();
-        const uint8_t n = readChannelCount(f, tmp, "slow_dac", rp_HPGetSlowDACChannelsCount);
-        auto& slowDac = p["slow_dac"];
-        slowDac = Json::array();
-        readSlow(f, slowDac, "slow_dac", n, rp_HPGetSlowDACIsSigned, rp_HPGetSlowDACBits, rp_HPGetSlowDACFullScale);
+    p["slow_dac"] = Json::array();
+    for (uint8_t ch = 0, n = count(rp_HPGetSlowDACChannelsCount); ch < n; ++ch) {
+        fill.put<uint8_t>(f.slowDacBits, {ch}, [&](uint8_t* v) { return rp_HPGetSlowDACBits(ch, v); });
+        fill.put<bool>(f.slowDacSigned, {ch}, [&](bool* v) { return rp_HPGetSlowDACIsSigned(ch, v); });
+        fill.put<float>(f.slowDacFullScale, {ch}, [&](float* v) { return rp_HPGetSlowDACFullScale(ch, v); });
     }
 
-    auto& ext = p["ext_trigger"];
-    f.put<bool>(ext, "ext_trigger", "level_adjustable", rp_HPGetIsExternalTriggerLevelPresent);
-    f.put<float>(ext, "ext_trigger", "full_scale_v", rp_HPGetIsExternalTriggerFullScale);
-    f.put<bool>(ext, "ext_trigger", "signed", rp_HPGetIsExternalTriggerIsSigned);
-
-    auto& gpio = p["gpio"];
-    f.put<uint8_t>(gpio, "gpio", "n", rp_HPGetGPIO_N_Count);
-    f.put<uint8_t>(gpio, "gpio", "p", rp_HPGetGPIO_P_Count);
-
-    auto& e3 = p["e3"];
-    f.put<bool>(e3, "e3", "present", rp_HPGetIsE3Present);
-    f.put<bool>(e3, "e3", "high_speed_gpio", rp_HPGetIsE3HighSpeedGPIO);
-    f.put<uint32_t>(e3, "e3", "high_speed_gpio_rate_hz", rp_HPGetIsE3HighSpeedGPIORate);
-    f.put<bool>(e3, "e3", "qspi_emmc", rp_HPGetIsE3QSPIeMMC);
-
-    auto& features = p["features"];
-    f.put<bool>(features, "features", "daisy_clock_sync", rp_HPGetIsDaisyChainClockAvailable);
-    f.put<bool>(features, "features", "pll_control", rp_HPGetIsPLLControlEnable);
-    f.put<bool>(features, "features", "attenuator_controller", rp_HPGetIsAttenuatorControllerPresent);
-    f.put<bool>(features, "features", "dma_v0_94", rp_HPGetIsDMAinv0_94);
-    f.put<bool>(features, "features", "xstreaming", rp_HPGetIsXStreamingAvailable);
-    f.put<bool>(features, "features", "fast_calibration", rp_HPGetIsCalibrationLogicPresent);
+    fill.put<bool>(f.extLevel, rp_HPGetIsExternalTriggerLevelPresent);
+    fill.put<float>(f.extFullScale, rp_HPGetIsExternalTriggerFullScale);
+    fill.put<bool>(f.extSigned, rp_HPGetIsExternalTriggerIsSigned);
+    fill.put<uint8_t>(f.gpioN, rp_HPGetGPIO_N_Count);
+    fill.put<uint8_t>(f.gpioP, rp_HPGetGPIO_P_Count);
+    fill.put<bool>(f.e3Present, rp_HPGetIsE3Present);
+    fill.put<bool>(f.e3HsGpio, rp_HPGetIsE3HighSpeedGPIO);
+    fill.put<uint32_t>(f.e3HsRate, rp_HPGetIsE3HighSpeedGPIORate);
+    fill.put<bool>(f.e3Qspi, rp_HPGetIsE3QSPIeMMC);
+    fill.put<bool>(f.daisy, rp_HPGetIsDaisyChainClockAvailable);
+    fill.put<bool>(f.pll, rp_HPGetIsPLLControlEnable);
+    fill.put<bool>(f.attenuator, rp_HPGetIsAttenuatorControllerPresent);
+    fill.put<bool>(f.dma094, rp_HPGetIsDMAinv0_94);
+    fill.put<bool>(f.xstreaming, rp_HPGetIsXStreamingAvailable);
+    fill.put<bool>(f.fastCalibration, rp_HPGetIsCalibrationLogicPresent);
 
     // the user can override these; "value" is what the board uses now
-    auto& user = p["user_defined"];
-    user = Json::object();
-    for (const auto& key : userKeys()) {
-        auto& item = user[key];
+    for (const auto& [key, u] : f.user) {
         uint32_t def = 0;
         const int defCode = rp_HPGetUserDefinedDefault(key.c_str(), &def);
         uint32_t set = 0;
         const bool overridden = rp_HPGetUserDefinedValue(key.c_str(), &set) == RP_HP_OK;
-        if (defCode == RP_HP_OK) {
-            item["default"] = def;
-        } else {
-            item["default"] = nullptr;
-            f.record("user_defined." + key + ".default", defCode);
+        fill.set(u.def, {}, defCode == RP_HP_OK ? Json(def) : Json());
+        if (defCode != RP_HP_OK) {
+            fill.record(u.def, defCode);
         }
-        item["overridden"] = overridden;
-        if (overridden) {
-            item["value"] = set;
-        } else {
-            item["value"] = defCode == RP_HP_OK ? Json(def) : Json(nullptr);
-        }
+        fill.set(u.overridden, {}, overridden);
+        fill.set(u.value, {}, overridden ? Json(set) : (defCode == RP_HP_OK ? Json(def) : Json()));
     }
     return p;
 }
@@ -289,28 +260,25 @@ auto addFailureWarnings(rp::cli::Output& out, const std::vector<Failure>& failur
     }
 }
 
-// The state of a user-defined key after -w/-r.
-auto userValue(const std::string& key) -> Json {
+// The state of a user-defined key after -w/-r, through the fields of the action.
+auto writeKeyState(const Profiles& profiles, const ProfileFields::KeyState& state, const std::string& key, rp::cli::Output& out) -> void {
     std::vector<Failure> failures;
-    const Json profile = readProfile(failures);
+    const Json profile = readProfile(profiles, failures);
     const Json* item = findPath(profile, "user_defined." + key);
-    Json result = Json::object();
-    result["key"] = key;
-    if (item != nullptr) {
-        result["value"] = item->at("value");
-        result["default"] = item->at("default");
-        result["overridden"] = item->at("overridden");
-    }
-    return result;
+    out.set(state.key, key);
+    out.set(state.value, item != nullptr ? item->at("value") : Json());
+    out.set(state.def, item != nullptr ? item->at("default") : Json());
+    out.set(state.overridden, item != nullptr && item->at("overridden").asBool());
 }
 
 }  // namespace
 
-auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
+auto jsonAction(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out) -> int {
+    const ProfileFields& f = profiles.fields;
     const std::string& action = values.action();
-    if (action.empty() || action == "print") {
+    if (action == "print") {
         std::vector<Failure> failures;
-        out.result() = readProfile(failures);
+        out.result() = readProfile(profiles, failures);  // written through the fields above
         addFailureWarnings(out, failures);
         return 0;
     }
@@ -325,7 +293,7 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot read the FPGA configuration name", hpDetails("rp_HPGetFPGAVersion", code));
         }
-        out.result()["fpga"] = fpga;
+        out.set(f.fpga, fpga);
         return 0;
     }
     if (action == "name") {
@@ -334,7 +302,7 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot read the model name", hpDetails("rp_HPGetModelName", code));
         }
-        out.result()["name"] = name;
+        out.set(f.modelName, name);
         return 0;
     }
     if (action == "id") {
@@ -343,7 +311,7 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot read the board model", hpDetails("rp_HPGetModel", code));
         }
-        out.result()["model_id"] = static_cast<int>(model);
+        out.set(f.modelIdOnly, static_cast<int>(model));
         return 0;
     }
     if (action == "check") {
@@ -352,7 +320,7 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot check the model in the EEPROM", hpDetails("rp_HPGetIsValidEepromModel", code));
         }
-        out.result()["eeprom_valid"] = valid;
+        out.set(f.checkValid, valid);
         return 0;
     }
     if (action == "value") {
@@ -360,7 +328,7 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
         for (const auto& k : legacyKeys()) {
             if (key == k.key) {
                 std::vector<Failure> failures;
-                const Json profile = readProfile(failures);
+                const Json profile = readProfile(profiles, failures);
                 const Json* value = findPath(profile, k.path);
                 if (value == nullptr || value->isNull()) {
                     Json details = Json::object();
@@ -368,8 +336,8 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
                     details["field"] = k.path;
                     fail(Exit::Hw, "Cannot read '" + key + "' from the profile", details);
                 }
-                out.result()["key"] = key;
-                out.result()["value"] = *value;
+                out.set(f.valueKey, key);
+                out.set(f.valueValue, *value);
                 return 0;
             }
         }
@@ -381,7 +349,7 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot write the user-defined value", hpDetails("rp_HPWriteUserDefinedValue", code), "Run as root.");
         }
-        out.result() = userValue(key);
+        writeKeyState(profiles, f.write, key, out);
         return 0;
     }
     if (action == "remove") {
@@ -390,7 +358,7 @@ auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int {
         if (code != RP_HP_OK) {
             fail(Exit::Hw, "Cannot remove the user-defined value", hpDetails("rp_HPDeleteUserDefinedValue", code), "Run as root.");
         }
-        out.result() = userValue(key);
+        writeKeyState(profiles, f.remove, key, out);
         return 0;
     }
     fail(Exit::Internal, "Unhandled action '" + action + "'");

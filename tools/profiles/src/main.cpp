@@ -12,6 +12,6 @@
 #include "text_mode.h"
 
 int main(int argc, char** argv) {
-    const rp::cli::ToolSpec spec = profiles::makeSpec();
-    return rp::cli::run(spec, argc, argv, [&](const rp::cli::Values& values, rp::cli::Output& out) { return profiles::dispatch(spec, values, out); });
+    const profiles::Profiles profiles = profiles::makeProfiles();
+    return rp::cli::run(profiles.spec, argc, argv, [&](const rp::cli::Values& values, rp::cli::Output& out) { return profiles::dispatch(profiles, values, out); });
 }

@@ -82,7 +82,8 @@ auto printLegacyValue(rp::cli::Output& out, const std::string& key) -> int {
 
 auto textAction(const rp::cli::ToolSpec& spec, const rp::cli::Values& values, rp::cli::Output& out) -> int {
     const std::string& action = values.action();
-    if (action.empty()) {
+    if (values.actionForm().empty()) {
+        // no action on the command line ("print" is only the default of the JSON mode): the help, 1
         std::fputs(rp::cli::renderHelp(spec).c_str(), out.text());
         return 1;
     }
@@ -158,8 +159,8 @@ auto textAction(const rp::cli::ToolSpec& spec, const rp::cli::Values& values, rp
     rp::cli::fail(rp::cli::Exit::Internal, "Unhandled action '" + action + "'");
 }
 
-auto dispatch(const rp::cli::ToolSpec& spec, const rp::cli::Values& values, rp::cli::Output& out) -> int {
-    return out.isJson() ? jsonAction(values, out) : textAction(spec, values, out);
+auto dispatch(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out) -> int {
+    return out.isJson() ? jsonAction(profiles, values, out) : textAction(profiles.spec, values, out);
 }
 
 }  // namespace profiles

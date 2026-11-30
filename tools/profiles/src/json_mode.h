@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "profiles_spec.h"
 #include "rp-cli/json.h"
 #include "rp-cli/output.h"
 #include "rp-cli/parse.h"
@@ -24,13 +25,13 @@ struct Failure {
 
 // The full profile of the board as JSON. Throws CliError(E_HW) if the board model cannot be read;
 // any other failing getter leaves its field null and is appended to failures.
-auto readProfile(std::vector<Failure>& failures) -> rp::cli::Json;
+auto readProfile(const Profiles& profiles, std::vector<Failure>& failures) -> rp::cli::Json;
 
 // Value at a dotted path ("fast_adc.bits"); nullptr if a part is missing.
 auto findPath(const rp::cli::Json& root, const std::string& path) -> const rp::cli::Json*;
 
 // The tool's body in JSON mode: the action of the parsed command line.
-auto jsonAction(const rp::cli::Values& values, rp::cli::Output& out) -> int;
+auto jsonAction(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out) -> int;
 
 }  // namespace profiles
 

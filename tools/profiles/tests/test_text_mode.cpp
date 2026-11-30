@@ -20,19 +20,19 @@ class TextMode : public ::testing::Test {
 
 // Runs "profiles <args>" through run(spec, ...) in the text mode.
 auto runText(const std::vector<std::string>& args) -> rp::cli::testing::RunResult {
-    const auto spec = profiles::makeSpec();
-    return runInProcess(spec, args, [&](const rp::cli::Values& v, rp::cli::Output& out) { return profiles::dispatch(spec, v, out); });
+    const auto p = profiles::makeProfiles();
+    return runInProcess(p.spec, args, [&](const rp::cli::Values& v, rp::cli::Output& out) { return profiles::dispatch(p, v, out); });
 }
 
 }  // namespace
 
 TEST(Spec, TableIsValid) {
-    const auto problems = profiles::makeSpec().validate();
+    const auto problems = profiles::makeProfiles().spec.validate();
     EXPECT_TRUE(problems.empty()) << problems.front();
 }
 
 TEST(Spec, EveryLegacyKeyIsAChoice) {
-    const auto spec = profiles::makeSpec();
+    const auto spec = profiles::makeProfiles().spec;
     const auto* value = spec.findAction("value");
     ASSERT_NE(value, nullptr);
     EXPECT_EQ(value->args().front().choices, profiles::legacyKeyNames());
