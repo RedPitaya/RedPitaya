@@ -10,6 +10,9 @@
 #include <cstring>
 #include <exception>
 #include <string>
+#include <vector>
+
+#include "rp-cli/help.h"
 
 #ifndef _WIN32
 #include <signal.h>
@@ -25,6 +28,8 @@ namespace {
 struct StandardFlags {
     OutputMode mode = OutputMode::Text;
     Verbosity verbosity = Verbosity::Normal;
+    bool help = false;  // run(spec): answered before the full parse
+    bool version = false;
 };
 
 // Removes the standard flags from argv in place; returns the new argc.
@@ -233,15 +238,12 @@ class SignalGuard {
 
 }  // namespace
 
-namespace detail {
+namespace {
 
-auto runWithStreams(std::string_view tool, int argc, char** argv, const Body& body, std::FILE* out, std::FILE* err) -> int {
-    StandardFlags flags;
-    const int rest = extractStandardFlags(argc, argv, flags);
-    Output output(std::string(tool), flags.mode, flags.verbosity, out, err);
-    SignalGuard signals(output);
+// The body's code and exceptions into the exit code; prints the envelope if the body did not.
+auto complete(Output& output, const std::function<int()>& body) -> int {
     try {
-        const int code = body(rest, argv, output);
+        const int code = body();
         if (output.finished()) {
             return code;
         }
@@ -263,10 +265,93 @@ auto runWithStreams(std::string_view tool, int argc, char** argv, const Body& bo
     }
 }
 
+// The output mode and verbosity before the full parse, so that a parse error already comes in the
+// right form. Only the standard options the tool did not take for itself count.
+auto scanStandardFlags(const ToolSpec& spec, int argc, char** argv) -> StandardFlags {
+    StandardFlags flags;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--") {
+            break;
+        }
+        const OptionSpec* help = spec.findOption("help");
+        if (spec.hasStandard("help") && (arg == "--help" || (help->shortLetter() != 0 && arg == std::string("-") + help->shortLetter()))) {
+            flags.help = true;
+        } else if (arg == "--version" && spec.hasStandard("version")) {
+            flags.version = true;
+        } else if (arg == "--json" && spec.hasStandard("json")) {
+            flags.mode = OutputMode::Json;
+        } else if (arg == "--quiet" && spec.hasStandard("quiet")) {
+            flags.verbosity = Verbosity::Quiet;
+        } else if (arg == "--verbose" && spec.hasStandard("verbose")) {
+            flags.verbosity = Verbosity::Verbose;
+        }
+    }
+    return flags;
+}
+
+auto tableProblems(const std::vector<std::string>& problems) -> Error {
+    Json list = Json::array();
+    for (const auto& p : problems) {
+        list.pushBack(p);
+    }
+    Json details = Json::object();
+    details["problems"] = std::move(list);
+    return Error{Exit::Internal, "The option table of the tool is wrong: " + problems.front(), {}, std::move(details)};
+}
+
+}  // namespace
+
+namespace detail {
+
+auto runWithStreams(std::string_view tool, int argc, char** argv, const Body& body, std::FILE* out, std::FILE* err) -> int {
+    StandardFlags flags;
+    const int rest = extractStandardFlags(argc, argv, flags);
+    Output output(std::string(tool), flags.mode, flags.verbosity, out, err);
+    SignalGuard signals(output);
+    return complete(output, [&] { return body(rest, argv, output); });
+}
+
+auto runSpecWithStreams(const ToolSpec& spec, int argc, char** argv, const SpecBody& body, std::FILE* out, std::FILE* err) -> int {
+    const StandardFlags flags = scanStandardFlags(spec, argc, argv);
+    Output output(spec.name(), flags.mode, flags.verbosity, out, err);
+    SignalGuard signals(output);
+    return complete(output, [&]() -> int {
+        if (const auto problems = spec.validate(); !problems.empty()) {
+            throw CliError(tableProblems(problems));
+        }
+        // --help and --version win over everything else on the command line, also over a missing
+        // required argument ("acquire --help" without SIZE)
+        if (flags.help) {
+            const std::string text = renderHelp(spec);
+            if (output.isJson()) {
+                output.result()["help"] = text;
+            } else {
+                std::fputs(text.c_str(), output.text());
+            }
+            return 0;
+        }
+        if (flags.version) {
+            if (output.isJson()) {
+                output.result() = versionJson(spec);
+            } else {
+                std::fputs((renderVersion(spec) + "\n").c_str(), output.text());
+            }
+            return 0;
+        }
+        const Values values = parse(spec, argc, argv);
+        return body(values, output);
+    });
+}
+
 }  // namespace detail
 
 auto run(std::string_view tool, int argc, char** argv, const Body& body) -> int {
     return detail::runWithStreams(tool, argc, argv, body, stdout, stderr);
+}
+
+auto run(const ToolSpec& spec, int argc, char** argv, const SpecBody& body) -> int {
+    return detail::runSpecWithStreams(spec, argc, argv, body, stdout, stderr);
 }
 
 }  // namespace rp::cli

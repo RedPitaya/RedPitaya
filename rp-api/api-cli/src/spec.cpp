@@ -1,0 +1,499 @@
+/**
+ * @brief The option table of a console tool.
+ *
+ * (c) Red Pitaya  http://www.redpitaya.com
+ */
+
+#include "rp-cli/spec.h"
+
+#include <algorithm>
+#include <cctype>
+#include <charconv>
+#include <cmath>
+#include <map>
+#include <set>
+#include <utility>
+
+namespace rp::cli {
+
+auto typeName(Type type) -> const char* {
+    switch (type) {
+        case Type::Flag:
+            return "flag";
+        case Type::Bool:
+            return "bool";
+        case Type::Int:
+            return "int";
+        case Type::UInt:
+            return "uint";
+        case Type::Float:
+            return "float";
+        case Type::String:
+            return "string";
+        case Type::Enum:
+            return "enum";
+        case Type::Path:
+            return "path";
+    }
+    return "unknown";
+}
+
+auto kindName(Kind kind) -> const char* {
+    switch (kind) {
+        case Kind::Read:
+            return "read";
+        case Kind::Configure:
+            return "configure";
+        case Kind::Destructive:
+            return "destructive";
+    }
+    return "unknown";
+}
+
+auto valueToString(const Value& value) -> std::string {
+    if (std::holds_alternative<bool>(value)) {
+        return std::get<bool>(value) ? "true" : "false";
+    }
+    if (std::holds_alternative<int64_t>(value)) {
+        return std::to_string(std::get<int64_t>(value));
+    }
+    if (std::holds_alternative<uint64_t>(value)) {
+        return std::to_string(std::get<uint64_t>(value));
+    }
+    if (std::holds_alternative<double>(value)) {
+        // shortest exact digits, positional in the JavaScript range as in the JSON output:
+        // 50000000, not 5e+07 (frequencies in Hz are the common case)
+        const double d = std::get<double>(value);
+        const double magnitude = std::fabs(d);
+        const auto format = (magnitude == 0.0 || (magnitude >= 1e-6 && magnitude < 1e21)) ? std::chars_format::fixed : std::chars_format::scientific;
+        char buffer[400];
+        const auto r = std::to_chars(buffer, buffer + sizeof(buffer), d, format);
+        return std::string(buffer, r.ptr);
+    }
+    if (std::holds_alternative<std::string>(value)) {
+        return std::get<std::string>(value);
+    }
+    return "";
+}
+
+// OptionSpec
+
+OptionSpec::OptionSpec(std::string name) : m_name(std::move(name)) {}
+
+auto OptionSpec::shortName(char letter) -> OptionSpec& {
+    m_short = letter;
+    return *this;
+}
+auto OptionSpec::type(Type type) -> OptionSpec& {
+    m_type = type;
+    return *this;
+}
+auto OptionSpec::unit(std::string unit) -> OptionSpec& {
+    m_unit = std::move(unit);
+    return *this;
+}
+auto OptionSpec::range(Range range) -> OptionSpec& {
+    m_range = range;
+    return *this;
+}
+auto OptionSpec::choices(std::vector<std::string> choices) -> OptionSpec& {
+    m_choices = std::move(choices);
+    return *this;
+}
+auto OptionSpec::def(Value value) -> OptionSpec& {
+    m_default = std::move(value);
+    return *this;
+}
+auto OptionSpec::required() -> OptionSpec& {
+    m_required = true;
+    return *this;
+}
+auto OptionSpec::repeatable() -> OptionSpec& {
+    m_repeatable = true;
+    return *this;
+}
+auto OptionSpec::positional(int index) -> OptionSpec& {
+    m_positional = index;
+    return *this;
+}
+auto OptionSpec::alias(std::string form) -> OptionSpec& {
+    m_aliases.push_back(std::move(form));
+    return *this;
+}
+auto OptionSpec::attachedValue() -> OptionSpec& {
+    m_attached = true;
+    return *this;
+}
+auto OptionSpec::kind(Kind kind) -> OptionSpec& {
+    m_kind = kind;
+    return *this;
+}
+auto OptionSpec::group(std::string group) -> OptionSpec& {
+    m_group = std::move(group);
+    return *this;
+}
+auto OptionSpec::help(std::string text) -> OptionSpec& {
+    m_help = std::move(text);
+    return *this;
+}
+auto OptionSpec::valueName(std::string name) -> OptionSpec& {
+    m_valueName = std::move(name);
+    return *this;
+}
+auto OptionSpec::hidden() -> OptionSpec& {
+    m_hidden = true;
+    return *this;
+}
+auto OptionSpec::standard() -> OptionSpec& {
+    m_standard = true;
+    return *this;
+}
+
+auto OptionSpec::valueLabel() const -> std::string {
+    if (!m_valueName.empty()) {
+        return m_valueName;
+    }
+    switch (m_type) {
+        case Type::Flag:
+            return "";
+        case Type::Bool:
+            return "BOOL";
+        case Type::Int:
+        case Type::UInt:
+            return "N";
+        case Type::Float:
+            return "X";
+        case Type::Enum:
+            return "CHOICE";
+        case Type::Path:
+            return "PATH";
+        case Type::String:
+            return "TEXT";
+    }
+    return "VALUE";
+}
+
+// ActionSpec
+
+ActionSpec::ActionSpec(std::string name) : m_name(std::move(name)) {}
+
+auto ActionSpec::alias(std::string form) -> ActionSpec& {
+    m_aliases.push_back(std::move(form));
+    return *this;
+}
+auto ActionSpec::arg(std::string name, Type type, std::string help) -> ActionSpec& {
+    m_args.push_back(ArgSpec{std::move(name), type, std::move(help), true, false, {}, {}});
+    return *this;
+}
+auto ActionSpec::optionalArg(std::string name, Type type, std::string help) -> ActionSpec& {
+    m_args.push_back(ArgSpec{std::move(name), type, std::move(help), false, false, {}, {}});
+    return *this;
+}
+auto ActionSpec::variadicArg(std::string name, Type type, std::string help) -> ActionSpec& {
+    m_args.push_back(ArgSpec{std::move(name), type, std::move(help), false, true, {}, {}});
+    return *this;
+}
+auto ActionSpec::argChoices(std::vector<std::string> choices) -> ActionSpec& {
+    if (!m_args.empty()) {
+        m_args.back().choices = std::move(choices);
+    }
+    return *this;
+}
+auto ActionSpec::argRange(Range range) -> ActionSpec& {
+    if (!m_args.empty()) {
+        m_args.back().range = range;
+    }
+    return *this;
+}
+auto ActionSpec::option(std::string name) -> ActionSpec& {
+    m_options.push_back(std::move(name));
+    return *this;
+}
+auto ActionSpec::kind(Kind kind) -> ActionSpec& {
+    m_kind = kind;
+    return *this;
+}
+auto ActionSpec::help(std::string text) -> ActionSpec& {
+    m_help = std::move(text);
+    return *this;
+}
+auto ActionSpec::isDefault() -> ActionSpec& {
+    m_default = true;
+    return *this;
+}
+
+// ToolSpec
+
+ToolSpec::ToolSpec(std::string name, std::string summary) : m_name(std::move(name)), m_summary(std::move(summary)) {}
+
+auto ToolSpec::description(std::string text) -> ToolSpec& {
+    m_description = std::move(text);
+    return *this;
+}
+
+auto ToolSpec::usageLine(std::string line) -> ToolSpec& {
+    m_usage = std::move(line);
+    return *this;
+}
+
+auto ToolSpec::option(std::string name) -> OptionSpec& {
+    m_options.emplace_back(std::move(name));
+    return m_options.back();
+}
+
+auto ToolSpec::action(std::string name) -> ActionSpec& {
+    m_actions.emplace_back(std::move(name));
+    return m_actions.back();
+}
+
+auto ToolSpec::findOption(const std::string& name) const -> const OptionSpec* {
+    for (const auto& o : m_options) {
+        if (o.name() == name) {
+            return &o;
+        }
+    }
+    return nullptr;
+}
+
+auto ToolSpec::findAction(const std::string& name) const -> const ActionSpec* {
+    for (const auto& a : m_actions) {
+        if (a.name() == name) {
+            return &a;
+        }
+    }
+    return nullptr;
+}
+
+auto ToolSpec::hasStandard(const std::string& name) const -> bool {
+    const OptionSpec* o = findOption(name);
+    return o != nullptr && o->isStandard();
+}
+
+auto ToolSpec::addStandardOptions() -> ToolSpec& {
+    // the short "-h" only if no option and no action of the tool uses it
+    bool hTaken = false;
+    for (const auto& o : m_options) {
+        hTaken = hTaken || o.shortLetter() == 'h' || std::find(o.aliases().begin(), o.aliases().end(), "-h") != o.aliases().end();
+    }
+    for (const auto& a : m_actions) {
+        hTaken = hTaken || std::find(a.aliases().begin(), a.aliases().end(), "-h") != a.aliases().end();
+    }
+    const auto add = [&](const char* name, const char* help) -> OptionSpec* {
+        if (findOption(name) != nullptr) {
+            return nullptr;  // the tool's own option of this name wins
+        }
+        return &option(name).standard().group("Output").help(help);
+    };
+    if (auto* o = add("help", "Show this help and exit"); o != nullptr && !hTaken) {
+        o->shortName('h');
+    }
+    add("version", "Show the version and exit");
+    add("json", "Print the result as one JSON line (rp-cli/1 envelope)");
+    add("quiet", "Print no informational messages on stderr");
+    add("verbose", "Print debug messages on stderr");
+    return *this;
+}
+
+namespace {
+
+auto isNumeric(Type type) -> bool {
+    return type == Type::Int || type == Type::UInt || type == Type::Float;
+}
+
+// Names go into JSON (--describe, details) and into "--name": lowercase letters, digits, '_' and '-'.
+auto validName(const std::string& name) -> bool {
+    if (name.empty() || !(std::islower(static_cast<unsigned char>(name[0])) || std::isdigit(static_cast<unsigned char>(name[0])))) {
+        return false;
+    }
+    return std::all_of(name.begin(), name.end(), [](unsigned char c) { return std::islower(c) || std::isdigit(c) || c == '_' || c == '-'; });
+}
+
+// A command-line form: "-x", "-sdac", "--name"; not "-" (stdin by convention) or "--" (end of options).
+auto validForm(const std::string& form) -> bool {
+    if (form.size() < 2 || form[0] != '-' || form == "--") {
+        return false;
+    }
+    return std::none_of(form.begin(), form.end(), [](unsigned char c) { return std::isspace(c) || c == '='; });
+}
+
+auto defaultFits(const OptionSpec& o) -> std::string {
+    const Value& v = o.defaultValue();
+    if (std::holds_alternative<std::monostate>(v)) {
+        return "";
+    }
+    double number = 0;
+    bool numeric = false;
+    switch (o.valueType()) {
+        case Type::Flag:
+            return "a flag has no default";
+        case Type::Bool:
+            return std::holds_alternative<bool>(v) ? "" : "default is not a bool";
+        case Type::Int:
+            if (!std::holds_alternative<int64_t>(v)) {
+                return "default is not an int";
+            }
+            number = static_cast<double>(std::get<int64_t>(v));
+            numeric = true;
+            break;
+        case Type::UInt:
+            if (!std::holds_alternative<uint64_t>(v)) {
+                return "default is not a uint";
+            }
+            number = static_cast<double>(std::get<uint64_t>(v));
+            numeric = true;
+            break;
+        case Type::Float:
+            if (!std::holds_alternative<double>(v)) {
+                return "default is not a float";
+            }
+            number = std::get<double>(v);
+            numeric = true;
+            break;
+        case Type::Enum:
+            if (!std::holds_alternative<std::string>(v)) {
+                return "default is not a string";
+            }
+            if (std::find(o.choiceList().begin(), o.choiceList().end(), std::get<std::string>(v)) == o.choiceList().end()) {
+                return "default is not one of the choices";
+            }
+            return "";
+        case Type::String:
+        case Type::Path:
+            return std::holds_alternative<std::string>(v) ? "" : "default is not a string";
+    }
+    if (numeric && o.valueRange() && (number < o.valueRange()->min || number > o.valueRange()->max)) {
+        return "default is out of range";
+    }
+    return "";
+}
+
+}  // namespace
+
+auto ToolSpec::validate() const -> std::vector<std::string> {
+    std::vector<std::string> problems;
+    std::map<std::string, std::string> forms;  // command-line form -> owner
+    const auto claim = [&](const std::string& form, const std::string& owner) {
+        const auto [it, inserted] = forms.emplace(form, owner);
+        if (!inserted) {
+            problems.push_back("form '" + form + "' of " + owner + " is already used by " + it->second);
+        }
+    };
+    std::set<std::string> names;
+    std::set<int> positions;
+    for (const auto& o : m_options) {
+        const std::string owner = "option '" + o.name() + "'";
+        if (!validName(o.name())) {
+            problems.push_back(owner + ": the name must be lowercase letters, digits, '_' and '-'");
+        }
+        if (!names.insert(o.name()).second) {
+            problems.push_back("duplicate " + owner);
+        }
+        claim("--" + o.name(), owner);
+        if (o.valueType() == Type::Bool) {
+            claim("--no-" + o.name(), owner);
+        }
+        if (o.shortLetter() != 0) {
+            claim(std::string("-") + o.shortLetter(), owner);
+        }
+        if (o.shortLetter() != 0 && !std::isalnum(static_cast<unsigned char>(o.shortLetter()))) {
+            problems.push_back(owner + ": the short name must be a letter or a digit");
+        }
+        for (const auto& a : o.aliases()) {
+            if (!validForm(a)) {
+                problems.push_back("alias '" + a + "' of " + owner + " is not a form like -x, -name or --name");
+            }
+            claim(a, owner);
+        }
+        if (o.helpText().empty() && !o.isHidden()) {
+            problems.push_back(owner + " has no help");
+        }
+        if (!o.choiceList().empty() && o.valueType() != Type::Enum) {
+            problems.push_back(owner + " has choices but is not an Enum");
+        }
+        if (o.valueType() == Type::Enum && o.choiceList().empty()) {
+            problems.push_back(owner + " is an Enum without choices");
+        }
+        if (o.valueRange() && !isNumeric(o.valueType())) {
+            problems.push_back(owner + " has a range but is not numeric");
+        }
+        if (o.valueRange() && o.valueRange()->min > o.valueRange()->max) {
+            problems.push_back(owner + " has min > max");
+        }
+        if (!o.takesValue() && (o.isRequired() || o.positionalIndex() || o.takesAttachedValue() || o.isRepeatable())) {
+            problems.push_back(owner + " is a flag: it can not be required, positional, repeatable or take an attached value");
+        }
+        if (o.takesAttachedValue() && o.shortLetter() == 0) {
+            problems.push_back(owner + " takes an attached value but has no short name");
+        }
+        if (const auto p = o.positionalIndex()) {
+            if (*p < 0 || !positions.insert(*p).second) {
+                problems.push_back(owner + " has a bad or duplicate positional index " + std::to_string(*p));
+            }
+        }
+        if (const auto why = defaultFits(o); !why.empty()) {
+            problems.push_back(owner + ": " + why);
+        }
+    }
+    int expected = 0;
+    for (const int p : positions) {
+        if (p != expected++) {
+            problems.push_back("positional indices have a gap before " + std::to_string(p));
+            break;
+        }
+    }
+    int defaults = 0;
+    std::set<std::string> actionNames;
+    for (const auto& a : m_actions) {
+        const std::string owner = "action '" + a.name() + "'";
+        if (!validName(a.name())) {
+            problems.push_back(owner + ": the name must be lowercase letters, digits, '_' and '-'");
+        }
+        if (!actionNames.insert(a.name()).second) {
+            problems.push_back("duplicate " + owner);
+        }
+        if (a.aliases().empty()) {
+            problems.push_back(owner + " has no command-line form");
+        }
+        for (const auto& f : a.aliases()) {
+            if (!validForm(f)) {
+                problems.push_back("form '" + f + "' of " + owner + " is not a form like -x, -name or --name");
+            }
+            claim(f, owner);
+        }
+        if (a.helpText().empty()) {
+            problems.push_back(owner + " has no help");
+        }
+        defaults += a.defaultAction() ? 1 : 0;
+        bool optionalSeen = false;
+        for (size_t i = 0; i < a.args().size(); ++i) {
+            const auto& arg = a.args()[i];
+            if (arg.required && optionalSeen) {
+                problems.push_back(owner + ": required argument '" + arg.name + "' after an optional one");
+            }
+            optionalSeen = optionalSeen || !arg.required;
+            if (arg.variadic && i + 1 != a.args().size()) {
+                problems.push_back(owner + ": variadic argument '" + arg.name + "' is not the last one");
+            }
+            if (arg.type == Type::Flag) {
+                problems.push_back(owner + ": argument '" + arg.name + "' can not be a flag");
+            }
+            if (arg.type == Type::Enum && arg.choices.empty()) {
+                problems.push_back(owner + ": argument '" + arg.name + "' is an Enum without choices");
+            }
+        }
+        for (const auto& name : a.options()) {
+            if (findOption(name) == nullptr) {
+                problems.push_back(owner + " allows the unknown option '" + name + "'");
+            }
+        }
+        if (a.defaultAction() && !a.args().empty() && a.args().front().required) {
+            problems.push_back(owner + " is the default action but needs arguments");
+        }
+    }
+    if (defaults > 1) {
+        problems.push_back("more than one default action");
+    }
+    return problems;
+}
+
+}  // namespace rp::cli

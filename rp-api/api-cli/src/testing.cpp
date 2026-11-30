@@ -7,6 +7,7 @@
 #include "rp-cli/testing.h"
 
 #include <cstdio>
+#include <functional>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -86,7 +87,11 @@ class FdRedirect {
 
 }  // namespace
 
-auto runInProcess(const std::string& tool, const std::vector<std::string>& args, const Body& body) -> RunResult {
+namespace {
+
+using Runner = std::function<int(int argc, char** argv, std::FILE* out, std::FILE* err)>;
+
+auto runCaptured(const std::string& tool, const std::vector<std::string>& args, const Runner& runner) -> RunResult {
     FilePtr out(std::tmpfile());
     FilePtr err(std::tmpfile());
     if (!out || !err) {
@@ -109,15 +114,25 @@ auto runInProcess(const std::string& tool, const std::vector<std::string>& args,
     {
 #ifndef _WIN32
         FdRedirect redirect(out.get(), err.get());
-        result.exitCode = detail::runWithStreams(tool, static_cast<int>(storage.size()), argv.data(), body, stdout, stderr);
+        result.exitCode = runner(static_cast<int>(storage.size()), argv.data(), stdout, stderr);
 #else
         // no descriptor redirection: only what goes through Output is captured
-        result.exitCode = detail::runWithStreams(tool, static_cast<int>(storage.size()), argv.data(), body, out.get(), err.get());
+        result.exitCode = runner(static_cast<int>(storage.size()), argv.data(), out.get(), err.get());
 #endif
     }
     result.out = readAll(out.get());
     result.err = readAll(err.get());
     return result;
+}
+
+}  // namespace
+
+auto runInProcess(const std::string& tool, const std::vector<std::string>& args, const Body& body) -> RunResult {
+    return runCaptured(tool, args, [&](int argc, char** argv, std::FILE* o, std::FILE* e) { return detail::runWithStreams(tool, argc, argv, body, o, e); });
+}
+
+auto runInProcess(const ToolSpec& spec, const std::vector<std::string>& args, const SpecBody& body) -> RunResult {
+    return runCaptured(spec.name(), args, [&](int argc, char** argv, std::FILE* o, std::FILE* e) { return detail::runSpecWithStreams(spec, argc, argv, body, o, e); });
 }
 
 }  // namespace rp::cli::testing

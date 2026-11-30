@@ -15,6 +15,8 @@
 #include <string_view>
 
 #include "rp-cli/output.h"
+#include "rp-cli/parse.h"
+#include "rp-cli/spec.h"
 
 namespace rp::cli {
 
@@ -29,9 +31,21 @@ using Body = std::function<int(int argc, char** argv, Output& out)>;
 //    mode an E_GENERIC error envelope and exit code 1, in text mode the body's code unchanged.
 auto run(std::string_view tool, int argc, char** argv, const Body& body) -> int;
 
+// The tool's body with the parsed values.
+using SpecBody = std::function<int(const Values& values, Output& out)>;
+
+// The entry point of a tool with an option table:
+// 1. the output mode from --json/--quiet/--verbose (the standard options the tool did not take);
+// 2. the table checked (a wrong table is E_INTERNAL: a mistake of the tool), the command line parsed
+//    (E_PARAM/E_RANGE in the chosen mode);
+// 3. --help and --version answered from the table (in JSON mode as the result);
+// 4. the body called; its code and exceptions handled as by the run() above.
+auto run(const ToolSpec& spec, int argc, char** argv, const SpecBody& body) -> int;
+
 namespace detail {
 // The same with explicit streams (tests).
 auto runWithStreams(std::string_view tool, int argc, char** argv, const Body& body, std::FILE* out, std::FILE* err) -> int;
+auto runSpecWithStreams(const ToolSpec& spec, int argc, char** argv, const SpecBody& body, std::FILE* out, std::FILE* err) -> int;
 }  // namespace detail
 
 }  // namespace rp::cli

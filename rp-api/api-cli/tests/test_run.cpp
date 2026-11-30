@@ -243,3 +243,36 @@ TEST(RunSignals, HandlersAreRestoredAfterRun) {
     sigaction(SIGINT, nullptr, &after);
     EXPECT_EQ(before.sa_handler, after.sa_handler);
 }
+
+TEST(RunSignals, SigtermUnderSpecRunGivesEnvelope) {
+    int outPipe[2];
+    ASSERT_EQ(pipe(outPipe), 0);
+    std::fflush(stdout);
+    const pid_t pid = fork();
+    if (pid == 0) {
+        dup2(outPipe[1], 1);
+        close(outPipe[0]);
+        rp::cli::ToolSpec spec("spec", "S");
+        spec.addStandardOptions();
+        std::string a0 = "spec";
+        std::string a1 = "--json";
+        char* argv[] = {a0.data(), a1.data(), nullptr};
+        _exit(rp::cli::run(spec, 2, argv, [](const rp::cli::Values&, Output&) {
+            std::raise(SIGTERM);
+            return 0;
+        }));
+    }
+    close(outPipe[1]);
+    std::string out;
+    char buf[512];
+    ssize_t n = 0;
+    while ((n = read(outPipe[0], buf, sizeof(buf))) > 0) {
+        out.append(buf, static_cast<size_t>(n));
+    }
+    close(outPipe[0]);
+    int status = 0;
+    waitpid(pid, &status, 0);
+    EXPECT_TRUE(WIFEXITED(status));
+    EXPECT_EQ(WEXITSTATUS(status), 130);
+    EXPECT_EQ(out.rfind(R"({"schema":"rp-cli/1","tool":"spec","ok":false,"error":{"code":130,"name":"E_INTERRUPTED",)", 0), 0u) << out;
+}

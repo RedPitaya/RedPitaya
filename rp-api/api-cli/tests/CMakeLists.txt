@@ -21,7 +21,11 @@ add_executable(rp_cli_tests
     test_json.cpp
     test_error.cpp
     test_output.cpp
-    test_run.cpp)
+    test_run.cpp
+    test_spec.cpp
+    test_parse.cpp
+    test_help.cpp
+    test_parse_fuzz.cpp)
 target_link_libraries(rp_cli_tests PRIVATE
     rp-cli-testing
     GTest::gtest_main

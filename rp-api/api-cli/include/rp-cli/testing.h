@@ -25,6 +25,8 @@ struct RunResult {
 // args do not include the program name; tool is used as argv[0].
 // Not thread-safe: other threads writing to stdout/stderr during the run end up in the result.
 auto runInProcess(const std::string& tool, const std::vector<std::string>& args, const Body& body) -> RunResult;
+// The same for a tool with an option table (run(spec, ...)).
+auto runInProcess(const ToolSpec& spec, const std::vector<std::string>& args, const SpecBody& body) -> RunResult;
 
 }  // namespace rp::cli::testing
 
