@@ -9,8 +9,6 @@
 
 #include "json_mode.h"
 
-#include <charconv>
-#include <cstdlib>
 #include <cstring>
 #include <string_view>
 
@@ -27,14 +25,6 @@ using rp::cli::Json;
 
 namespace {
 
-// A float of the profile as the double of its shortest decimal form: 1.1f -> 1.1, not 1.100000023841858.
-auto floatToDouble(float value) -> double {
-    char buffer[32];
-    const auto result = std::to_chars(buffer, buffer + sizeof(buffer) - 1, value);
-    *result.ptr = '\0';
-    return std::strtod(buffer, nullptr);
-}
-
 auto toJson(bool value) -> Json {
     return Json(value);
 }
@@ -45,7 +35,7 @@ auto toJson(uint32_t value) -> Json {
     return Json(value);
 }
 auto toJson(float value) -> Json {
-    return Json(floatToDouble(value));
+    return Json(rp::cli::floatToDouble(value));  // 1.1f -> 1.1
 }
 auto toJson(char* value) -> Json {
     return Json(value);
