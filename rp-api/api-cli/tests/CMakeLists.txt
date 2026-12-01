@@ -32,6 +32,8 @@ add_executable(rp_cli_tests
     test_rp_codes.cpp
     test_lint.cpp
     test_fpga.cpp
+    test_locks.cpp
+    test_lease.cpp
     fakes/hw_profiles_fake.cpp)
 target_link_libraries(rp_cli_tests PRIVATE
     rp-cli-board

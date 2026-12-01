@@ -6,13 +6,18 @@
 
 #include "rp-cli/fpga.h"
 
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <set>
 #include <vector>
 #include <sstream>
 
+#include <unistd.h>
+
 #include "rp-cli/error.h"
+#include "rp-cli/lease.h"
+#include "rp-cli/locks.h"
 
 namespace fs = std::filesystem;
 
@@ -220,6 +225,14 @@ auto readFpgaState(const std::string& root) -> FpgaState {
     for (const uint16_t p : kStreamingPorts) {
         st.streaming = st.streaming || ports.count(p) != 0;
     }
+    st.now = static_cast<int64_t>(std::time(nullptr));
+    st.lease = readLease(root);
+    st.leaseIsCallers = st.lease && isLeaseToken(callerLeaseToken(), root);
+    for (auto& h : lockHolders(root)) {
+        if (h.details.at("pid").isNull() || h.details.at("pid").asInt() != ::getpid()) {
+            st.locks.push_back(std::move(h));
+        }
+    }
     return st;
 }
 
@@ -227,6 +240,9 @@ auto fpgaHolders(const FpgaState& st, std::string_view needed, std::string_view 
     std::vector<Holder> holders;
     const std::string toolName(tool);
     const std::string neededName(needed);
+    if (st.lease && st.lease->until > st.now && !st.leaseIsCallers) {
+        holders.push_back(leaseAsHolder(*st.lease, st.now));
+    }
     if (st.webApp) {
         Holder h{"web_app", "The FPGA is used by " + webAppName(*st.webApp),
                  "Close the application in the web interface, or stop it: curl http://localhost/bazaar?stop=", Json::object()};
@@ -247,6 +263,11 @@ auto fpgaHolders(const FpgaState& st, std::string_view needed, std::string_view 
         h.details["holder"] = h.kind;
         h.details["unit"] = "redpitaya_streaming.service";
         holders.push_back(std::move(h));
+    }
+    for (const auto& h : st.locks) {
+        if (h.details.at("subsystem").asString() == "board") {
+            holders.push_back(h);  // a reset or an FPGA load in progress
+        }
     }
     const std::string load = "Load it: /opt/redpitaya/sbin/overlay.sh " + neededName + " (or run " + toolName + " with --load-fpga)";
     if (!st.image || !st.applied) {
@@ -310,6 +331,15 @@ auto fpgaStateJson(const FpgaState& st) -> Json {
     }
     j["scpi"] = st.scpi;
     j["streaming"] = st.streaming;
+    j["lease"] = st.lease ? leaseJson(*st.lease, st.now) : Json();
+    j["lease_is_yours"] = st.leaseIsCallers;
+    Json locks = Json::array();
+    for (const auto& h : st.locks) {
+        Json x = h.details;
+        x["message"] = h.message;
+        locks.pushBack(std::move(x));
+    }
+    j["locks"] = std::move(locks);
     return j;
 }
 

@@ -5,6 +5,12 @@
 #include <string>
 
 #include "rp-cli/fpga.h"
+#include "rp-cli/lease.h"
+#include "rp-cli/locks.h"
+
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #include "rp-cli/testing.h"
 
 namespace fs = std::filesystem;
@@ -230,7 +236,7 @@ TEST(Fpga, StateJson) {
     b.write("run/redpitaya/web_app", "app=la_pro\nsince=7\n");
     const auto j = fpgaStateJson(readFpgaState(b.root()));
     EXPECT_EQ(rp::cli::toString(j),
-              R"({"image":"v0.94","base":"v0.94","custom":false,"applied":true,"md5":null,"loaded_at":null,"web_app":{"id":"la_pro","title":null,"since":7},"scpi":false,"streaming":false})");
+              R"({"image":"v0.94","base":"v0.94","custom":false,"applied":true,"md5":null,"loaded_at":null,"web_app":{"id":"la_pro","title":null,"since":7},"scpi":false,"streaming":false,"lease":null,"lease_is_yours":false,"locks":[]})");
 }
 
 TEST(Fpga, ListeningPorts) {
@@ -245,4 +251,62 @@ TEST(Fpga, ListeningPorts) {
 TEST(Fpga, TheRealBoardRootDoesNotThrow) {
     // on the build host: no image, nothing listens on 9002 most likely; it only must not throw
     EXPECT_NO_THROW(readFpgaState("/"));
+}
+
+TEST(Fpga, LeaseComesFirst) {
+    Board b;
+    b.image("v0.94");
+    b.ports({9002});
+    ::unsetenv(kLeaseTokenEnv);
+    const auto t = takeLease("alice on host-3", "claude", "loop test", 600, "", b.root());
+    auto e = busy(b);
+    EXPECT_EQ(e.details.at("holder").asString(), "lease");
+    EXPECT_NE(e.message.find("The board is leased by alice on host-3 (claude) until "), std::string::npos) << e.message;
+    ASSERT_EQ(e.details.at("holders").size(), 2u);
+    EXPECT_EQ(e.details.at("holders").at(1).at("holder").asString(), "web_app");
+    // the owner (its token in the environment) is held only by the web application
+    ::setenv(kLeaseTokenEnv, t.token.c_str(), 1);
+    e = busy(b);
+    EXPECT_EQ(e.details.at("holder").asString(), "web_app");
+    EXPECT_TRUE(readFpgaState(b.root()).leaseIsCallers);
+    ::unsetenv(kLeaseTokenEnv);
+    const auto j = fpgaStateJson(readFpgaState(b.root()));
+    EXPECT_EQ(j.at("lease").at("owner").asString(), "alice on host-3");
+    EXPECT_FALSE(j.at("lease_is_yours").asBool());
+}
+
+TEST(Fpga, AnotherProcessWithTheWholeBoard) {
+    Board b;
+    b.image("v0.94");
+    int ready[2];
+    ASSERT_EQ(::pipe(ready), 0);
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::close(ready[0]);
+        const auto lock = SubsystemLock::take("board", "acquire", b.root());
+        char c = 'y';
+        [[maybe_unused]] auto n = ::write(ready[1], &c, 1);
+        ::pause();
+        ::_exit(0);
+    }
+    ::close(ready[1]);
+    char c = 0;
+    ASSERT_EQ(::read(ready[0], &c, 1), 1);
+    ::close(ready[0]);
+    const auto e = busy(b);
+    EXPECT_EQ(e.details.at("holder").asString(), "tool");
+    EXPECT_EQ(e.details.at("subsystem").asString(), "board");
+    EXPECT_EQ(e.details.at("pid").asInt(), child);
+    EXPECT_EQ(fpgaStateJson(readFpgaState(b.root())).at("locks").size(), 1u);
+    ::kill(child, SIGKILL);
+    ::waitpid(child, nullptr, 0);
+    EXPECT_EQ(busy(b).code, Exit::Ok);
+}
+
+TEST(Fpga, OwnSubsystemLockIsNoHolder) {
+    Board b;
+    b.image("v0.94");
+    const auto lock = SubsystemLock::take("fast_adc", "acquire", b.root());
+    EXPECT_EQ(busy(b).code, Exit::Ok);
+    EXPECT_TRUE(readFpgaState(b.root()).locks.empty()) << "this process's own lock";
 }

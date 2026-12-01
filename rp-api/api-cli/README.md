@@ -16,7 +16,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 |---|---|---|
 | `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `lint.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
-| `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `fpga.h`: who holds the FPGA; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
+| `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `fpga.h`: who holds the FPGA; `locks.h`, `lease.h`: subsystem locks and the lease of the board; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
 
 ## Using it in a tool
 
@@ -210,6 +210,22 @@ one or none). `E_BUSY` carries the first in `message`/`remedy` and all in `detai
 custom image made from the needed one (`v0.94_custom`) passes with a warning. Declare
 `exitCodes({Exit::Busy})` in the table. `readFpgaState()` and `fpgaStateJson()` give the same for a
 status report.
+
+## Subsystem locks and the lease (`rp-cli/locks.h`, `rp-cli/lease.h`)
+
+```cpp
+const auto lock = board::SubsystemLock::take("fast_dac", "generate");   // E_BUSY naming the other tool
+```
+
+- Subsystems: `fast_adc`, `fast_dac`, `dio`, `slow_analog`, `la`, and `board` for a reset or an
+  FPGA load (it excludes all others). `flock` on `/run/redpitaya/lock/<name>.lock`: the kernel drops
+  a lock on any exit; the taker writes its pid, tool, time and command line for the message.
+  `lockHolders()` reads `/proc/locks` and takes nothing.
+- The lease: `/run/redpitaya/lease` (0644) and `lease.token` (0600). The owner gets the token from
+  `lease --take` and passes it in `RP_LEASE_TOKEN`; `requireFpga` gives E_BUSY under another
+  owner's active lease. The `lease` tool (`tools/lease`) takes, renews, releases, shows and breaks
+  it.
+- An action with `noOptions()` takes only the standard options (`--describe`: `"options": []`).
 
 ## Golden files and naming rules
 

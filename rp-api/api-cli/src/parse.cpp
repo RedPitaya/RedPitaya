@@ -507,7 +507,7 @@ class Parser {
         }
         for (const auto& o : m_spec.options()) {
             if (m_values.isExplicit(o.name())) {
-                if (m_action != nullptr && !m_action->options().empty() && !o.isStandard() &&
+                if (m_action != nullptr && m_action->restrictsOptions() && !o.isStandard() &&
                     std::find(m_action->options().begin(), m_action->options().end(), o.name()) == m_action->options().end()) {
                     Json d = Json::object();
                     d["option"] = m_formsUsed[o.name()];

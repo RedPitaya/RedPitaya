@@ -3,7 +3,9 @@
 #include <string>
 #include <vector>
 
+#include "rp-cli/describe.h"
 #include "rp-cli/parse.h"
+#include "rp-cli/testing.h"
 
 using namespace rp::cli;
 
@@ -366,4 +368,36 @@ TEST(Parse, RemediesPointToHelpOrChoices) {
     EXPECT_EQ(e.remedy, "Choices: osc_rate, fast_adc_bits, e3");
     e = parseError(acquireLike(), {"99999"});
     EXPECT_EQ(e.remedy, "Run 'acquire --help' for the options.");
+}
+
+TEST(Parse, AnActionWithoutOptions) {
+    rp::cli::ToolSpec spec("t", "Test");
+    spec.action("release").alias("--release").noOptions().help("x");
+    spec.action("take").alias("--take").option("ttl").help("x");
+    spec.action("any").alias("--any").help("x");
+    spec.option("ttl").type(rp::cli::Type::UInt).help("x");
+    spec.addStandardOptions();
+    const auto parseArgs = [&](std::vector<std::string> args) -> rp::cli::Exit {
+        args.insert(args.begin(), "t");
+        std::vector<char*> argv;
+        for (auto& a : args) {
+            argv.push_back(a.data());
+        }
+        argv.push_back(nullptr);
+        try {
+            rp::cli::parse(spec, static_cast<int>(args.size()), argv.data());
+        } catch (const rp::cli::CliError& e) {
+            return e.error().code;
+        }
+        return rp::cli::Exit::Ok;
+    };
+    EXPECT_EQ(parseArgs({"--release", "--ttl", "5"}), rp::cli::Exit::Param);
+    EXPECT_EQ(parseArgs({"--release", "--json"}), rp::cli::Exit::Ok) << "the standard options stay";
+    EXPECT_EQ(parseArgs({"--take", "--ttl", "5"}), rp::cli::Exit::Ok);
+    EXPECT_EQ(parseArgs({"--any", "--ttl", "5"}), rp::cli::Exit::Ok) << "not restricted";
+    const auto d = rp::cli::describe(spec);
+    EXPECT_EQ(rp::cli::toString(d.at("actions").at(0).at("options")), "[]");
+    EXPECT_EQ(rp::cli::toString(d.at("actions").at(1).at("options")), R"(["ttl"])");
+    EXPECT_TRUE(d.at("actions").at(2).at("options").isNull());
+    EXPECT_TRUE(rp::cli::testing::checkDescribe(d).empty());
 }

@@ -157,6 +157,7 @@ class ActionSpec {
     auto argRange(Range range) -> ActionSpec&;                         // of the last arg
     auto argRange(std::optional<Range> range) -> ActionSpec&;          // nullopt: no range
     auto option(std::string name) -> ActionSpec&;                      // an option allowed with this action
+    auto noOptions() -> ActionSpec&;                                   // only the standard options (--json, ...)
     auto kind(Kind kind) -> ActionSpec&;
     auto help(std::string text) -> ActionSpec&;
     // The action when none is given. jsonOnly: the tool shows its help without an action in the text
@@ -167,8 +168,9 @@ class ActionSpec {
     auto name() const -> const std::string& { return m_name; }
     auto aliases() const -> const std::vector<std::string>& { return m_aliases; }
     auto args() const -> const std::vector<ArgSpec>& { return m_args; }
-    // Empty: every option is allowed with this action.
+    // The options allowed with this action (and the standard ones). Not restricted: every option is.
     auto options() const -> const std::vector<std::string>& { return m_options; }
+    auto restrictsOptions() const -> bool { return m_restricted; }
     auto kindOf() const -> Kind { return m_kind; }
     auto helpText() const -> const std::string& { return m_help; }
     auto defaultAction() const -> bool { return m_default; }
@@ -180,6 +182,7 @@ class ActionSpec {
     std::vector<std::string> m_aliases;
     std::vector<ArgSpec> m_args;
     std::vector<std::string> m_options;
+    bool m_restricted = false;
     Kind m_kind = Kind::Read;
     std::string m_help;
     bool m_default = false;

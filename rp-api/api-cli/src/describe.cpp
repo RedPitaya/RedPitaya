@@ -95,7 +95,7 @@ auto actionJson(const ActionSpec& a) -> Json {
     }
     j["args"] = std::move(args);
     // null: every option applies; otherwise the names of the options allowed with this action
-    j["options"] = a.options().empty() ? Json() : list(a.options());
+    j["options"] = a.restrictsOptions() ? list(a.options()) : Json();  // [] : only the standard options
     j["deprecated"] = deprecationJson(a.deprecation());
     return j;
 }

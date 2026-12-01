@@ -72,7 +72,7 @@ set_target_properties(rp-cli-testing PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # The board context: model facts from hw-profiles, ranges by model, librp/hw-profiles codes. Only the
 # header of hw-profiles is needed here; the tool links rp-hw-profiles.
-add_library(rp-cli-board STATIC src/board.cpp src/board_load.cpp src/rp_codes.cpp src/fpga.cpp)
+add_library(rp-cli-board STATIC src/board.cpp src/board_load.cpp src/rp_codes.cpp src/fpga.cpp src/locks.cpp src/lease.cpp)
 target_link_libraries(rp-cli-board PUBLIC rp-cli-core)
 target_include_directories(rp-cli-board PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../api-hw-profiles/include)
 set_target_properties(rp-cli-board PROPERTIES POSITION_INDEPENDENT_CODE ON)

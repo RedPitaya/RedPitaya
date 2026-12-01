@@ -218,6 +218,11 @@ auto ActionSpec::argRange(std::optional<Range> range) -> ActionSpec& {
 }
 auto ActionSpec::option(std::string name) -> ActionSpec& {
     m_options.push_back(std::move(name));
+    m_restricted = true;
+    return *this;
+}
+auto ActionSpec::noOptions() -> ActionSpec& {
+    m_restricted = true;
     return *this;
 }
 auto ActionSpec::kind(Kind kind) -> ActionSpec& {

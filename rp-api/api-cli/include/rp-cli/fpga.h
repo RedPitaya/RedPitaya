@@ -19,6 +19,7 @@
  *                                            18900..18903 streaming
  *   run/redpitaya/web_app                    the running web application (bazaar of this tree)
  *   opt/redpitaya/www/apps/<id>/info/info.json  its title
+ *   run/redpitaya/lease, lease.token, lock/   the lease (lease.h) and the subsystem locks (locks.h)
  *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
@@ -43,6 +44,24 @@ struct WebApp {
     std::optional<int64_t> since;      // unix time of the start
 };
 
+// The lease of the board (lease.h): who, why, until when.
+struct LeaseInfo {
+    std::string owner;    // "alice on host-3"
+    std::string client;   // the MCP client, "" if none
+    std::string purpose;
+    int64_t since = 0;    // unix time
+    int64_t until = 0;
+};
+
+// One holder: kind "web_app", "service", "tool", "lease", "fpga_image"; a message that names it,
+// what to do, and the same for programs.
+struct Holder {
+    std::string kind;
+    std::string message;
+    std::string remedy;
+    Json details = Json::object();
+};
+
 struct FpgaState {
     std::optional<std::string> image;   // as loaded_fpga.inf says it; nullopt: none
     std::optional<std::string> base;    // the image it is made from: "v0.94" for "v0.94_custom"
@@ -53,26 +72,23 @@ struct FpgaState {
     std::optional<WebApp> webApp;       // port 9002 listens
     bool scpi = false;                  // the SCPI server listens (5000)
     bool streaming = false;             // the streaming server listens (18900..18903)
-};
-
-// One holder: kind "web_app", "service", "fpga_image" (later "tool", "lease"), a message that
-// names it, what to do, and the same for programs.
-struct Holder {
-    std::string kind;
-    std::string message;
-    std::string remedy;
-    Json details = Json::object();
+    std::optional<LeaseInfo> lease;     // on file, active or expired
+    bool leaseIsCallers = false;        // $RP_LEASE_TOKEN is its token
+    std::vector<Holder> locks;          // subsystem locks other processes hold (locks.h)
+    int64_t now = 0;                    // when it was read
 };
 
 auto readFpgaState(const std::string& root = "/") -> FpgaState;
-// Everything that stands between `tool` and the image `needed`, the most important first: a web
-// application, the servers, then the image itself (another one or none).
+// Everything that stands between `tool` and the image `needed`, the most important first: another
+// owner's lease, a web application, the servers, another process holding the whole board (a reset,
+// an FPGA load), then the image itself (another one or none). The locks of single subsystems are
+// not here: a tool takes its own (SubsystemLock), generate and acquire work side by side.
 auto fpgaHolders(const FpgaState& state, std::string_view needed, std::string_view tool) -> std::vector<Holder>;
 // E_BUSY with the first holder (details: its own, "holders": all, "image", "needed"); a custom
 // image made from `needed` passes with a warning on `out`. Returns the state it checked.
 auto requireFpga(std::string_view needed, std::string_view tool, Output* out = nullptr, const std::string& root = "/") -> FpgaState;
 // {"image", "base", "custom", "applied", "md5", "loaded_at", "web_app": {"id","title","since"}|null,
-//  "scpi", "streaming"}; null for what is not known.
+//  "scpi", "streaming", "lease": {...}|null, "lease_is_yours", "locks": [...]}; null for what is not known.
 auto fpgaStateJson(const FpgaState& state) -> Json;
 
 namespace detail {
