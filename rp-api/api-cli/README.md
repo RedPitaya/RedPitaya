@@ -16,7 +16,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 |---|---|---|
 | `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `lint.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
-| `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
+| `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `fpga.h`: who holds the FPGA; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
 
 ## Using it in a tool
 
@@ -192,6 +192,24 @@ RP_CLI_TRY(rp_GenAmp(RP_CH_1, amp));                          // librp code -> e
   (golden files; cleared before it returns). `factsJson(facts)` gives the facts as JSON.
 - `rp_codes.h`: the codes of `rp.h` and `rp_hw-profiles.h` with their exit code, message and remedy;
   details `{"call", "rp_code", "rp_name"}` (`hp_code`, `hp_name`).
+
+## Who holds the FPGA (`rp-cli/fpga.h`)
+
+librp does not check the loaded image: a tool that drives the FPGA calls, before its first
+register access,
+
+```cpp
+board::requireFpga("v0.94", "acquire", &out);   // E_BUSY naming the holder, or returns
+```
+
+It reads `/tmp/loaded_fpga.inf`, the overlay status, the listening ports (`/proc/net/tcp*`: 9002
+a web application, 5000 SCPI, 18900-18903 streaming) and `/run/redpitaya/web_app` (the
+application bazaar started, for its name): about 3 ms on a board. Holders in order: a web
+application (any, also the main page), the SCPI and streaming servers, then the image (another
+one or none). `E_BUSY` carries the first in `message`/`remedy` and all in `details.holders`. A
+custom image made from the needed one (`v0.94_custom`) passes with a warning. Declare
+`exitCodes({Exit::Busy})` in the table. `readFpgaState()` and `fpgaStateJson()` give the same for a
+status report.
 
 ## Golden files and naming rules
 
