@@ -110,6 +110,10 @@ enum class JsonStyle { Compact, Pretty };
 //  - Pretty: two-space indent, no trailing newline.
 auto toString(const Json& value, JsonStyle style = JsonStyle::Compact) -> std::string;
 
+// A float (hardware profiles, librp) as the double of its shortest decimal form: 1.8f -> 1.8, not
+// 1.7999999523162842. Non-finite values stay as they are.
+auto floatToDouble(float value) -> double;
+
 }  // namespace rp::cli
 
 #endif  // RP_CLI_JSON_H

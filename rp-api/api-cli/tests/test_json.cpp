@@ -203,3 +203,13 @@ TEST(Json, ArrayIndex) {
     EXPECT_EQ(a.at(size_t{0}).asInt(), 10);
     EXPECT_THROW(static_cast<void>(a.at(size_t{1})), std::out_of_range);
 }
+
+TEST(Json, FloatToDouble) {
+    EXPECT_EQ(rp::cli::floatToDouble(1.8f), 1.8);
+    EXPECT_EQ(rp::cli::floatToDouble(1.1f), 1.1);
+    EXPECT_EQ(rp::cli::floatToDouble(0.25f), 0.25);
+    EXPECT_EQ(rp::cli::floatToDouble(-3.5f), -3.5);
+    EXPECT_EQ(rp::cli::toString(rp::cli::Json(rp::cli::floatToDouble(1.8f))), "1.8");
+    EXPECT_TRUE(std::isnan(rp::cli::floatToDouble(std::numeric_limits<float>::quiet_NaN())));
+    EXPECT_TRUE(std::isinf(rp::cli::floatToDouble(std::numeric_limits<float>::infinity())));
+}

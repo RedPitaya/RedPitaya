@@ -96,6 +96,10 @@ auto OptionSpec::range(Range range) -> OptionSpec& {
     m_range = range;
     return *this;
 }
+auto OptionSpec::range(std::optional<Range> range) -> OptionSpec& {
+    m_range = range;
+    return *this;
+}
 auto OptionSpec::choices(std::vector<std::string> choices) -> OptionSpec& {
     m_choices = std::move(choices);
     return *this;
@@ -204,6 +208,9 @@ auto ActionSpec::argChoices(std::vector<std::string> choices) -> ActionSpec& {
     return *this;
 }
 auto ActionSpec::argRange(Range range) -> ActionSpec& {
+    return argRange(std::optional<Range>(range));
+}
+auto ActionSpec::argRange(std::optional<Range> range) -> ActionSpec& {
     if (!m_args.empty()) {
         m_args.back().range = range;
     }
@@ -275,6 +282,18 @@ auto ToolSpec::fieldAt(FieldRef ref) const -> const ResultField& {
 
 auto ToolSpec::example(Example example) -> ToolSpec& {
     m_examples.push_back(std::move(example));
+    return *this;
+}
+
+auto ToolSpec::boardModel(BoardModel model) -> ToolSpec& {
+    m_model = std::move(model);
+    m_modelProblem.clear();
+    return *this;
+}
+
+auto ToolSpec::boardModelUnknown(std::string reason) -> ToolSpec& {
+    m_model.reset();
+    m_modelProblem = reason.empty() ? std::string("the board model could not be read") : std::move(reason);
     return *this;
 }
 

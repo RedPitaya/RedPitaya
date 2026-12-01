@@ -539,6 +539,24 @@ class Parser {
 
 }  // namespace
 
+auto requireInRange(std::string_view option, double value, const Range& range, std::string_view why) -> void {
+    if (value >= range.min && value <= range.max) {
+        return;
+    }
+    const std::string text = valueToString(Value(value));
+    Json d = Json::object();
+    d["option"] = std::string(option);
+    d["value"] = text;
+    d["range"]["min"] = range.min;
+    d["range"]["max"] = range.max;
+    std::string message = "Value " + text + " of --" + std::string(option) + " is out of range [" + valueToString(range.min) + ".." + valueToString(range.max) + "]";
+    if (!why.empty()) {
+        message += " " + std::string(why);
+        d["why"] = std::string(why);
+    }
+    fail(Exit::Range, message, d);
+}
+
 auto parse(const ToolSpec& spec, int argc, char** argv) -> Values {
     return Parser(spec, argc, argv).run();
 }

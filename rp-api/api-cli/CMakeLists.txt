@@ -69,8 +69,15 @@ add_library(rp-cli-testing STATIC src/testing.cpp)
 target_link_libraries(rp-cli-testing PUBLIC rp-cli-core)
 set_target_properties(rp-cli-testing PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# The board context: model facts from hw-profiles, ranges by model, librp/hw-profiles codes. Only the
+# header of hw-profiles is needed here; the tool links rp-hw-profiles.
+add_library(rp-cli-board STATIC src/board.cpp src/board_load.cpp src/rp_codes.cpp)
+target_link_libraries(rp-cli-board PUBLIC rp-cli-core)
+target_include_directories(rp-cli-board PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../api-hw-profiles/include)
+set_target_properties(rp-cli-board PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 if(IS_INSTALL)
-    install(TARGETS rp-cli-core rp-cli-testing ARCHIVE DESTINATION ${INSTALL_DIR}/lib)
+    install(TARGETS rp-cli-core rp-cli-testing rp-cli-board ARCHIVE DESTINATION ${INSTALL_DIR}/lib)
     install(DIRECTORY include/rp-cli DESTINATION ${INSTALL_DIR}/include)
 endif()
 

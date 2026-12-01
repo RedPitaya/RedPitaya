@@ -1,13 +1,13 @@
 /**
- * @brief Fake hardware-profiles library for the unit tests of profiles on the build host.
+ * @brief Fake hardware-profiles library for the unit tests on the build host (rp-cli-board, profiles).
  *
  * The values describe a STEMlab 125-14 v1.1; any getter can be made to fail by its name.
  *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
 
-#ifndef PROFILES_HW_PROFILES_FAKE_H
-#define PROFILES_HW_PROFILES_FAKE_H
+#ifndef RP_CLI_HW_PROFILES_FAKE_H
+#define RP_CLI_HW_PROFILES_FAKE_H
 
 #include <cstdint>
 #include <map>
@@ -35,4 +35,4 @@ auto reset() -> void;
 
 }  // namespace fake
 
-#endif  // PROFILES_HW_PROFILES_FAKE_H
+#endif  // RP_CLI_HW_PROFILES_FAKE_H

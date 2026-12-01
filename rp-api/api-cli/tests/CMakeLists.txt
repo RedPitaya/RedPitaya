@@ -27,11 +27,20 @@ add_executable(rp_cli_tests
     test_help.cpp
     test_parse_fuzz.cpp
     test_describe.cpp
-    test_result.cpp)
+    test_result.cpp
+    test_board.cpp
+    test_rp_codes.cpp
+    fakes/hw_profiles_fake.cpp)
 target_link_libraries(rp_cli_tests PRIVATE
+    rp-cli-board
     rp-cli-testing
     GTest::gtest_main
     pthread)
+# rp.h and rp_hw-profiles.h: the tests compare the code tables and the model enum with them
+target_include_directories(rp_cli_tests PRIVATE
+    fakes
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../api/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../api-hw-profiles/include)
 # GoogleTest macros trip -Wpedantic/-Werror in some versions; the library itself keeps them.
 target_compile_options(rp_cli_tests PRIVATE -Wno-error)
 

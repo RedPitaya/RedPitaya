@@ -81,6 +81,11 @@ class Values {
 // argv[0] is the program name and is skipped.
 auto parse(const ToolSpec& spec, int argc, char** argv) -> Values;
 
+// The E_RANGE error of the parser for a value the body checks itself, because the range depends on
+// other options (the amplitude on --load) or on the board state. `option`: the option name, `why`:
+// what the range depends on ("with --load 50ohm"). Returns if the value is in the range.
+auto requireInRange(std::string_view option, double value, const Range& range, std::string_view why = {}) -> void;
+
 namespace detail {
 [[noreturn]] auto badValueType(std::string_view name, const char* wanted) -> void;
 }

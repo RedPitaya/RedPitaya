@@ -8,6 +8,7 @@
 
 #include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <stdexcept>
 
 namespace rp::cli {
@@ -403,6 +404,16 @@ auto toString(const Json& value, JsonStyle style) -> std::string {
     std::string out;
     write(out, value, style, 0);
     return out;
+}
+
+auto floatToDouble(float value) -> double {
+    if (!std::isfinite(value)) {
+        return static_cast<double>(value);
+    }
+    char buffer[32];
+    const auto result = std::to_chars(buffer, buffer + sizeof(buffer) - 1, value);
+    *result.ptr = '\0';
+    return std::strtod(buffer, nullptr);
 }
 
 }  // namespace rp::cli

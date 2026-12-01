@@ -12,7 +12,7 @@ project(profiles)
 option(BUILD_UNIT_TESTS "Build and run the unit tests of the JSON mode (host only)" OFF)
 
 ## On the board (ARM) the tool itself is built. On the build host only the unit tests of the JSON
-## mode are built, against a fake hardware-profiles library (tests/hw_profiles_fake.cpp).
+## mode are built, against a fake hardware-profiles library (rp-api/api-cli/tests/fakes).
 if(${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm")
     set(PROFILES_BUILD_TOOL ON)
 else()

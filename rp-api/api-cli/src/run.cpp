@@ -367,6 +367,11 @@ auto runSpecWithStreams(const ToolSpec& spec, int argc, char** argv, const SpecB
             }
             output.warn(message, std::move(details));
         }
+        if (!spec.modelProblem().empty()) {
+            Json details = Json::object();
+            details["reason"] = spec.modelProblem();
+            output.warn("The board model is not known (" + spec.modelProblem() + "): the ranges of the model are not checked", std::move(details));
+        }
         return body(values, output);
     });
 }

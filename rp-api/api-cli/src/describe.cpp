@@ -129,7 +129,12 @@ auto describe(const ToolSpec& spec) -> Json {
     d["revision"] = buildRevision();
     d["summary"] = spec.summary();
     d["description"] = orNull(spec.descriptionText());
-    d["model"] = Json();  // the board model whose ranges are shown; filled from the board context later
+    d["model"] = Json();  // the board model whose ranges are shown
+    if (spec.model()) {
+        d["model"] = Json::object();
+        d["model"]["id"] = spec.model()->id;
+        d["model"]["name"] = spec.model()->name;
+    }
     Json actions = Json::array();
     for (const auto& a : spec.actions()) {
         actions.pushBack(actionJson(a));

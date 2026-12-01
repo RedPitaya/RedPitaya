@@ -16,6 +16,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 |---|---|---|
 | `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
+| `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
 
 ## Using it in a tool
 
@@ -156,10 +157,46 @@ The formats are fixed by JSON Schemas (draft 2020-12) in `schema/`:
 Adding a key keeps the version of a schema; removing a key or changing its meaning makes the next
 version (`rp-cli/2`, `rp-cli-describe/2`).
 
+## The board model (`rp-cli-board`)
+
+Ranges that depend on the board model come from its hardware profile, never from the FPGA, so
+`--help` and `--describe` do not need a loaded bitstream:
+
+```cpp
+namespace board = rp::cli::board;
+const auto ctx = board::Context::fromBoard();  // never throws; unavailable if the model can not be read
+ToolSpec spec("generate", "Generate a signal");
+board::applyModel(spec, ctx);                   // --help names the model, --describe fills "model"
+spec.option("freq").type(Type::Float).unit("Hz").range(board::genFrequency(ctx));
+spec.option("channel").type(Type::Enum).choices(board::dacChannels(ctx));
+...
+board::requireFeature(ctx, board::Feature::Dac);              // E_UNSUPPORTED naming the model
+board::requireAmplitudeAndOffset(ctx, ch, amp, offset, load50);  // depends on two options: in the body
+RP_CLI_TRY(rp_GenAmp(RP_CH_1, amp));                          // librp code -> exit code, details
+```
+
+- Every range follows the check of librp (`genFrequency`: `[0, DAC rate / 2]` as
+  `gen_setFrequency`), so the parser rejects what librp would reject; the exceptions are below.
+- Model not known: a range function gives `nullopt` (the parser does not check, librp still does),
+  a choices function the widest list; `run()` adds a warning, `--describe` has `"model": null`.
+- A range that depends on other options (the amplitude on the load) is checked in the body with
+  `requireInRange(option, value, range, why)`: the same E_RANGE error as the parser gives.
+- A default must fit the range of every model (or come from the context too): `validate()` takes
+  a default out of range for a broken table, E_INTERNAL on that model only. The golden
+  `--describe` of all models (iteration 07) runs `validate()` for each of them.
+- Some ranges are narrower than librp by design: `genAmplitude` has no negative values (librp takes
+  |A|, the old `generate` rejected them), and the parser compares in double while librp truncates
+  to 1e-5 V; `adcInputRange` and `slowDacRange` are where librp clamps instead of failing.
+- `Context::fromFacts(BoardFacts)` gives a model without a board (unit tests).
+- `rp_codes.h`: the codes of `rp.h` and `rp_hw-profiles.h` with their exit code, message and remedy;
+  details `{"call", "rp_code", "rp_name"}` (`hp_code`, `hp_name`).
+
 ## Tests
 
 - The library: `cmake -S rp-api/api-cli -B build -DBUILD_UNIT_TESTS=ON` on the build host (the
   tests are not built on ARM); offline with `-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=<googletest>`.
+  `tests/fakes/hw_profiles_fake.cpp` stands in for hw-profiles (a 125-14 v1.1, getters can be made
+  to fail); the tests of `profiles` use it too.
 - A tool body: `rp::cli::testing::runInProcess(spec, {"--json", "100"}, body)` returns the exit
   code, stdout and stderr (file descriptors 1 and 2 are redirected, so old `printf` output is
   captured too).

@@ -1,5 +1,5 @@
 /**
- * @brief Fake hardware-profiles library for the unit tests of profiles on the build host.
+ * @brief Fake hardware-profiles library for the unit tests on the build host (rp-cli-board, profiles).
  *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
@@ -104,6 +104,7 @@ int rp_HPGetFastADCGain(uint8_t channel, rp_HPADCGainMode_t mode, float* out) {
     return RP_HP_OK;
 }
 
+FAKE_GETTER(rp_HPIsFastDAC_Present, bool, true)
 FAKE_GETTER(rp_HPGetFastDACChannelsCount, uint8_t, 2)
 FAKE_GETTER(rp_HPGetBaseFastDACSpeedHz, uint32_t, 125000000)
 FAKE_GETTER(rp_HPGetFastDACBits, uint8_t, 14)

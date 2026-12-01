@@ -55,6 +55,12 @@ struct Range {
     double max = 0;
 };
 
+// The board model the ranges and choices of the table are for (rp-cli-board fills it).
+struct BoardModel {
+    int id = -1;
+    std::string name;
+};
+
 // A parsed value: bool, signed or unsigned integer, double, or string (String, Enum, Path).
 using Value = std::variant<std::monostate, bool, int64_t, uint64_t, double, std::string>;
 
@@ -68,6 +74,7 @@ class OptionSpec {
     auto type(Type type) -> OptionSpec&;                            // default Flag
     auto unit(std::string unit) -> OptionSpec&;                     // "Hz", "V", "s", "samples"
     auto range(Range range) -> OptionSpec&;                         // numeric types
+    auto range(std::optional<Range> range) -> OptionSpec&;          // nullopt: no range (model not known)
     auto choices(std::vector<std::string> choices) -> OptionSpec&;  // Enum
     auto def(Value value) -> OptionSpec&;                           // default value
     auto required() -> OptionSpec&;
@@ -148,6 +155,7 @@ class ActionSpec {
     auto variadicArg(std::string name, Type type, std::string help) -> ActionSpec&;
     auto argChoices(std::vector<std::string> choices) -> ActionSpec&;  // of the last arg
     auto argRange(Range range) -> ActionSpec&;                         // of the last arg
+    auto argRange(std::optional<Range> range) -> ActionSpec&;          // nullopt: no range
     auto option(std::string name) -> ActionSpec&;                      // an option allowed with this action
     auto kind(Kind kind) -> ActionSpec&;
     auto help(std::string text) -> ActionSpec&;
@@ -210,6 +218,12 @@ class ToolSpec {
     auto example(Example example) -> ToolSpec&;
     // Codes the tool returns besides the ones of the library (0, 1, 2, 3, 9, 10, 130).
     auto exitCodes(std::vector<Exit> codes) -> ToolSpec&;
+    // The ranges and choices of the table are for this board model: --help names it, --describe
+    // fills "model".
+    auto boardModel(BoardModel model) -> ToolSpec&;
+    // The ranges depend on the board model, but it could not be read: the ranges of the model are
+    // not checked (librp still checks them). --help says so, run() adds a warning.
+    auto boardModelUnknown(std::string reason) -> ToolSpec&;
     // --help, --version, --describe, --json, --quiet, --verbose (long forms only; "-h" if the tool does not
     // use it). An option the tool has already declared under one of these names is kept: the tool
     // gives the name its own meaning, run() does not interpret it then.
@@ -228,6 +242,8 @@ class ToolSpec {
     auto resultFields() const -> const std::vector<ResultField>& { return m_resultFields; }
     auto fieldAt(FieldRef ref) const -> const ResultField&;  // std::out_of_range for a foreign handle
     auto examples() const -> const std::vector<Example>& { return m_examples; }
+    auto model() const -> const std::optional<BoardModel>& { return m_model; }
+    auto modelProblem() const -> const std::string& { return m_modelProblem; }
     // The codes of the library and the tool's own ones, sorted.
     auto allExitCodes() const -> std::vector<Exit>;
 
@@ -246,6 +262,8 @@ class ToolSpec {
     friend class FieldDecl;
     std::vector<Example> m_examples;
     std::vector<Exit> m_exitCodes;
+    std::optional<BoardModel> m_model;
+    std::string m_modelProblem;
 };
 
 }  // namespace rp::cli

@@ -224,6 +224,18 @@ auto renderHelp(const ToolSpec& spec, int width) -> std::string {
             out << line << "\n";
         }
     }
+    std::string modelNote;
+    if (spec.model()) {
+        modelNote = "Ranges and choices for " + spec.model()->name + ".";
+    } else if (!spec.modelProblem().empty()) {
+        modelNote = "Ranges of the board model are not shown: " + spec.modelProblem() + ".";
+    }
+    if (!modelNote.empty()) {
+        out << "\n";
+        for (const auto& line : wrap(modelNote, static_cast<size_t>(w), 0)) {
+            out << line << "\n";
+        }
+    }
     bool anyShort = false;
     for (const auto& o : spec.options()) {
         anyShort = anyShort || (o.shortLetter() != 0 && !o.isHidden());

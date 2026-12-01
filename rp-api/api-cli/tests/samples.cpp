@@ -111,6 +111,13 @@ int main(int argc, char** argv) {
     if (what == "describe") {
         print(toString(describe(minimalSpec())));
         print(toString(describe(fullSpec())));
+        // the ranges of a board model (rp-cli-board fills it from the board)
+        auto withModel = fullSpec();
+        withModel.boardModel(BoardModel{2, "STEMlab 125-14 v1.1"});
+        print(toString(describe(withModel)));
+        auto unknownModel = fullSpec();
+        unknownModel.boardModelUnknown("rp_HPGetModel failed");
+        print(toString(describe(unknownModel)));
         return 0;
     }
     if (what == "envelopes") {
