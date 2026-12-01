@@ -1,0 +1,567 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "lease",
+  "version": "",
+  "revision": "",
+  "summary": "Lease the board: one owner at a time, seen by every host.",
+  "description": "A lease keeps other owners off the board: the tools that drive the FPGA end with E_BUSY under a lease that is not theirs; reading tools are not stopped. The owner gets a token from --take and passes it to every tool in the environment variable RP_LEASE_TOKEN. The lease is kept in /run/redpitaya (a reboot ends it) and ends by itself after --ttl seconds; an expired lease is taken over by the next --take.",
+  "model": null,
+  "actions": [
+    {
+      "name": "show",
+      "forms": [
+        "-s",
+        "--show"
+      ],
+      "kind": "read",
+      "default": true,
+      "help": "Show the lease (no token needed)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "take",
+      "forms": [
+        "--take"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Take the lease (or take it again with your token); prints the token",
+      "args": [],
+      "options": [
+        "owner",
+        "client",
+        "purpose",
+        "ttl"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "renew",
+      "forms": [
+        "--renew"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Extend your lease to --ttl seconds from now",
+      "args": [],
+      "options": [
+        "ttl"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "release",
+      "forms": [
+        "--release"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "End your lease",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "break",
+      "forms": [
+        "--break"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "End anyone's lease (logged with --reason)",
+      "args": [],
+      "options": [
+        "reason"
+      ],
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "owner",
+      "forms": [
+        "--owner"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Who takes the lease; default: the user and the host the ssh session comes from",
+      "deprecated": null
+    },
+    {
+      "name": "client",
+      "forms": [
+        "--client"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "The MCP client of the owner",
+      "deprecated": null
+    },
+    {
+      "name": "purpose",
+      "forms": [
+        "--purpose"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "What the board is leased for",
+      "deprecated": null
+    },
+    {
+      "name": "ttl",
+      "forms": [
+        "--ttl"
+      ],
+      "type": "uint",
+      "unit": "s",
+      "minimum": 1,
+      "maximum": 86400,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "How long the lease lasts (needed by --take and --renew)",
+      "deprecated": null
+    },
+    {
+      "name": "reason",
+      "forms": [
+        "--reason"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Why the lease is broken (needed by --break)",
+      "deprecated": null
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "leased",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "show",
+      "help": "There is a lease on file (active or expired)"
+    },
+    {
+      "path": "owner",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "show",
+      "help": "Who holds the lease"
+    },
+    {
+      "path": "client",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "show",
+      "help": "The MCP client of the owner"
+    },
+    {
+      "path": "purpose",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "show",
+      "help": "What the board is leased for"
+    },
+    {
+      "path": "since",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "show",
+      "help": "When the lease was taken (unix time)"
+    },
+    {
+      "path": "until",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "show",
+      "help": "When the lease ends (unix time)"
+    },
+    {
+      "path": "active",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "show",
+      "help": "The lease has not ended"
+    },
+    {
+      "path": "remaining_s",
+      "type": "int",
+      "unit": "s",
+      "nullable": true,
+      "action": "show",
+      "help": "Seconds left"
+    },
+    {
+      "path": "token",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "take",
+      "help": "Pass it to every tool in RP_LEASE_TOKEN"
+    },
+    {
+      "path": "taken_over",
+      "type": "any",
+      "unit": null,
+      "nullable": true,
+      "action": "take",
+      "help": "The expired lease of another owner this one replaced"
+    },
+    {
+      "path": "owner",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "take",
+      "help": "Who holds the lease"
+    },
+    {
+      "path": "client",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "take",
+      "help": "The MCP client of the owner"
+    },
+    {
+      "path": "purpose",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "take",
+      "help": "What the board is leased for"
+    },
+    {
+      "path": "since",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "take",
+      "help": "When the lease was taken (unix time)"
+    },
+    {
+      "path": "until",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "take",
+      "help": "When the lease ends (unix time)"
+    },
+    {
+      "path": "active",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "take",
+      "help": "The lease has not ended"
+    },
+    {
+      "path": "remaining_s",
+      "type": "int",
+      "unit": "s",
+      "nullable": true,
+      "action": "take",
+      "help": "Seconds left"
+    },
+    {
+      "path": "until",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "renew",
+      "help": "When the lease ends (unix time)"
+    },
+    {
+      "path": "remaining_s",
+      "type": "int",
+      "unit": "s",
+      "nullable": false,
+      "action": "renew",
+      "help": "Seconds left"
+    },
+    {
+      "path": "released",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "release",
+      "help": "A lease was ended (false: there was none)"
+    },
+    {
+      "path": "broken",
+      "type": "any",
+      "unit": null,
+      "nullable": true,
+      "action": "break",
+      "help": "The lease that was ended, or null"
+    },
+    {
+      "path": "reason",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "break",
+      "help": "The reason given"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "Who holds the board, until when, for what",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--take --owner agent@host --client claude --purpose loop_test --ttl 600 --json",
+      "help": "Take the lease for 10 minutes; keep the token",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--renew --ttl 600",
+      "help": "Another 10 minutes (RP_LEASE_TOKEN set)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--release",
+      "help": "End the lease (RP_LEASE_TOKEN set)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--break --reason agent_hung",
+      "help": "End someone else's lease",
+      "runnable_on_mock": false
+    }
+  ]
+}

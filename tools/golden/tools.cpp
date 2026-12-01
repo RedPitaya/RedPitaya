@@ -10,6 +10,7 @@
 
 #include "tools.h"
 
+#include "lease_spec.h"
 #include "profiles_spec.h"
 
 namespace golden {
@@ -17,6 +18,7 @@ namespace golden {
 auto tools() -> std::vector<Tool> {
     return {
         {"profiles", [](const rp::cli::board::Context&) { return profiles::makeProfiles().spec; }},
+        {"lease", [](const rp::cli::board::Context&) { return lease::makeLease().spec; }},
     };
 }
 
