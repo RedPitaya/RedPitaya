@@ -1,0 +1,23 @@
+/**
+ * @brief The option tables of the console tools for the golden files.
+ *
+ * Every tool on rp-cli adds a line here. Its table comes from a spec source that needs only
+ * rp-cli-core, rp-cli-board and hw-profiles (no librp, no registers): this file is built on the
+ * build host without librp, so the build itself checks that rule.
+ *
+ * (c) Red Pitaya  http://www.redpitaya.com
+ */
+
+#include "tools.h"
+
+#include "profiles_spec.h"
+
+namespace golden {
+
+auto tools() -> std::vector<Tool> {
+    return {
+        {"profiles", [](const rp::cli::board::Context&) { return profiles::makeProfiles().spec; }},
+    };
+}
+
+}  // namespace golden

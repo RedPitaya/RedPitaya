@@ -1,0 +1,1177 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "profiles",
+  "version": "",
+  "revision": "",
+  "summary": "Show the hardware profile of the board and the values the user can override.",
+  "description": "The text output of -f, -i, -n, -c, -v and -p is read by the scripts of the OS and stays as it is. With --json the profile (no action, or -p) or the result of an action comes as one JSON line. Exit codes: those of rp-cli with --json; in the text mode a failing -f, -n, -i, -c, -p, -w or -r keeps the old code of hw-profiles (2..6), a failing -v gives 6.",
+  "model": null,
+  "actions": [
+    {
+      "name": "print",
+      "forms": [
+        "-p",
+        "--print"
+      ],
+      "kind": "read",
+      "default": true,
+      "help": "Show the current profile",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "print_all",
+      "forms": [
+        "-pa",
+        "--print-all"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Show the profiles of all board models (no JSON form)",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "fpga",
+      "forms": [
+        "-f",
+        "--fpga"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the FPGA configuration name of the board (the directory of its bitstreams)",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "name",
+      "forms": [
+        "-n",
+        "--name"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the model name",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "id",
+      "forms": [
+        "-i",
+        "--id"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the model id",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "check",
+      "forms": [
+        "-c",
+        "--check"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Check the model in the EEPROM: 1 valid, 0 not",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "value",
+      "forms": [
+        "-v",
+        "--value"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print one value of the profile",
+      "args": [
+        {
+          "name": "key",
+          "type": "enum",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "osc_rate",
+            "fast_adc_bits",
+            "fast_adc_fs",
+            "fast_dac_fs",
+            "is_dac_50ohm",
+            "is_daisy_clock_sync",
+            "gpio_n",
+            "gpio_p",
+            "e3",
+            "e3_gpio",
+            "e3_qspi"
+          ],
+          "help": "Profile key"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "write",
+      "forms": [
+        "-w",
+        "--write"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Write a user-defined value for this board model (/etc/redpitaya, needs root)",
+      "args": [
+        {
+          "name": "key",
+          "type": "enum",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "fast_adc_rate",
+            "fast_dac_rate",
+            "spec_max_rate",
+            "adc_low_pass",
+            "dac_low_pass",
+            "gen_min_speed",
+            "gen_max_speed"
+          ],
+          "help": "User-defined key"
+        },
+        {
+          "name": "value",
+          "type": "int",
+          "required": true,
+          "variadic": false,
+          "minimum": 1,
+          "maximum": 2147483647,
+          "enum": null,
+          "help": "The value: a rate or a filter frequency in Hz"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "remove",
+      "forms": [
+        "-r",
+        "--remove"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Remove a user-defined value: the profile default applies again",
+      "args": [
+        {
+          "name": "key",
+          "type": "enum",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "fast_adc_rate",
+            "fast_dac_rate",
+            "spec_max_rate",
+            "adc_low_pass",
+            "dac_low_pass",
+            "gen_min_speed",
+            "gen_max_speed"
+          ],
+          "help": "User-defined key"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "table",
+      "forms": [
+        "-t",
+        "--table"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print a table of the keys for all board models (no JSON form)",
+      "args": [
+        {
+          "name": "keys",
+          "type": "string",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": null,
+          "help": "Keys or parts of keys, comma-separated; all: every key"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "board.model_id",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Model id (the enum of the hardware profiles)"
+    },
+    {
+      "path": "board.name",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Model name"
+    },
+    {
+      "path": "board.eeprom_model",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Model as written in the EEPROM"
+    },
+    {
+      "path": "board.eeprom_valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "The model in the EEPROM is a known one"
+    },
+    {
+      "path": "board.mac",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Ethernet MAC address from the EEPROM"
+    },
+    {
+      "path": "board.zynq",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Zynq device: Z7010 or Z7020"
+    },
+    {
+      "path": "board.ram_mb",
+      "type": "uint",
+      "unit": "MB",
+      "nullable": true,
+      "action": "print",
+      "help": "DDR memory"
+    },
+    {
+      "path": "board.oscillator_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Oscillator frequency"
+    },
+    {
+      "path": "fpga.version",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "FPGA configuration name (the directory of the bitstreams)"
+    },
+    {
+      "path": "fpga.dts_version",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Device tree name of the FPGA configuration"
+    },
+    {
+      "path": "fast_adc.channels",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Fast ADC channels"
+    },
+    {
+      "path": "fast_adc.rate_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast ADC sample rate"
+    },
+    {
+      "path": "fast_adc.bits",
+      "type": "uint",
+      "unit": "bit",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast ADC resolution"
+    },
+    {
+      "path": "fast_adc.signed",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Fast ADC codes are signed"
+    },
+    {
+      "path": "fast_adc.full_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast ADC full scale"
+    },
+    {
+      "path": "fast_adc.spectrum_rate_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Sample rate of the spectrum analyzer"
+    },
+    {
+      "path": "fast_adc.low_pass_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast ADC low-pass filter"
+    },
+    {
+      "path": "fast_adc.gain[].lv",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Input divider of the 1:1 (LV) mode, per channel"
+    },
+    {
+      "path": "fast_adc.gain[].hv",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Input divider of the 1:20 (HV) mode, per channel"
+    },
+    {
+      "path": "fast_adc.lv_hv",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "LV/HV input modes"
+    },
+    {
+      "path": "fast_adc.ac_dc",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "AC/DC input coupling"
+    },
+    {
+      "path": "fast_adc.filter",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Equalization/shaping filter in the FPGA"
+    },
+    {
+      "path": "fast_adc.split_trigger",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "A trigger per channel"
+    },
+    {
+      "path": "fast_adc.mode_16bit",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "16 bit mode"
+    },
+    {
+      "path": "fast_adc.calib_in_fpga",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Calibration applied in the FPGA"
+    },
+    {
+      "path": "fast_dac.channels",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Fast DAC channels"
+    },
+    {
+      "path": "fast_dac.rate_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast DAC sample rate"
+    },
+    {
+      "path": "fast_dac.bits",
+      "type": "uint",
+      "unit": "bit",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast DAC resolution"
+    },
+    {
+      "path": "fast_dac.signed",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Fast DAC codes are signed"
+    },
+    {
+      "path": "fast_dac.full_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast DAC full scale"
+    },
+    {
+      "path": "fast_dac.out_full_scale_v[]",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "print",
+      "help": "Output full scale per channel, without the x5 gain"
+    },
+    {
+      "path": "fast_dac.low_pass_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Fast DAC low-pass filter"
+    },
+    {
+      "path": "fast_dac.gen_min_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Lowest generator frequency"
+    },
+    {
+      "path": "fast_dac.gen_max_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Highest generator frequency"
+    },
+    {
+      "path": "fast_dac.gain_x5",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "x1/x5 output gain"
+    },
+    {
+      "path": "fast_dac.load_50ohm",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Hi-Z/50 Ohm load setting"
+    },
+    {
+      "path": "fast_dac.temp_protection",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Output temperature protection"
+    },
+    {
+      "path": "slow_adc[].bits",
+      "type": "uint",
+      "unit": "bit",
+      "nullable": true,
+      "action": "print",
+      "help": "Slow ADC resolution per channel"
+    },
+    {
+      "path": "slow_adc[].signed",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Slow ADC codes are signed"
+    },
+    {
+      "path": "slow_adc[].full_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "print",
+      "help": "Slow ADC full scale"
+    },
+    {
+      "path": "slow_dac[].bits",
+      "type": "uint",
+      "unit": "bit",
+      "nullable": true,
+      "action": "print",
+      "help": "Slow DAC resolution per channel"
+    },
+    {
+      "path": "slow_dac[].signed",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Slow DAC codes are signed"
+    },
+    {
+      "path": "slow_dac[].full_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "print",
+      "help": "Slow DAC full scale"
+    },
+    {
+      "path": "ext_trigger.level_adjustable",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "External trigger level can be set"
+    },
+    {
+      "path": "ext_trigger.full_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "print",
+      "help": "External trigger level full scale"
+    },
+    {
+      "path": "ext_trigger.signed",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "External trigger level is signed"
+    },
+    {
+      "path": "gpio.n",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "DIO_N lines"
+    },
+    {
+      "path": "gpio.p",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "DIO_P lines"
+    },
+    {
+      "path": "e3.present",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "E3 connector"
+    },
+    {
+      "path": "e3.high_speed_gpio",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "High-speed GPIO on E3"
+    },
+    {
+      "path": "e3.high_speed_gpio_rate_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Rate of the high-speed GPIO"
+    },
+    {
+      "path": "e3.qspi_emmc",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "QSPI/eMMC on E3"
+    },
+    {
+      "path": "features.daisy_clock_sync",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Clock synchronization over the daisy chain (SATA)"
+    },
+    {
+      "path": "features.pll_control",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "PLL control"
+    },
+    {
+      "path": "features.attenuator_controller",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Attenuator controller"
+    },
+    {
+      "path": "features.dma_v0_94",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "DMA in the v0.94 FPGA"
+    },
+    {
+      "path": "features.xstreaming",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "X-channel streaming"
+    },
+    {
+      "path": "features.fast_calibration",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "print",
+      "help": "Calibration logic in the FPGA"
+    },
+    {
+      "path": "user_defined.fast_adc_rate.default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "user_defined.fast_adc_rate.overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Set by the user (/etc/redpitaya)"
+    },
+    {
+      "path": "user_defined.fast_adc_rate.value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "The value the board uses"
+    },
+    {
+      "path": "user_defined.fast_dac_rate.default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "user_defined.fast_dac_rate.overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Set by the user (/etc/redpitaya)"
+    },
+    {
+      "path": "user_defined.fast_dac_rate.value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "The value the board uses"
+    },
+    {
+      "path": "user_defined.spec_max_rate.default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "user_defined.spec_max_rate.overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Set by the user (/etc/redpitaya)"
+    },
+    {
+      "path": "user_defined.spec_max_rate.value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "The value the board uses"
+    },
+    {
+      "path": "user_defined.adc_low_pass.default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "user_defined.adc_low_pass.overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Set by the user (/etc/redpitaya)"
+    },
+    {
+      "path": "user_defined.adc_low_pass.value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "The value the board uses"
+    },
+    {
+      "path": "user_defined.dac_low_pass.default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "user_defined.dac_low_pass.overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Set by the user (/etc/redpitaya)"
+    },
+    {
+      "path": "user_defined.dac_low_pass.value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "The value the board uses"
+    },
+    {
+      "path": "user_defined.gen_min_speed.default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "user_defined.gen_min_speed.overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Set by the user (/etc/redpitaya)"
+    },
+    {
+      "path": "user_defined.gen_min_speed.value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "The value the board uses"
+    },
+    {
+      "path": "user_defined.gen_max_speed.default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "user_defined.gen_max_speed.overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "print",
+      "help": "Set by the user (/etc/redpitaya)"
+    },
+    {
+      "path": "user_defined.gen_max_speed.value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "print",
+      "help": "The value the board uses"
+    },
+    {
+      "path": "fpga",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "fpga",
+      "help": "FPGA configuration name"
+    },
+    {
+      "path": "name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "name",
+      "help": "Model name"
+    },
+    {
+      "path": "model_id",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "id",
+      "help": "Model id"
+    },
+    {
+      "path": "eeprom_valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "check",
+      "help": "The model in the EEPROM is a known one"
+    },
+    {
+      "path": "key",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "value",
+      "help": "The key of -v"
+    },
+    {
+      "path": "value",
+      "type": "any",
+      "unit": null,
+      "nullable": false,
+      "action": "value",
+      "help": "The value of the key (number or bool)"
+    },
+    {
+      "path": "key",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "The user-defined key"
+    },
+    {
+      "path": "value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "write",
+      "help": "The value the board uses now"
+    },
+    {
+      "path": "default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "write",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Set by the user"
+    },
+    {
+      "path": "key",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "remove",
+      "help": "The user-defined key"
+    },
+    {
+      "path": "value_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "remove",
+      "help": "The value the board uses now"
+    },
+    {
+      "path": "default_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "remove",
+      "help": "Default of the profile"
+    },
+    {
+      "path": "overridden",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "remove",
+      "help": "Set by the user"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "The whole profile of the board as one JSON line",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-v fast_adc_bits --json",
+      "help": "One value of the profile: the bits of the fast ADC",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-f",
+      "help": "The FPGA configuration name, as overlay.sh reads it",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-n",
+      "help": "The model name",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-c --json",
+      "help": "Is the model in the EEPROM a known one",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-w fast_adc_rate 122880000 --json",
+      "help": "Override the ADC rate of this model (a board with another oscillator; needs root)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-r fast_adc_rate --json",
+      "help": "Back to the ADC rate of the profile (needs root)",
+      "runnable_on_mock": false
+    }
+  ]
+}

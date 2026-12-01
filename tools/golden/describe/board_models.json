@@ -1,0 +1,2182 @@
+[
+  {
+    "model_id": 0,
+    "model_enum": "STEM_125_10_v1_0",
+    "model_name": "STEMlab 125-10 v1.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 1,
+    "model_enum": "STEM_125_14_v1_0",
+    "model_name": "STEMlab 125-14 v1.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 2,
+    "model_enum": "STEM_125_14_v1_1",
+    "model_name": "STEMlab 125-14 v1.1",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 3,
+    "model_enum": "STEM_122_16SDR_v1_0",
+    "model_name": "SDRlab 122-16 v1.0",
+    "adc_rate_hz": 122880000,
+    "adc_channels": 2,
+    "adc_bits": 16,
+    "adc_full_scale_v": 0.25,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      0,
+      0
+    ],
+    "adc_lv_hv": false,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": false,
+    "dac_present": true,
+    "dac_rate_hz": 122880000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 300000,
+    "gen_max_hz": 61440000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": false
+  },
+  {
+    "model_id": 4,
+    "model_enum": "STEM_122_16SDR_v1_1",
+    "model_name": "SDRlab 122-16 v1.1",
+    "adc_rate_hz": 122880000,
+    "adc_channels": 2,
+    "adc_bits": 16,
+    "adc_full_scale_v": 0.25,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      0,
+      0
+    ],
+    "adc_lv_hv": false,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": false,
+    "dac_present": true,
+    "dac_rate_hz": 122880000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 300000,
+    "gen_max_hz": 61440000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": false
+  },
+  {
+    "model_id": 5,
+    "model_enum": "STEM_125_14_LN_v1_1",
+    "model_name": "STEMlab 125-14 LN v1.1",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 6,
+    "model_enum": "STEM_125_14_Z7020_v1_0",
+    "model_name": "STEMlab 125-14-Z7020 v1.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 7,
+    "model_enum": "STEM_125_14_Z7020_LN_v1_1",
+    "model_name": "STEMlab 125-14-Z7020 LN v1.1",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 8,
+    "model_enum": "STEM_125_14_Z7020_4IN_v1_0",
+    "model_name": "STEMlab 125-14 4-Input v1.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 4,
+    "adc_bits": 14,
+    "adc_full_scale_v": 2,
+    "adc_gain_lv": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": false,
+    "dac_rate_hz": 0,
+    "dac_channels": 0,
+    "dac_out_full_scale_v": [],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 1,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 9,
+    "model_enum": "STEM_125_14_Z7020_4IN_v1_2",
+    "model_name": "STEMlab 125-14 4-Input v1.2",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 4,
+    "adc_bits": 14,
+    "adc_full_scale_v": 2,
+    "adc_gain_lv": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": false,
+    "dac_rate_hz": 0,
+    "dac_channels": 0,
+    "dac_out_full_scale_v": [],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 1,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 10,
+    "model_enum": "STEM_125_14_Z7020_4IN_v1_3",
+    "model_name": "STEMlab 125-14 4-Input v1.3",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 4,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": false,
+    "dac_rate_hz": 0,
+    "dac_channels": 0,
+    "dac_out_full_scale_v": [],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 1,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 11,
+    "model_enum": "STEM_250_12_v1_0",
+    "model_name": "SIGNALlab 250-12 v1.0",
+    "adc_rate_hz": 250000000,
+    "adc_channels": 2,
+    "adc_bits": 12,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": true,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 250000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": true,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": true,
+    "ext_trigger_full_scale_v": 10,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 10,
+    "gpio_n": 9,
+    "daisy_clock": false,
+    "pll_control": true,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 12,
+    "model_enum": "STEM_250_12_v1_1",
+    "model_name": "SIGNALlab 250-12 v1.1",
+    "adc_rate_hz": 250000000,
+    "adc_channels": 2,
+    "adc_bits": 12,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": true,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 250000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": true,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 125000000,
+    "ext_trigger_level": true,
+    "ext_trigger_full_scale_v": 10,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 10,
+    "gpio_n": 9,
+    "daisy_clock": true,
+    "pll_control": true,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 13,
+    "model_enum": "STEM_250_12_v1_2",
+    "model_name": "SIGNALlab 250-12 v1.2",
+    "adc_rate_hz": 250000000,
+    "adc_channels": 2,
+    "adc_bits": 12,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": true,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 250000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": true,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 125000000,
+    "ext_trigger_level": true,
+    "ext_trigger_full_scale_v": 10,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 10,
+    "gpio_n": 9,
+    "daisy_clock": true,
+    "pll_control": true,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 14,
+    "model_enum": "STEM_250_12_120",
+    "model_name": "SIGNALlab 250-12/120",
+    "adc_rate_hz": 250000000,
+    "adc_channels": 2,
+    "adc_bits": 12,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": true,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 250000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": true,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 120000000,
+    "ext_trigger_level": true,
+    "ext_trigger_full_scale_v": 10,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 10,
+    "gpio_n": 9,
+    "daisy_clock": true,
+    "pll_control": true,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 15,
+    "model_enum": "STEM_250_12_v1_2a",
+    "model_name": "SIGNALlab 250-12 v1.2a",
+    "adc_rate_hz": 250000000,
+    "adc_channels": 2,
+    "adc_bits": 12,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": true,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 250000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": true,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 125000000,
+    "ext_trigger_level": true,
+    "ext_trigger_full_scale_v": 10,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 10,
+    "gpio_n": 9,
+    "daisy_clock": true,
+    "pll_control": true,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 16,
+    "model_enum": "STEM_250_12_v1_2b",
+    "model_name": "SIGNALlab 250-12 v1.2b",
+    "adc_rate_hz": 250000000,
+    "adc_channels": 2,
+    "adc_bits": 12,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": true,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 250000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": true,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 125000000,
+    "ext_trigger_level": true,
+    "ext_trigger_full_scale_v": 10,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 10,
+    "gpio_n": 9,
+    "daisy_clock": true,
+    "pll_control": true,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 17,
+    "model_enum": "STEM_125_14_LN_BO_v1_1",
+    "model_name": "STEMlab 125-14 LN BO v1.1",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 18,
+    "model_enum": "STEM_125_14_LN_CE1_v1_1",
+    "model_name": "STEMlab 125-14 LN CE1 v1.1",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 19,
+    "model_enum": "STEM_125_14_LN_CE2_v1_1",
+    "model_name": "STEMlab 125-14 LN CE2 v1.1",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      1,
+      1
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": true,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 20,
+    "model_enum": "STEM_125_14_v2_0",
+    "model_name": "STEMlab 125-14 v2.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 21,
+    "model_enum": "STEM_125_14_Pro_v2_0",
+    "model_name": "STEMlab 125-14 Pro v2.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": true,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": true,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 22,
+    "model_enum": "STEM_125_14_Z7020_Pro_v2_0",
+    "model_name": "STEMlab 125-14-Z7020 Pro v2.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": true,
+    "e3_high_speed_gpio": true,
+    "e3_qspi_emmc": true,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 23,
+    "model_enum": "STEM_125_14_Z7020_Ind_v2_0",
+    "model_name": "STEMlab 125-14 Ind v2.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": true,
+    "e3_high_speed_gpio": true,
+    "e3_qspi_emmc": true,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 24,
+    "model_enum": "STEM_125_14_Z7020_Pro_v1_0",
+    "model_name": "STEMlab 125-14-Z7020 Pro v1.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": true,
+    "e3_high_speed_gpio": true,
+    "e3_qspi_emmc": true,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 25,
+    "model_enum": "STEM_125_14_Z7020_LL_v1_1",
+    "model_name": "STEMlab 125-14 LL v1.1",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 16,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": false,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 26,
+    "model_enum": "STEM_65_16_Z7020_LL_v1_1",
+    "model_name": "STEMlab 65-16 LL v1.1",
+    "adc_rate_hz": 62500000,
+    "adc_channels": 2,
+    "adc_bits": 16,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": false,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 27,
+    "model_enum": "STEM_125_14_Z7020_LL_v1_2",
+    "model_name": "STEMlab 125-14 LL v1.2",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 16,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": false,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 28,
+    "model_enum": "STEM_125_14_Z7020_TI_v1_3",
+    "model_name": "STEMlab 125-14 TI v1.3",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 16,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": false,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 29,
+    "model_enum": "STEM_65_16_Z7020_TI_v1_3",
+    "model_name": "STEMlab 65-16 TI v1.3",
+    "adc_rate_hz": 62500000,
+    "adc_channels": 2,
+    "adc_bits": 16,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": false,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 30,
+    "model_enum": "STEM_125_14_Z7020_4IN_BO_v1_3",
+    "model_name": "STEMlab 125-14 4-Input BO v1.3",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 4,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": false,
+    "dac_rate_hz": 0,
+    "dac_channels": 0,
+    "dac_out_full_scale_v": [],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": false,
+    "gen_min_hz": 1,
+    "gen_max_hz": 1,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 31,
+    "model_enum": "STEM_125_14_BO_v2_0",
+    "model_name": "STEMlab 125-14 BO v2.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": false,
+    "pll_control": false,
+    "e3": false,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": false,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 32,
+    "model_enum": "STEM_125_14_Pro_BO_v2_0",
+    "model_name": "STEMlab 125-14 Pro BO v2.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 8,
+    "gpio_n": 8,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": true,
+    "e3_high_speed_gpio": false,
+    "e3_qspi_emmc": true,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  },
+  {
+    "model_id": 33,
+    "model_enum": "STEM_125_14_Z7020_Pro_BO_v2_0",
+    "model_name": "STEMlab 125-14-Z7020 Pro BO v2.0",
+    "adc_rate_hz": 125000000,
+    "adc_channels": 2,
+    "adc_bits": 14,
+    "adc_full_scale_v": 1,
+    "adc_gain_lv": [
+      1,
+      1
+    ],
+    "adc_gain_hv": [
+      20,
+      20
+    ],
+    "adc_lv_hv": true,
+    "adc_ac_dc": false,
+    "adc_split_trigger": true,
+    "adc_16bit_mode": true,
+    "dac_present": true,
+    "dac_rate_hz": 125000000,
+    "dac_channels": 2,
+    "dac_out_full_scale_v": [
+      2,
+      2
+    ],
+    "dac_gain_x5": false,
+    "dac_load_50ohm": true,
+    "gen_min_hz": 1,
+    "gen_max_hz": 50000000,
+    "ext_trigger_level": false,
+    "ext_trigger_full_scale_v": 0,
+    "ext_trigger_signed": false,
+    "slow_adc_channels": 4,
+    "slow_adc_full_scale_v": [
+      3.5,
+      3.5,
+      3.5,
+      3.5
+    ],
+    "slow_dac_channels": 4,
+    "slow_dac_full_scale_v": [
+      1.8,
+      1.8,
+      1.8,
+      1.8
+    ],
+    "slow_dac_signed": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "gpio_p": 11,
+    "gpio_n": 11,
+    "daisy_clock": true,
+    "pll_control": false,
+    "e3": true,
+    "e3_high_speed_gpio": true,
+    "e3_qspi_emmc": true,
+    "x_streaming": false,
+    "calib_in_fpga": true
+  }
+]
