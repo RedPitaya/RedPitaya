@@ -327,6 +327,7 @@ LCR_DIR            = tools/lcr
 BODE_DIR           = tools/bode
 MONITOR_DIR        = tools/monitor
 PROFILES_DIR       = tools/profiles
+LEASE_DIR          = tools/lease
 ACQUIRE_DIR        = tools/acquire
 ACQUIRE_P_DIR      = tools/acquire_p
 CALIB_DIR          = tools/calib
@@ -342,9 +343,9 @@ PTCC_CONTROL_DIR   = tools/ptcc_control
 STARTUPSH          = $(INSTALL_DIR)/sbin/startup.sh
 
 .PHONY: examples fpgautils
-.PHONY: lcr bode monitor profiles generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+.PHONY: lcr bode monitor profiles lease generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
-examples: lcr bode monitor profiles calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+examples: lcr bode monitor profiles lease calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
 
 lcr: api
@@ -366,6 +367,10 @@ monitor: api
 profiles: api
 	cmake -B$(abspath $(PROFILES_DIR)/build) -S$(abspath $(PROFILES_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(PROFILES_DIR)/build install -j$(CPU_CORES)
+
+lease: api
+	cmake -B$(abspath $(LEASE_DIR)/build) -S$(abspath $(LEASE_DIR)) $(CMAKEVAR)
+	$(MAKE) -C $(LEASE_DIR)/build install -j$(CPU_CORES)
 
 generator: api
 	cmake -B$(abspath $(GENERATOR_DIR)/build) -S$(abspath $(GENERATOR_DIR)) $(CMAKEVAR)
