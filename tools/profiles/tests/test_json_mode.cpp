@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <sstream>
 #include <set>
 #include <string>
 #include <vector>
@@ -8,6 +10,7 @@
 #include "json_mode.h"
 #include "profiles_spec.h"
 #include "rp-cli/describe.h"
+#include "rp-cli/lint.h"
 #include "rp-cli/testing.h"
 #include "rp_hw-profiles.h"
 #include "text_mode.h"
@@ -82,8 +85,8 @@ TEST_F(JsonMode, UserDefinedValues) {
     fake::state().user["fast_adc_rate"] = 100000000;
     std::vector<Failure> failures;
     const Json p = readProfile(profiles::makeProfiles(), failures);
-    EXPECT_EQ(toString(*findPath(p, "user_defined.fast_adc_rate")), R"({"default":125000000,"overridden":true,"value":100000000})");
-    EXPECT_EQ(toString(*findPath(p, "user_defined.gen_max_speed")), R"({"default":50000000,"overridden":false,"value":50000000})");
+    EXPECT_EQ(toString(*findPath(p, "user_defined.fast_adc_rate")), R"({"default_hz":125000000,"overridden":true,"value_hz":100000000})");
+    EXPECT_EQ(toString(*findPath(p, "user_defined.gen_max_speed")), R"({"default_hz":50000000,"overridden":false,"value_hz":50000000})");
     EXPECT_EQ(findPath(p, "user_defined")->size(), 7u);
 }
 
@@ -206,12 +209,12 @@ TEST_F(JsonMode, UnknownActionAndPrefixForms) {
 TEST_F(JsonMode, WriteAndRemoveUserValue) {
     const auto w = runJson({"-w", "fast_adc_rate", "100000000"});
     EXPECT_EQ(w.exitCode, 0) << w.out;
-    EXPECT_TRUE(contains(w.out, R"("result":{"key":"fast_adc_rate","value":100000000,"default":125000000,"overridden":true})")) << w.out;
+    EXPECT_TRUE(contains(w.out, R"("result":{"key":"fast_adc_rate","value_hz":100000000,"default_hz":125000000,"overridden":true})")) << w.out;
     EXPECT_EQ(fake::state().user["fast_adc_rate"], 100000000u);
 
     const auto r = runJson({"-r", "fast_adc_rate"});
     EXPECT_EQ(r.exitCode, 0);
-    EXPECT_TRUE(contains(r.out, R"("result":{"key":"fast_adc_rate","value":125000000,"default":125000000,"overridden":false})")) << r.out;
+    EXPECT_TRUE(contains(r.out, R"("result":{"key":"fast_adc_rate","value_hz":125000000,"default_hz":125000000,"overridden":false})")) << r.out;
 }
 
 TEST_F(JsonMode, WriteErrors) {
@@ -278,4 +281,34 @@ TEST_F(JsonMode, EveryActionResultMatchesItsDeclaration) {
         const auto r = runJson(args);
         EXPECT_EQ(r.exitCode, 0) << (args.empty() ? "(none)" : args.front()) << ": " << r.out;
     }
+}
+
+// the naming rules of rp-cli (lint.h): snake_case names, the unit as the suffix of a field name
+TEST(Spec, FollowsTheNamingRules) {
+    const auto problems = rp::cli::lintNames(profiles::makeProfiles().spec);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+}
+
+// the examples of --describe parse, and the ones a mock board can answer run (on the fake profile)
+TEST(Spec, Examples) {
+    const auto spec = profiles::makeProfiles().spec;
+    const auto problems = rp::cli::checkExamples(spec);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+    ASSERT_GE(spec.examples().size(), 5u);
+    fake::reset();
+    for (const auto& e : spec.examples()) {
+        if (!e.runnableOnMock) {
+            continue;
+        }
+        std::vector<std::string> args;
+        std::istringstream in(e.args);
+        for (std::string w; in >> w;) {
+            args.push_back(w);
+        }
+        const auto p = profiles::makeProfiles();
+        const auto r = rp::cli::testing::runInProcess(p.spec, args, [&](const rp::cli::Values& v, rp::cli::Output& out) { return profiles::dispatch(p, v, out); });
+        EXPECT_EQ(r.exitCode, 0) << e.args << ": " << r.err;
+    }
+    const auto codes = spec.allExitCodes();
+    EXPECT_NE(std::find(codes.begin(), codes.end(), rp::cli::Exit::Hw), codes.end());
 }

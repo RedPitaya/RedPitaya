@@ -223,7 +223,7 @@ auto readProfile(const Profiles& profiles, std::vector<Failure>& failures) -> Js
     fill.put<bool>(f.xstreaming, rp_HPGetIsXStreamingAvailable);
     fill.put<bool>(f.fastCalibration, rp_HPGetIsCalibrationLogicPresent);
 
-    // the user can override these; "value" is what the board uses now
+    // the user can override these; "value_hz" is what the board uses now
     for (const auto& [key, u] : f.user) {
         uint32_t def = 0;
         const int defCode = rp_HPGetUserDefinedDefault(key.c_str(), &def);
@@ -256,8 +256,8 @@ auto writeKeyState(const Profiles& profiles, const ProfileFields::KeyState& stat
     const Json profile = readProfile(profiles, failures);
     const Json* item = findPath(profile, "user_defined." + key);
     out.set(state.key, key);
-    out.set(state.value, item != nullptr ? item->at("value") : Json());
-    out.set(state.def, item != nullptr ? item->at("default") : Json());
+    out.set(state.value, item != nullptr ? item->at("value_hz") : Json());
+    out.set(state.def, item != nullptr ? item->at("default_hz") : Json());
     out.set(state.overridden, item != nullptr && item->at("overridden").asBool());
 }
 

@@ -122,9 +122,9 @@ auto declareFields(ToolSpec& spec, ProfileFields& f) -> void {
     for (const auto& key : userKeys()) {
         const std::string base = "user_defined." + key;
         ProfileFields::User u;
-        u.def = spec.field(base + ".default", FieldType::UInt, "Default of the profile").unit("Hz").action("print").nullable();
+        u.def = spec.field(base + ".default_hz", FieldType::UInt, "Default of the profile").unit("Hz").action("print").nullable();
         u.overridden = spec.field(base + ".overridden", FieldType::Bool, "Set by the user (/etc/redpitaya)").action("print");
-        u.value = spec.field(base + ".value", FieldType::UInt, "The value the board uses").unit("Hz").action("print").nullable();
+        u.value = spec.field(base + ".value_hz", FieldType::UInt, "The value the board uses").unit("Hz").action("print").nullable();
         f.user.emplace_back(key, u);
     }
 
@@ -138,8 +138,8 @@ auto declareFields(ToolSpec& spec, ProfileFields& f) -> void {
     for (auto* state : {&f.write, &f.remove}) {
         const char* action = state == &f.write ? "write" : "remove";
         state->key = spec.field("key", FieldType::String, "The user-defined key").action(action);
-        state->value = spec.field("value", FieldType::UInt, "The value the board uses now").unit("Hz").action(action).nullable();
-        state->def = spec.field("default", FieldType::UInt, "Default of the profile").unit("Hz").action(action).nullable();
+        state->value = spec.field("value_hz", FieldType::UInt, "The value the board uses now").unit("Hz").action(action).nullable();
+        state->def = spec.field("default_hz", FieldType::UInt, "Default of the profile").unit("Hz").action(action).nullable();
         state->overridden = spec.field("overridden", FieldType::Bool, "Set by the user").action(action);
     }
 }
@@ -152,7 +152,9 @@ auto makeProfiles() -> Profiles {
     ProfileFields& f = p.fields;
     spec.description(
         "The text output of -f, -i, -n, -c, -v and -p is read by the scripts of the OS and stays as it is. "
-        "With --json the profile (no action, or -p) or the result of an action comes as one JSON line.");
+        "With --json the profile (no action, or -p) or the result of an action comes as one JSON line. "
+        "Exit codes: those of rp-cli with --json; in the text mode a failing -f, -n, -i, -c, -p, -w or -r keeps "
+        "the old code of hw-profiles (2..6), a failing -v gives 6.");
 
     spec.action("print").alias("-p").alias("--print").help("Show the current profile").isDefault(true);
     spec.action("print_all").alias("-pa").alias("--print-all").help("Show the profiles of all board models (no JSON form)");
@@ -183,6 +185,16 @@ auto makeProfiles() -> Profiles {
         .arg("keys", Type::String, "Keys or parts of keys, comma-separated; all: every key")
         .help("Print a table of the keys for all board models (no JSON form)");
     declareFields(spec, f);
+    // E_HW: a getter or the write of a user-defined value failed (JSON mode; -v also in the text mode)
+    spec.exitCodes({rp::cli::Exit::Hw});
+    // runnableOnMock: the example only reads the profile, a mock board can answer it
+    spec.example({"--json", "The whole profile of the board as one JSON line", true});
+    spec.example({"-v fast_adc_bits --json", "One value of the profile: the bits of the fast ADC", true});
+    spec.example({"-f", "The FPGA configuration name, as overlay.sh reads it", true});
+    spec.example({"-n", "The model name", true});
+    spec.example({"-c --json", "Is the model in the EEPROM a known one", false});
+    spec.example({"-w fast_adc_rate 122880000 --json", "Override the ADC rate of this model (a board with another oscillator; needs root)", false});
+    spec.example({"-r fast_adc_rate --json", "Back to the ADC rate of the profile (needs root)", false});
     spec.addStandardOptions();
     return p;
 }
