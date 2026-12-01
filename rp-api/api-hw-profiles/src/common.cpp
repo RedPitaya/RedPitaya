@@ -509,6 +509,34 @@ profiles_t* hp_cmn_GetLoadedProfile() {
     return g_profile;
 }
 
+namespace {
+// The board's profile while a model override is set (see rp_HPSetModelOverride).
+profiles_t* g_board_profile = NULL;
+bool g_override = false;
+}  // namespace
+
+int hp_cmn_SetModelOverride(rp_HPeModels_t model) {
+    profiles_t* p = hp_cmn_getProfile(model);
+    if (!p) {
+        return RP_HP_EMU;
+    }
+    if (!g_override) {
+        g_board_profile = g_profile;
+        g_override = true;
+    }
+    g_profile = p;
+    return RP_HP_OK;
+}
+
+int hp_cmn_ClearModelOverride() {
+    if (g_override) {
+        g_profile = g_board_profile;
+        g_board_profile = NULL;
+        g_override = false;
+    }
+    return RP_HP_OK;
+}
+
 bool hp_cmn_isEppromValid() {
     return g_is_valid;
 }

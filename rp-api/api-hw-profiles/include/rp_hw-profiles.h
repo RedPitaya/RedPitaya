@@ -693,6 +693,22 @@ int rp_HPGetUserDefinedValue(const char* key, uint32_t* value);
 */
 int rp_HPGetUserDefinedDefault(const char* key, uint32_t* value);
 
+/**
+* Makes every getter answer for the given model instead of the board's EEPROM: the profile of
+* that model, with the user-defined values of /etc/redpitaya for it. For tools that describe all
+* models (rp-cli golden files) and for tests on the build host; not for code that drives the board.
+* Calling it again replaces the model; rp_HPClearModelOverride() returns to the board.
+* @param model - The model to use.
+* @return RP_HP_OK, or RP_HP_EMU for an unknown model (the override is not changed then).
+*/
+int rp_HPSetModelOverride(rp_HPeModels_t model);
+
+/**
+* Returns the getters to the board's own model (read from the EEPROM when first needed).
+* @return RP_HP_OK.
+*/
+int rp_HPClearModelOverride();
+
 #ifdef __cplusplus
 }
 #endif

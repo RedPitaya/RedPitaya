@@ -61,6 +61,14 @@ int rp_HPInit() {
     return hp_cmn_Init();
 }
 
+int rp_HPSetModelOverride(rp_HPeModels_t model) {
+    return hp_cmn_SetModelOverride(model);
+}
+
+int rp_HPClearModelOverride() {
+    return hp_cmn_ClearModelOverride();
+}
+
 int rp_HPPrint() {
     int state;
     profiles_t* p = getProfile(&state);
