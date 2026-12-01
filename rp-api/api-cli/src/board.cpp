@@ -133,6 +133,71 @@ auto modelEnumName(int id) -> std::string {
     return id >= 0 && id < count ? kModelNames[id] : "";
 }
 
+auto modelIds() -> std::vector<int> {
+    std::vector<int> ids;
+    for (int id = 0; id < static_cast<int>(sizeof(kModelNames) / sizeof(kModelNames[0])); ++id) {
+        ids.push_back(id);
+    }
+    return ids;
+}
+
+auto factsJson(const BoardFacts& f) -> Json {
+    const auto floats = [](const std::array<float, kMaxChannels>& values, uint8_t count) {
+        Json list = Json::array();
+        for (size_t i = 0; i < count && i < values.size(); ++i) {
+            list.pushBack(floatToDouble(values[i]));
+        }
+        return list;
+    };
+    const auto bools = [](const std::array<bool, kMaxChannels>& values, uint8_t count) {
+        Json list = Json::array();
+        for (size_t i = 0; i < count && i < values.size(); ++i) {
+            list.pushBack(values[i]);
+        }
+        return list;
+    };
+    Json j = Json::object();
+    j["model_id"] = f.modelId;
+    j["model_enum"] = modelEnumName(f.modelId);
+    j["model_name"] = f.modelName;
+    j["adc_rate_hz"] = f.adcRateHz;
+    j["adc_channels"] = f.adcChannels;
+    j["adc_bits"] = f.adcBits;
+    j["adc_full_scale_v"] = floatToDouble(f.adcFullScaleV);
+    j["adc_gain_lv"] = floats(f.adcGainLv, f.adcChannels);
+    j["adc_gain_hv"] = floats(f.adcGainHv, f.adcChannels);
+    j["adc_lv_hv"] = f.adcLvHv;
+    j["adc_ac_dc"] = f.adcAcDc;
+    j["adc_split_trigger"] = f.adcSplitTrigger;
+    j["adc_16bit_mode"] = f.adc16BitMode;
+    j["dac_present"] = f.dacPresent;
+    j["dac_rate_hz"] = f.dacRateHz;
+    j["dac_channels"] = f.dacChannels;
+    j["dac_out_full_scale_v"] = floats(f.dacOutFullScaleV, f.dacChannels);
+    j["dac_gain_x5"] = f.dacGainX5;
+    j["dac_load_50ohm"] = f.dacLoad50Ohm;
+    j["gen_min_hz"] = f.genMinHz;
+    j["gen_max_hz"] = f.genMaxHz;
+    j["ext_trigger_level"] = f.extTriggerLevel;
+    j["ext_trigger_full_scale_v"] = floatToDouble(f.extTriggerFullScaleV);
+    j["ext_trigger_signed"] = f.extTriggerSigned;
+    j["slow_adc_channels"] = f.slowAdcChannels;
+    j["slow_adc_full_scale_v"] = floats(f.slowAdcFullScaleV, f.slowAdcChannels);
+    j["slow_dac_channels"] = f.slowDacChannels;
+    j["slow_dac_full_scale_v"] = floats(f.slowDacFullScaleV, f.slowDacChannels);
+    j["slow_dac_signed"] = bools(f.slowDacSigned, f.slowDacChannels);
+    j["gpio_p"] = f.gpioP;
+    j["gpio_n"] = f.gpioN;
+    j["daisy_clock"] = f.daisyClock;
+    j["pll_control"] = f.pllControl;
+    j["e3"] = f.e3;
+    j["e3_high_speed_gpio"] = f.e3HighSpeedGpio;
+    j["e3_qspi_emmc"] = f.e3QspiEmmc;
+    j["x_streaming"] = f.xStreaming;
+    j["calib_in_fpga"] = f.calibInFpga;
+    return j;
+}
+
 auto applyModel(ToolSpec& spec, const Context& ctx) -> void {
     if (ctx.available()) {
         spec.boardModel(ctx.model());

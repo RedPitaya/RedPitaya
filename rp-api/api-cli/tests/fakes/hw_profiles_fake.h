@@ -28,6 +28,8 @@ struct State {
                                              {"gen_min_speed", 0},
                                              {"gen_max_speed", 50000000}};
     int writeError = 0;  // nonzero: rp_HPWriteUserDefinedValue/Delete fail
+    int modelOverride = -1;  // rp_HPSetModelOverride: rp_HPGetModel returns it (the rest stays a 125-14)
+    int overrideCalls = 0;   // set + clear calls, to see that an override is always cleared
 };
 
 auto state() -> State&;

@@ -107,6 +107,22 @@ auto Context::fromBoard() -> Context {
     }
 }
 
+auto Context::forModel(int id) -> Context {
+    if (modelEnumName(id).empty()) {
+        Json d = Json::object();
+        d["model_id"] = id;
+        return unavailable(Error{Exit::Param, "Unknown board model id " + std::to_string(id), {}, d});
+    }
+    if (const int code = rp_HPSetModelOverride(static_cast<rp_HPeModels_t>(id)); code != RP_HP_OK) {
+        return unavailable(fromHp(code, "rp_HPSetModelOverride(" + std::to_string(id) + ")"));
+    }
+    // cleared on every way out, also when a getter fails
+    struct Clear {
+        ~Clear() { rp_HPClearModelOverride(); }
+    } clear;
+    return fromBoard();
+}
+
 auto versions() -> Versions {
     Versions v = versionsFrom("/opt/redpitaya/version.txt", "/root/.version");
     const char* text = nullptr;

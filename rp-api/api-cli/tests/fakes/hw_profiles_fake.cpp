@@ -65,7 +65,20 @@ int rp_HPGetModel(rp_HPeModels_t* out) {
     if (fails("rp_HPGetModel")) {
         return RP_HP_ERM;
     }
-    *out = STEM_125_14_v1_1;
+    *out = fake::state().modelOverride >= 0 ? static_cast<rp_HPeModels_t>(fake::state().modelOverride) : STEM_125_14_v1_1;
+    return RP_HP_OK;
+}
+int rp_HPSetModelOverride(rp_HPeModels_t model) {
+    if (static_cast<int>(model) < 0 || static_cast<int>(model) >= static_cast<int>(STEM_MODEL_COUNT)) {
+        return RP_HP_EMU;
+    }
+    fake::state().modelOverride = model;
+    ++fake::state().overrideCalls;
+    return RP_HP_OK;
+}
+int rp_HPClearModelOverride() {
+    fake::state().modelOverride = -1;
+    ++fake::state().overrideCalls;
     return RP_HP_OK;
 }
 

@@ -89,6 +89,9 @@ class Context {
     // Reads the hardware profile of this board now. Never throws: a failure makes an unavailable
     // context that keeps the reason (--help and --describe still work).
     static auto fromBoard() -> Context;
+    // The profile of model `id` without a board (rp_HPSetModelOverride, cleared again before it
+    // returns): golden files, --describe of every model. Unknown id: an unavailable context (E_PARAM).
+    static auto forModel(int id) -> Context;
     static auto fromFacts(BoardFacts facts) -> Context;
     static auto unavailable(Error reason) -> Context;
 
@@ -107,6 +110,12 @@ class Context {
 
 // The name of the model in the enum of hw-profiles ("STEM_125_14_v1_1"); "" for an unknown id.
 auto modelEnumName(int id) -> std::string;
+// Every model id of hw-profiles: 0 .. STEM_MODEL_COUNT - 1.
+auto modelIds() -> std::vector<int>;
+
+// The facts as JSON, keys in snake_case with the unit as suffix ("adc_rate_hz"); floats in their
+// short form. The golden file of all models (tools/golden) and later rp_board_info use it.
+auto factsJson(const BoardFacts& f) -> Json;
 
 // Tells the table which model its ranges are for, or that the model is not known.
 auto applyModel(ToolSpec& spec, const Context& ctx) -> void;

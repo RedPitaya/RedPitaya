@@ -30,6 +30,7 @@ add_executable(rp_cli_tests
     test_result.cpp
     test_board.cpp
     test_rp_codes.cpp
+    test_lint.cpp
     fakes/hw_profiles_fake.cpp)
 target_link_libraries(rp_cli_tests PRIVATE
     rp-cli-board

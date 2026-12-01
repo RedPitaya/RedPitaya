@@ -459,3 +459,23 @@ TEST(RequireInRange, TheErrorOfTheParser) {
         EXPECT_EQ(e.error().details.at("why").asString(), "with --load 50ohm");
     }
 }
+
+TEST_F(BoardLoad, ForModelSetsAndClearsTheOverride) {
+    const auto ctx = Context::forModel(STEM_250_12_v1_2);
+    ASSERT_TRUE(ctx.available());
+    EXPECT_EQ(ctx.facts().modelId, STEM_250_12_v1_2);
+    EXPECT_EQ(fake::state().modelOverride, -1) << "the override is cleared";
+    EXPECT_EQ(fake::state().overrideCalls, 2);
+    EXPECT_EQ(Context::fromBoard().facts().modelId, STEM_125_14_v1_1) << "the board again";
+
+    fake::state().failing = {"rp_HPGetFastADCBits"};
+    EXPECT_FALSE(Context::forModel(STEM_122_16SDR_v1_1).available());
+    EXPECT_EQ(fake::state().modelOverride, -1) << "cleared also when a getter fails";
+
+    const auto bad = Context::forModel(STEM_MODEL_COUNT);
+    ASSERT_FALSE(bad.available());
+    EXPECT_EQ(bad.problem()->code, Exit::Param);
+    EXPECT_EQ(Context::forModel(-1).problem()->code, Exit::Param);
+    EXPECT_EQ(modelIds().size(), static_cast<size_t>(STEM_MODEL_COUNT));
+    EXPECT_EQ(modelIds().back(), STEM_MODEL_COUNT - 1);
+}

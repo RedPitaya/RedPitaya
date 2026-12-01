@@ -14,7 +14,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 
 | Library | What | Dependencies |
 |---|---|---|
-| `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `version.h` | the C++20 standard library only |
+| `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `lint.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
 | `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
 
@@ -187,9 +187,24 @@ RP_CLI_TRY(rp_GenAmp(RP_CH_1, amp));                          // librp code -> e
 - Some ranges are narrower than librp by design: `genAmplitude` has no negative values (librp takes
   |A|, the old `generate` rejected them), and the parser compares in double while librp truncates
   to 1e-5 V; `adcInputRange` and `slowDacRange` are where librp clamps instead of failing.
-- `Context::fromFacts(BoardFacts)` gives a model without a board (unit tests).
+- `Context::fromFacts(BoardFacts)` gives a model without a board (unit tests);
+  `Context::forModel(id)` the profile of any model through `rp_HPSetModelOverride` of hw-profiles
+  (golden files; cleared before it returns). `factsJson(facts)` gives the facts as JSON.
 - `rp_codes.h`: the codes of `rp.h` and `rp_hw-profiles.h` with their exit code, message and remedy;
   details `{"call", "rp_code", "rp_name"}` (`hp_code`, `hp_name`).
+
+## Golden files and naming rules
+
+`tools/golden` keeps the `--describe` of every tool for every model and the facts of every model;
+`ctest` there fails on any difference, on a table that `validate()` rejects for some model, and on
+a name that breaks the rules of `rp-cli/lint.h`:
+
+- option, action and argument names in snake_case (the command-line forms are free);
+- a result field with a unit ends with the suffix of the unit: `rate_hz` (Hz), `full_scale_v` (V),
+  `bits` (bit), `size_samples` (samples); a new unit needs a line in `src/lint.cpp`.
+
+The table of a tool lives in its own source that needs no librp, so the golden files are made on
+the build host. See `tools/golden/README.md`.
 
 ## Tests
 

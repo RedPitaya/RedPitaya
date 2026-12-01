@@ -53,7 +53,8 @@ set(RP_CLI_CORE_SOURCES
     src/parse.cpp
     src/help.cpp
     src/describe.cpp
-    src/result.cpp)
+    src/result.cpp
+    src/lint.cpp)
 
 add_library(rp-cli-core STATIC ${RP_CLI_CORE_SOURCES})
 target_include_directories(rp-cli-core PUBLIC

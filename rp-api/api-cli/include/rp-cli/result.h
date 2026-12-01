@@ -2,10 +2,8 @@
  * @brief The fields of the JSON result: declared once in the option table, written through
  *        their handles, described by --describe from the same declaration.
  *
- *   const auto rate = spec.field({.path = "fast_adc.rate_hz", .type = FieldType::UInt, .unit = "Hz",
- *                                 .help = "ADC sample rate", .action = "print"});
- *   const auto maxV = spec.field({.path = "channels[].max_v", .type = FieldType::Float, .unit = "V",
- *                                 .help = "Maximum per channel"});
+ *   const FieldRef rate = spec.field("fast_adc.rate_hz", FieldType::UInt, "ADC sample rate").unit("Hz").action("print");
+ *   const FieldRef maxV = spec.field("channels[].max_v", FieldType::Float, "Maximum per channel").unit("V");
  *   out.set(rate, 125000000u);
  *   out.set(maxV, {channel}, 0.98);   // one index per "[]" of the path
  *
