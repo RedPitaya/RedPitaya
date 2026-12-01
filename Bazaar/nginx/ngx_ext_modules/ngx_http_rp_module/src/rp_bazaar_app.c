@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <dlfcn.h>
 #include <errno.h>
+#include <unistd.h>
 
 #include <ws_server.h>
 
@@ -480,8 +481,30 @@ int rp_bazaar_app_load_module(const char *app_file, rp_bazaar_app_t *app)
     return 0;
 }
 
+void rp_bazaar_app_state_write(const char *app_id)
+{
+    const char *tmp = RP_BAZAAR_STATE_FILE ".tmp";
+    mkdir(RP_BAZAAR_STATE_DIR, 0755);
+    FILE *f = fopen(tmp, "w");
+    if (f == NULL) {
+        fprintf(stderr, "[rp_bazaar] Can not write %s: %s\n", tmp, strerror(errno));
+        return;
+    }
+    fprintf(f, "app=%s\nsince=%lld\n", app_id, (long long)time(NULL));
+    if (fclose(f) != 0 || rename(tmp, RP_BAZAAR_STATE_FILE) != 0) {
+        fprintf(stderr, "[rp_bazaar] Can not write %s: %s\n", RP_BAZAAR_STATE_FILE, strerror(errno));
+        unlink(tmp);
+    }
+}
+
+void rp_bazaar_app_state_remove(void)
+{
+    unlink(RP_BAZAAR_STATE_FILE);
+}
+
 int rp_bazaar_app_unload_module(rp_bazaar_app_t *app)
 {
+    rp_bazaar_app_state_remove();
     stop_ws_server();
     if(app->handle) {
         if(app->initialized && app->exit_func) {

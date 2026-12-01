@@ -584,6 +584,7 @@ int rp_bazaar_start(ngx_http_request_t *r,
         start_ws_server(&params);
     }
 
+    rp_bazaar_app_state_write(rp_module_ctx.app.id);
     return rp_module_cmd_ok(json_root, r->pool);
 }
 

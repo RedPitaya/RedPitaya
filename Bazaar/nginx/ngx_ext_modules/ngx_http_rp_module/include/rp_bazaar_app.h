@@ -131,6 +131,14 @@ int rp_bazaar_app_get_local_list(const char *dir, cJSON **json_root,
                                  ngx_pool_t *pool, int verbose);
 int rp_bazaar_app_load_module(const char *app_file, rp_bazaar_app_t *app);
 int rp_bazaar_app_unload_module(rp_bazaar_app_t *app);
+
+/* The running application for the console tools (rp-cli: which web application holds the FPGA):
+ * /run/redpitaya/web_app with the lines "app=<id>" and "since=<unix time>", written when an
+ * application has started and removed when it is unloaded. */
+#define RP_BAZAAR_STATE_DIR  "/run/redpitaya"
+#define RP_BAZAAR_STATE_FILE RP_BAZAAR_STATE_DIR "/web_app"
+void rp_bazaar_app_state_write(const char *app_id);
+void rp_bazaar_app_state_remove(void);
 int rp_bazaar_get_mac(const char* nic, char *mac);
 int rp_bazaar_get_dna(unsigned long long *dna);
 int get_info(cJSON **info, const char *dir, const char *app_id, ngx_pool_t *pool);
