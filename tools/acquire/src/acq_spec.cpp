@@ -94,7 +94,7 @@ auto triggerChoices(const board::Context& ctx) -> std::vector<std::string> {
 
 auto makeAcquire(const board::Context& ctx) -> Acquire {
     Acquire a{ToolSpec("acquire", "Capture the fast ADC inputs: wait for a trigger, return a summary, write the samples to a file."), {}, {}, {}, {}, {}, {}, {}, {}, {},
-              {}, {}, {}, {}, {}, {}};
+              {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
     ToolSpec& spec = a.spec;
     board::applyModel(spec, ctx);
     spec.usageLine("acquire [OPTIONS]\n       acquire [-1 lv|hv] [-2 lv|hv] [-o] [-c] [-e] [-s] [-b] [-t SRC -l LEVEL] ... SIZE [DEC]");
@@ -135,6 +135,13 @@ auto makeAcquire(const board::Context& ctx) -> Acquire {
     o("trigger", "Trigger").shortName('t').type(Type::Enum).choices(triggerChoices(ctx)).def(std::string("now"))
         .help("What starts the capture: now, an input crossing --level (pe rising, ne falling, ae either) or the external trigger (DIO0_P)");
     o("level", "Trigger").shortName('l').type(Type::Float).unit("V").def(0.0).help("Trigger level of the input (or of the external trigger)");
+    // split trigger (acquire_p): every input armed and waited for by its own trigger
+    for (const auto& c : channels) {
+        spec.option("trigger" + c).group("Split trigger").type(Type::Enum).choices(triggerChoices(ctx)).conflictsWith("trigger").conflictsWith("level")
+            .help("The trigger of input " + c + " alone (split trigger); only the inputs with one are captured");
+        spec.option("level" + c).group("Split trigger").type(Type::Float).unit("V").requiresOption("trigger" + c).conflictsWith("level")
+            .help("Trigger level of --trigger" + c + " (default 0)");
+    }
     o("hysteresis", "Trigger").type(Type::Float).unit("V").range(Range{0, 20}).help("Trigger hysteresis (librp default if not given)");
     o("pre_trigger", "Trigger").alias("--pre-trigger").type(Type::Size).unit("samples").def(uint64_t(0))
         .help("Samples before the trigger in the capture (0: the capture starts at the trigger, as the old form)");
@@ -156,22 +163,27 @@ auto makeAcquire(const board::Context& ctx) -> Acquire {
     a.samples = c("samples", FieldType::UInt, "Samples per channel").unit("samples");
     a.decimation = c("decimation", FieldType::UInt, "Decimation");
     a.rateHz = c("rate_hz", FieldType::Float, "Sample rate: ADC rate / decimation").unit("Hz");
-    a.trigger = c("trigger", FieldType::String, "Trigger source");
-    a.levelV = c("level_v", FieldType::Float, "Trigger level").unit("V");
+    a.trigger = c("trigger", FieldType::String, "Trigger source; null with split triggers (channels[].trigger)").nullable();
+    a.levelV = c("level_v", FieldType::Float, "Trigger level; null with split triggers").unit("V").nullable();
     a.preTrigger = c("pre_trigger_samples", FieldType::UInt, "Samples before the trigger").unit("samples");
     a.waitedS = c("waited_s", FieldType::Float, "From the start of the acquisition to the end of the capture").unit("s");
     a.axi = c("axi", FieldType::Bool, "Captured into the DMA buffer");
     a.bits16 = c("bits16", FieldType::Bool, "16 bit samples");
     a.calibration = c("calibration", FieldType::Bool, "The calibration of the board was used");
+    a.split = c("split", FieldType::Bool, "Split trigger: every input by its own --triggerN");
     a.channel = spec.field("channels[].channel", FieldType::UInt, "Input");
     a.gain = spec.field("channels[].gain", FieldType::String, "lv or hv; null on a model without the setting").nullable();
     a.coupling = spec.field("channels[].coupling", FieldType::String, "ac or dc; null on a model without the setting").nullable();
+    a.chTrigger = spec.field("channels[].trigger", FieldType::String, "Its own trigger (split); null otherwise").nullable();
+    a.chLevelV = spec.field("channels[].trigger_level_v", FieldType::Float, "Its trigger level (split); null otherwise").unit("V").nullable();
+    a.chWaitedS = spec.field("channels[].waited_s", FieldType::Float, "From the start to the end of its capture (split); null otherwise").unit("s").nullable();
     a.stats = stats::declareFields(spec, "channels[]");
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Timeout, rp::cli::Exit::Hw, rp::cli::Exit::Unsupported, rp::cli::Exit::Interrupted});
     spec.example({"--json", "16384 samples of every input now: levels, frequency, preview", false});
     spec.example({"-n 16384 --decimation 8 -t ch1_pe -l 0.1 --timeout 2s --json", "Wait at most 2 s for a rising edge of input 1 at 0.1 V", false});
     spec.example({"--decimation 64 --out /root/cap.bin --json", "Write the samples to a BIN file (rpsa_client -c converts it)", false});
+    spec.example({"--trigger1 ch1_pe --level1 0.1 --trigger2 ch2_ne --level2 -0.1 --json", "Each input by its own trigger (split trigger)", false});
     spec.example({"--axi --samples 1M --out tcp://192.168.1.10:9000 --json", "A million samples per input into the DMA buffer, sent to a host", false});
     spec.addStandardOptions();
     return a;

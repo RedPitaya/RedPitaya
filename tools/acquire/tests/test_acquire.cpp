@@ -152,6 +152,7 @@ TEST(AcquireForm, NewOptionsSelectTheNamedForm) {
         {"--axi", "--samples", "1M"},
         {"--pre-trigger", "100"},
         {"--bits16"},
+        {"--trigger1", "ch1_pe"},
     };
     for (const auto& a : fresh) {
         EXPECT_TRUE(named(a)) << a.front();
@@ -199,6 +200,14 @@ TEST(AcquireSpec, Parse) {
     EXPECT_EQ(parseArgs(a.spec, {"--channel", "3"}).code, Exit::Param);
     EXPECT_EQ(parseArgs(a.spec, {"--decimation", "70000"}).code, Exit::Range);
     EXPECT_EQ(parseArgs(a.spec, {"--sha256"}).code, Exit::Param) << "needs --out";
+    // split trigger
+    p = parseArgs(a.spec, {"--trigger1", "ch1_pe", "--level1", "0.2", "--trigger2", "ch2_ne"});
+    ASSERT_EQ(p.code, Exit::Ok) << p.message;
+    EXPECT_EQ(p.values.get<std::string>("trigger2"), "ch2_ne");
+    EXPECT_EQ(parseArgs(a.spec, {"--trigger1", "ch1_pe", "--trigger", "ch2_pe"}).code, Exit::Param) << "--trigger or --triggerN";
+    EXPECT_EQ(parseArgs(a.spec, {"--trigger1", "ch1_pe", "--level", "0.1"}).code, Exit::Param) << "--level is of --trigger";
+    EXPECT_EQ(parseArgs(a.spec, {"--level2", "0.1"}).code, Exit::Param) << "--level2 needs --trigger2";
+    EXPECT_EQ(parseArgs(a.spec, {"--trigger3", "ch1_pe"}).code, Exit::Param) << "two inputs";
     p = parseArgs(a.spec, {});
     ASSERT_EQ(p.code, Exit::Ok);
     EXPECT_EQ(p.values.get<uint64_t>("samples"), 16384u);

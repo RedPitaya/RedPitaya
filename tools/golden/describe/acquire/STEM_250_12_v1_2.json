@@ -320,6 +320,138 @@
       "infinite": false
     },
     {
+      "name": "trigger1",
+      "forms": [
+        "--trigger1"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "now",
+        "ch1_pe",
+        "ch1_ne",
+        "ch1_ae",
+        "ch2_pe",
+        "ch2_ne",
+        "ch2_ae",
+        "ext_pe",
+        "ext_ne",
+        "ext_ae"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Split trigger",
+      "standard": false,
+      "help": "The trigger of input 1 alone (split trigger); only the inputs with one are captured",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "trigger",
+        "level"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "level1",
+      "forms": [
+        "--level1"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Split trigger",
+      "standard": false,
+      "help": "Trigger level of --trigger1 (default 0)",
+      "deprecated": null,
+      "requires": [
+        "trigger1"
+      ],
+      "conflicts": [
+        "level"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "trigger2",
+      "forms": [
+        "--trigger2"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "now",
+        "ch1_pe",
+        "ch1_ne",
+        "ch1_ae",
+        "ch2_pe",
+        "ch2_ne",
+        "ch2_ae",
+        "ext_pe",
+        "ext_ne",
+        "ext_ae"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Split trigger",
+      "standard": false,
+      "help": "The trigger of input 2 alone (split trigger); only the inputs with one are captured",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "trigger",
+        "level"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "level2",
+      "forms": [
+        "--level2"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Split trigger",
+      "standard": false,
+      "help": "Trigger level of --trigger2 (default 0)",
+      "deprecated": null,
+      "requires": [
+        "trigger2"
+      ],
+      "conflicts": [
+        "level"
+      ],
+      "infinite": false
+    },
+    {
       "name": "hysteresis",
       "forms": [
         "--hysteresis"
@@ -873,17 +1005,17 @@
       "path": "capture.trigger",
       "type": "string",
       "unit": null,
-      "nullable": false,
+      "nullable": true,
       "action": null,
-      "help": "Trigger source"
+      "help": "Trigger source; null with split triggers (channels[].trigger)"
     },
     {
       "path": "capture.level_v",
       "type": "float",
       "unit": "V",
-      "nullable": false,
+      "nullable": true,
       "action": null,
-      "help": "Trigger level"
+      "help": "Trigger level; null with split triggers"
     },
     {
       "path": "capture.pre_trigger_samples",
@@ -926,6 +1058,14 @@
       "help": "The calibration of the board was used"
     },
     {
+      "path": "capture.split",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Split trigger: every input by its own --triggerN"
+    },
+    {
       "path": "channels[].channel",
       "type": "uint",
       "unit": null,
@@ -948,6 +1088,30 @@
       "nullable": true,
       "action": null,
       "help": "ac or dc; null on a model without the setting"
+    },
+    {
+      "path": "channels[].trigger",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Its own trigger (split); null otherwise"
+    },
+    {
+      "path": "channels[].trigger_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": null,
+      "help": "Its trigger level (split); null otherwise"
+    },
+    {
+      "path": "channels[].waited_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": null,
+      "help": "From the start to the end of its capture (split); null otherwise"
     },
     {
       "path": "channels[].samples",
@@ -1173,6 +1337,11 @@
     {
       "args": "--decimation 64 --out /root/cap.bin --json",
       "help": "Write the samples to a BIN file (rpsa_client -c converts it)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--trigger1 ch1_pe --level1 0.1 --trigger2 ch2_ne --level2 -0.1 --json",
+      "help": "Each input by its own trigger (split trigger)",
       "runnable_on_mock": false
     },
     {

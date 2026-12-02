@@ -11,6 +11,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -72,23 +73,34 @@ auto triggerOf(const std::string& t) -> Trigger {
     return {table[ch - 1][edge == "pe" ? 0 : edge == "ne" ? 1 : 2], ch};
 }
 
-// librp maps the FPGA registers; released on every way out. No reset of the board: the generator
-// keeps running (generate -> acquire on a loop).
-class Api {
-   public:
-    explicit Api(bool debug) {
-        if (debug) {
-            rp_EnableDebugReg();
-        }
-        RP_CLI_TRY(rp_InitReset(false));
+// The lock of the subsystem is held until the end of the cleanup of run(): another tool must not
+// start on the hardware while this one still puts it back (stops the acquisition, turns an
+// output off). Taken before librp is initialized, so it is released after librp.
+auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out) -> void {
+    auto lock = std::make_shared<board::SubsystemLock>(board::SubsystemLock::take(subsystem, tool));
+    out.onCleanup(std::string("release the ") + subsystem + " lock", [lock]() mutable { lock.reset(); });
+}
+
+// librp maps the FPGA registers; no reset of the board: the generator keeps running. It is released
+// as the last cleanup action of run(), after the others (stop the acquisition) that still need the
+// registers: a release in a destructor would come first, when the body ends, and leave them
+// without effect.
+auto initApi(bool debug, rp::cli::Output& out) -> void {
+    if (debug) {
+        rp_EnableDebugReg();
     }
-    ~Api() { rp_Release(); }
-    Api(const Api&) = delete;
-    auto operator=(const Api&) -> Api& = delete;
-};
+    RP_CLI_TRY(rp_InitReset(false));
+    out.onCleanup("release librp", [] { rp_Release(); });
+}
 
 struct Channel {
     int ch = 1;
+    // split trigger: its own source, level, wait and trigger point
+    std::string trigName;
+    Trigger trig;
+    double level = 0;
+    double waited = 0;
+    uint32_t pos = 0;
     bool hv = false;
     std::optional<bool> dc;  // null: no AC/DC on the model
     double scale = 0, offset = 0;
@@ -159,7 +171,18 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         fail(Exit::Range, "--pre-trigger " + std::to_string(pre) + " is not less than --samples " + std::to_string(n), detail("pre_trigger", pre),
              "The samples before the trigger are part of the capture: give fewer than --samples.");
     }
-    if (trig.channel == 0 && pre > 0) {
+    // split trigger: --triggerN of every input that has one
+    bool split = false;
+    for (int i = 1; i <= facts.adcChannels; ++i) {
+        split = split || v.isExplicit("trigger" + std::to_string(i));
+    }
+    if (split && axi) {
+        fail(Exit::Param, "--axi does not work with split triggers (--triggerN)", detail("axi"), "Use --trigger with --axi, or leave --axi out.");
+    }
+    if (split && v.isExplicit("channel")) {
+        fail(Exit::Param, "With split triggers the inputs are those with --triggerN; --channel does not apply", detail("channel"), "Leave --channel out.");
+    }
+    if (!split && trig.channel == 0 && pre > 0) {
         fail(Exit::Param, "--pre-trigger needs a trigger source other than now", detail("pre_trigger", pre), "Give --trigger, or leave --pre-trigger out.");
     }
     if (bits16 && !facts.adc16BitMode) {
@@ -168,10 +191,28 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
 
     // the inputs
     std::vector<Channel> chans;
-    for (const int ch : selectedChannels(ctx, v)) {
-        Channel c;
-        c.ch = ch;
-        chans.push_back(c);
+    if (split) {
+        for (int i = 1; i <= facts.adcChannels; ++i) {
+            const std::string n1 = std::to_string(i);
+            if (!v.isExplicit("trigger" + n1)) {
+                continue;  // not captured, as acquire_p
+            }
+            Channel c;
+            c.ch = i;
+            c.trigName = v.get<std::string>("trigger" + n1);
+            c.trig = triggerOf(c.trigName);
+            c.level = v.isExplicit("level" + n1) ? v.get<double>("level" + n1) : 0.0;
+            if (c.trig.channel == 0 && pre > 0) {
+                fail(Exit::Param, "--pre-trigger needs a trigger source other than now (--trigger" + n1 + " now)", detail("pre_trigger", pre));
+            }
+            chans.push_back(c);
+        }
+    } else {
+        for (const int ch : selectedChannels(ctx, v)) {
+            Channel c;
+            c.ch = ch;
+            chans.push_back(c);
+        }
     }
     std::vector<bool> hv(facts.adcChannels, false);
     std::vector<bool> dc(facts.adcChannels, false);
@@ -193,17 +234,26 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         }
     }
     // the trigger level within the input range (librp would clamp it)
-    if (trig.channel > 0) {
-        if (const auto r = board::adcInputRange(ctx, trig.channel, hv[trig.channel - 1])) {
-            rp::cli::requireInRange("level", level, *r, "the input range of input " + std::to_string(trig.channel));
+    const auto checkLevel = [&](const Trigger& t, double lv, const std::string& option) {
+        if (t.channel > 0) {
+            if (const auto r = board::adcInputRange(ctx, t.channel, hv[t.channel - 1])) {
+                rp::cli::requireInRange(option, lv, *r, "the input range of input " + std::to_string(t.channel));
+            }
+        } else if (t.channel < 0) {
+            if (const auto r = board::extTriggerLevel(ctx)) {
+                rp::cli::requireInRange(option, lv, *r, "the external trigger");
+            } else if (v.isExplicit(option)) {
+                fail(Exit::Unsupported, facts.modelName + " has no level for the external trigger (a logic input)", detail(option.c_str()),
+                     "Leave --" + option + " out with an ext_ trigger.");
+            }
         }
-    } else if (trig.channel < 0) {
-        if (const auto r = board::extTriggerLevel(ctx)) {
-            rp::cli::requireInRange("level", level, *r, "the external trigger");
-        } else if (v.isExplicit("level")) {
-            fail(Exit::Unsupported, facts.modelName + " has no level for the external trigger (a logic input)", detail("level"),
-                 "Leave --level out with an ext_ trigger.");
+    };
+    if (split) {
+        for (const auto& c : chans) {
+            checkLevel(c.trig, c.level, "level" + std::to_string(c.ch));
         }
+    } else {
+        checkLevel(trig, level, "level");
     }
 
     const int bits = bits16 ? 16 : facts.adcBits;
@@ -218,8 +268,8 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
     };
     board::requireFpga(kImage, "acquire", &out);
     step("the FPGA is free");
-    const auto lock = board::SubsystemLock::take("fast_adc", "acquire");
-    Api api(v.has("debug_registers"));
+    holdLock("fast_adc", "acquire", out);
+    initApi(v.has("debug_registers"), out);
     step("librp");
 
     // the ADC chip of the 250-12 is configured over SPI, as by the old tool
@@ -310,100 +360,184 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
             RP_CLI_TRY(rp_AcqAxiEnable(c, true));
         }
     }
-    RP_CLI_TRY(rp_AcqSetDecimationFactor(static_cast<uint32_t>(dec)));
-    RP_CLI_TRY(rp_AcqSetTriggerDelayDirect(after));
-    if (trig.channel > 0) {
-        RP_CLI_TRY(rp_AcqSetTriggerLevel(static_cast<rp_channel_trigger_t>(trig.channel - 1), static_cast<float>(level)));
-    } else if (trig.channel < 0 && board::extTriggerLevel(ctx)) {
-        RP_CLI_TRY(rp_SetExternalTriggerLevel(static_cast<float>(level)));
+    if (split) {
+        // as acquire_p: the split mode, then per input its decimation, delay and level
+        RP_CLI_TRY(rp_AcqSetSplitTrigger(true));
+        for (const auto& c : chans) {
+            RP_CLI_TRY(rp_AcqSetDecimationFactorCh(rpChannel(c.ch), static_cast<uint32_t>(dec)));
+            RP_CLI_TRY(rp_AcqSetTriggerDelayDirectCh(rpChannel(c.ch), after));
+            if (c.trig.channel > 0) {
+                RP_CLI_TRY(rp_AcqSetTriggerLevel(static_cast<rp_channel_trigger_t>(c.ch - 1), static_cast<float>(c.level)));
+            } else if (c.trig.channel < 0 && board::extTriggerLevel(ctx)) {
+                RP_CLI_TRY(rp_SetExternalTriggerLevel(static_cast<float>(c.level)));
+            }
+        }
+    } else {
+        RP_CLI_TRY(rp_AcqSetDecimationFactor(static_cast<uint32_t>(dec)));
+        RP_CLI_TRY(rp_AcqSetTriggerDelayDirect(after));
+        if (trig.channel > 0) {
+            RP_CLI_TRY(rp_AcqSetTriggerLevel(static_cast<rp_channel_trigger_t>(trig.channel - 1), static_cast<float>(level)));
+        } else if (trig.channel < 0 && board::extTriggerLevel(ctx)) {
+            RP_CLI_TRY(rp_SetExternalTriggerLevel(static_cast<float>(level)));
+        }
     }
     if (v.isExplicit("hysteresis")) {
         RP_CLI_TRY(rp_AcqSetTriggerHyst(static_cast<float>(v.get<double>("hysteresis"))));
     }
 
     const int adcChannels = facts.adcChannels;
-    out.onCleanup("stop the acquisition", [axi, adcChannels] {
+    out.onCleanup("stop the acquisition", [axi, adcChannels, split] {
+        if (split) {
+            for (int i = 0; i < adcChannels; ++i) {
+                const auto c = static_cast<rp_channel_t>(i);
+                rp_AcqSetTriggerSrcCh(c, RP_TRIG_SRC_DISABLED);
+                rp_AcqStopCh(c);
+            }
+        }
         rp_AcqStop();
         if (axi) {
             for (int i = 0; i < adcChannels; ++i) {
                 rp_AcqAxiEnable(static_cast<rp_channel_t>(i), false);
             }
         }
+        if (split) {
+            // the last write: the old acquire does not touch the split mode, and with it left on its
+            // input 2 runs with its own decimation and delay (as after the stock acquire_p, which
+            // never turns it off). The FPGA takes the bit of an input at the reset of its write
+            // state machine: an input still waiting for its trigger (a timeout, a signal) keeps the
+            // mode until the next named acquire resets the acquisition (rp_AcqReset at its start).
+            rp_AcqSetSplitTrigger(false);
+        }
     });
 
     step("set up");
     const auto deadline = rp::cli::Deadline::after(v.get<rp::cli::Duration>("timeout"));
     const auto t0 = std::chrono::steady_clock::now();
-    RP_CLI_TRY(rp_AcqStart());
-    if (pre > 0) {
-        // the samples before the trigger must be in the buffer before the trigger is armed
-        rp::cli::waitUntil(
-            [&] {
-                uint32_t count = 0;
-                rp_AcqGetPreTriggerCounter(&count);
-                return count >= pre;
-            },
-            deadline, "the samples before the trigger");
-    }
-    RP_CLI_TRY(rp_AcqSetTriggerSrc(trig.source));
-    char what[96];
-    std::snprintf(what, sizeof(what), "the trigger (%s at %g V)", trigName.c_str(), level);
-    if (v.has("int")) {
-        const auto waitInt = [&](int (*read)(int), const char* name) {
-            for (;;) {
-                rp::cli::checkInterrupted();
-                if (deadline.expired()) {
-                    rp::cli::waitUntil([] { return false; }, deadline, name);  // E_TIMEOUT with the details
-                }
-                const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(deadline.remaining()).count();
-                const int r = read(static_cast<int>(std::clamp<long long>(ms, 1, 100)));
-                if (r == RP_OK) {
-                    return;
-                }
-                if (r != RP_ETIM) {
-                    RP_CLI_TRY(r);
-                }
+    const auto waitInt = [&](const std::function<int(int)>& read, const std::string& name) {
+        for (;;) {
+            rp::cli::checkInterrupted();
+            if (deadline.expired()) {
+                rp::cli::waitUntil([] { return false; }, deadline, name);  // E_TIMEOUT with the details
             }
-        };
-        waitInt(rp_AcqIntTriggerRead, what);
-        waitInt(rp_AcqIntFillRead, "the end of the capture");
+            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(deadline.remaining()).count();
+            const int r = read(static_cast<int>(std::clamp<long long>(ms, 1, 100)));
+            if (r == RP_OK) {
+                return;
+            }
+            if (r != RP_ETIM) {
+                RP_CLI_TRY(r);
+            }
+        }
+    };
+    if (split) {
+        for (const auto& c : chans) {
+            RP_CLI_TRY(rp_AcqStartCh(rpChannel(c.ch)));
+        }
+        if (pre > 0) {
+            for (const auto& c : chans) {
+                rp::cli::waitUntil(
+                    [&] {
+                        uint32_t count = 0;
+                        rp_AcqGetPreTriggerCounterCh(rpChannel(c.ch), &count);
+                        return count >= pre;
+                    },
+                    deadline, "the samples before the trigger of input " + std::to_string(c.ch));
+            }
+        }
+        for (const auto& c : chans) {
+            RP_CLI_TRY(rp_AcqSetTriggerSrcCh(rpChannel(c.ch), c.trig.source));
+        }
+        for (auto& c : chans) {
+            const auto ch = rpChannel(c.ch);
+            char w[112];
+            std::snprintf(w, sizeof(w), "the trigger of input %d (%s at %g V)", c.ch, c.trigName.c_str(), c.level);
+            const std::string fillName = "the end of the capture of input " + std::to_string(c.ch);
+            if (v.has("int")) {
+                waitInt([ch](int ms) { return rp_AcqIntTriggerReadCh(ch, ms); }, w);
+                waitInt([ch](int ms) { return rp_AcqIntFillReadCh(ch, ms); }, fillName);
+            } else {
+                rp::cli::waitUntil(
+                    [ch] {
+                        rp_acq_trig_state_t st = RP_TRIG_STATE_WAITING;
+                        rp_AcqGetTriggerStateCh(ch, &st);
+                        return st == RP_TRIG_STATE_TRIGGERED;
+                    },
+                    deadline, w);
+                rp::cli::waitUntil(
+                    [ch] {
+                        bool full = false;
+                        rp_AcqGetBufferFillStateCh(ch, &full);
+                        return full;
+                    },
+                    deadline, fillName);
+            }
+            RP_CLI_TRY(rp_AcqStopCh(ch));
+            c.waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+            RP_CLI_TRY(rp_AcqGetWritePointerAtTrigCh(ch, &c.pos));
+            c.pos = static_cast<uint32_t>((c.pos + board::kAdcBufferSamples - pre) % board::kAdcBufferSamples);
+        }
     } else {
-        rp::cli::waitUntil(
-            [&] {
-                rp_acq_trig_state_t s = RP_TRIG_STATE_WAITING;
-                rp_AcqGetTriggerState(&s);
-                return s == RP_TRIG_STATE_TRIGGERED;
-            },
-            deadline, what);
-        rp::cli::waitUntil(
-            [&] {
-                bool full = false;
-                if (axi) {
-                    rp_AcqAxiGetBufferFillState(trigCh, &full);
-                } else {
-                    rp_AcqGetBufferFillState(&full);
-                }
-                return full;
-            },
-            deadline, "the end of the capture");
+        RP_CLI_TRY(rp_AcqStart());
+        if (pre > 0) {
+            // the samples before the trigger must be in the buffer before the trigger is armed
+            rp::cli::waitUntil(
+                [&] {
+                    uint32_t count = 0;
+                    rp_AcqGetPreTriggerCounter(&count);
+                    return count >= pre;
+                },
+                deadline, "the samples before the trigger");
+        }
+        RP_CLI_TRY(rp_AcqSetTriggerSrc(trig.source));
+        char what[96];
+        std::snprintf(what, sizeof(what), "the trigger (%s at %g V)", trigName.c_str(), level);
+        if (v.has("int")) {
+            waitInt(rp_AcqIntTriggerRead, what);
+            waitInt(rp_AcqIntFillRead, "the end of the capture");
+        } else {
+            rp::cli::waitUntil(
+                [&] {
+                    rp_acq_trig_state_t s = RP_TRIG_STATE_WAITING;
+                    rp_AcqGetTriggerState(&s);
+                    return s == RP_TRIG_STATE_TRIGGERED;
+                },
+                deadline, what);
+            rp::cli::waitUntil(
+                [&] {
+                    bool full = false;
+                    if (axi) {
+                        rp_AcqAxiGetBufferFillState(trigCh, &full);
+                    } else {
+                        rp_AcqGetBufferFillState(&full);
+                    }
+                    return full;
+                },
+                deadline, "the end of the capture");
+        }
+        RP_CLI_TRY(rp_AcqStop());
     }
-    RP_CLI_TRY(rp_AcqStop());
     step("captured");
     const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 
     // the samples: once, as calibrated counts; volts by their scale
-    uint32_t pos = 0;
-    if (axi) {
-        RP_CLI_TRY(rp_AcqAxiGetWritePointerAtTrig(trigCh, &pos));
-    } else {
-        RP_CLI_TRY(rp_AcqGetWritePointerAtTrig(&pos));
-    }
-    if (!axi) {
-        pos = static_cast<uint32_t>((pos + board::kAdcBufferSamples - pre) % board::kAdcBufferSamples);
-    } else if (pre > 0) {
-        pos = static_cast<uint32_t>(pos >= pre ? pos - pre : pos + n - pre);
+    uint32_t commonPos = 0;
+    if (!split) {
+        if (axi) {
+            RP_CLI_TRY(rp_AcqAxiGetWritePointerAtTrig(trigCh, &commonPos));
+        } else {
+            RP_CLI_TRY(rp_AcqGetWritePointerAtTrig(&commonPos));
+        }
+        if (!axi) {
+            commonPos = static_cast<uint32_t>((commonPos + board::kAdcBufferSamples - pre) % board::kAdcBufferSamples);
+        } else if (pre > 0) {
+            commonPos = static_cast<uint32_t>(commonPos >= pre ? commonPos - pre : commonPos + n - pre);
+        }
     }
     for (auto& c : chans) {
+        if (!split) {
+            c.pos = commonPos;
+        }
+        const uint32_t pos = c.pos;
         c.counts.assign(n, 0);
         uint32_t size = static_cast<uint32_t>(n);
         if (axi) {
@@ -455,8 +589,9 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
     set(a.samples, n);
     set(a.decimation, dec);
     set(a.rateHz, rate);
-    set(a.trigger, trigName);
-    set(a.levelV, level);
+    set(a.trigger, split ? Json() : Json(trigName));
+    set(a.levelV, split ? Json() : Json(level));
+    set(a.split, split);
     set(a.preTrigger, pre);
     set(a.waitedS, waited);
     set(a.axi, axi);
@@ -468,6 +603,9 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         out.set(a.channel, {i}, c.ch);
         out.set(a.gain, {i}, facts.adcLvHv ? Json(c.hv ? "hv" : "lv") : Json());
         out.set(a.coupling, {i}, c.dc ? Json(*c.dc ? "dc" : "ac") : Json());
+        out.set(a.chTrigger, {i}, split ? Json(c.trigName) : Json());
+        out.set(a.chLevelV, {i}, split ? Json(c.level) : Json());
+        out.set(a.chWaitedS, {i}, split ? Json(c.waited) : Json());
         summaries.push_back(stats::summarize(stats::Signal::counts(c.counts.data(), c.counts.size(), rate, c.scale, c.offset, bits)));
         stats::write(out, a.stats, i, summaries.back());
     }
@@ -484,7 +622,7 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
             info.clock = facts.adcRateHz;
             info.decimation = static_cast<uint32_t>(dec);
             info.startTime = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-            info.flags = trig.channel != 0 ? bin_lib::FILE_FLAG_TRIGGER_MODE : 0;
+            info.flags = (split || trig.channel != 0) ? bin_lib::FILE_FLAG_TRIGGER_MODE : 0;
             for (const auto& c : chans) {
                 bin_lib::ChannelInfo ci;
                 ci.id = static_cast<uint8_t>(c.ch);
@@ -524,7 +662,7 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         std::FILE* t = out.text();
         if (target) {
             // the samples went to the file: a summary per input
-            std::fprintf(t, "%llu samples per input at %g Hz, trigger %s\n", static_cast<unsigned long long>(n), rate, trigName.c_str());
+            std::fprintf(t, "%llu samples per input at %g Hz, trigger %s\n", static_cast<unsigned long long>(n), rate, split ? "split" : trigName.c_str());
             for (size_t i = 0; i < chans.size(); ++i) {
                 const auto& s = summaries[i];
                 std::fprintf(t, "IN%d: min %.4f V, max %.4f V, mean %.4f V, rms %.4f V", chans[i].ch, s.minV, s.maxV, s.meanV, s.rmsV);

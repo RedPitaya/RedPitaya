@@ -22,9 +22,9 @@ struct Acquire {
     rp::cli::files::OutputDecl out;
     rp::cli::stats::Fields stats;
     // capture.*
-    rp::cli::FieldRef samples, decimation, rateHz, trigger, levelV, preTrigger, waitedS, axi, bits16, calibration;
+    rp::cli::FieldRef samples, decimation, rateHz, trigger, levelV, preTrigger, waitedS, axi, bits16, calibration, split;
     // channels[].*
-    rp::cli::FieldRef channel, gain, coupling;
+    rp::cli::FieldRef channel, gain, coupling, chTrigger, chLevelV, chWaitedS;
 };
 
 auto makeAcquire(const rp::cli::board::Context& ctx) -> Acquire;
