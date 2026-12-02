@@ -116,19 +116,24 @@ auto paramError(const std::string& message, const char* option) -> void {
     fail(Exit::Param, message, d);
 }
 
-// librp maps the FPGA registers; released on every way out.
-class Api {
-   public:
-    explicit Api(bool debug) {
-        if (debug) {
-            rp_EnableDebugReg();
-        }
-        RP_CLI_TRY(rp_InitReset(false));
+// The lock of the subsystem is held until the end of the cleanup of run(): another tool must not
+// start on the hardware while this one still puts it back (stops the acquisition, turns an
+// output off). Taken before librp is initialized, so it is released after librp.
+auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out) -> void {
+    auto lock = std::make_shared<board::SubsystemLock>(board::SubsystemLock::take(subsystem, tool));
+    out.onCleanup(std::string("release the ") + subsystem + " lock", [lock]() mutable { lock.reset(); });
+}
+
+// librp maps the FPGA registers. It is released as the last cleanup action of run(), after the
+// others (stop the acquisition, turn an output off) that still need the registers: a release in a
+// destructor would come first, when the body ends, and leave them without effect.
+auto initApi(bool debug, rp::cli::Output& out) -> void {
+    if (debug) {
+        rp_EnableDebugReg();
     }
-    ~Api() { rp_Release(); }
-    Api(const Api&) = delete;
-    auto operator=(const Api&) -> Api& = delete;
-};
+    RP_CLI_TRY(rp_InitReset(false));
+    out.onCleanup("release librp", [] { rp_Release(); });
+}
 
 auto setCalibration(bool use) -> void {
     if (rp_CalibInit() != RP_HW_CALIB_OK) {
@@ -278,8 +283,8 @@ auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp
     }
 
     board::requireFpga(kImage, "generate", &out);
-    const auto lock = board::SubsystemLock::take("fast_dac", "generate");
-    Api api(v.has("debug_registers"));
+    holdLock("fast_dac", "generate", out);
+    initApi(v.has("debug_registers"), out);
     setCalibration(v.get<bool>("calibration"));
 
     // an error or a signal half way: that output goes off again
@@ -422,11 +427,10 @@ auto readChannel(int ch, bool imageOk) -> std::pair<ChannelState, std::pair<std:
 auto statusAction(const Generate& g, const board::Context& ctx, const Values& v, rp::cli::Output& out, bool stop) -> int {
     board::requireFeature(ctx, board::Feature::Dac);
     const auto channels = selectedChannels(ctx, v, false);
-    std::unique_ptr<board::SubsystemLock> lock;
     bool imageOk = true;
     if (stop) {
         board::requireFpga(kImage, "generate", &out);
-        lock = std::make_unique<board::SubsystemLock>(board::SubsystemLock::take("fast_dac", "generate"));
+        holdLock("fast_dac", "generate", out);
     } else {
         const auto st = board::readFpgaState();
         imageOk = st.applied && st.base.value_or(st.image.value_or("")) == kImage;
@@ -436,9 +440,8 @@ auto statusAction(const Generate& g, const board::Context& ctx, const Values& v,
             out.warn("The " + std::string(kImage) + " image is not loaded: the outputs can not be read", d);
         }
     }
-    std::unique_ptr<Api> api;
     if (imageOk) {
-        api = std::make_unique<Api>(false);
+        initApi(false, out);
     }
     const ChannelFields& f = stop ? g.stop : g.status;
     for (size_t i = 0; i < channels.size(); ++i) {
