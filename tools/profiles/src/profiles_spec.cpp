@@ -135,6 +135,33 @@ auto declareFields(ToolSpec& spec, ProfileFields& f) -> void {
     f.checkValid = spec.field("eeprom_valid", FieldType::Bool, "The model in the EEPROM is a known one").action("check");
     f.valueKey = spec.field("key", FieldType::String, "The key of -v").action("value");
     f.valueValue = spec.field("value", FieldType::Any, "The value of the key (number or bool)").action("value");
+    // --status
+    auto& st = f.status;
+    const auto sf = [&](const char* path, FieldType type, const char* help) { return spec.field(path, type, help).action("status"); };
+    st.image = sf("fpga.image", FieldType::String, "The loaded FPGA image (/tmp/loaded_fpga.inf); null: none").nullable();
+    st.base = sf("fpga.base", FieldType::String, "The image it is made from (v0.94 for v0.94_custom)").nullable();
+    st.md5 = sf("fpga.md5", FieldType::String, "md5 of the image of the last overlay.sh").nullable();
+    st.loadedAt = sf("fpga.loaded_at", FieldType::String, "When overlay.sh loaded it").nullable();
+    st.custom = sf("fpga.custom", FieldType::Bool, "A file of the user (overlay.sh NAME FILE)");
+    st.applied = sf("fpga.applied", FieldType::Bool, "The overlay is applied");
+    st.webRunning = sf("web_app.running", FieldType::Bool, "A web application runs (port 9002)");
+    st.webId = sf("web_app.id", FieldType::String, "Its id (scopegenpro); null when not known").nullable();
+    st.webTitle = sf("web_app.title", FieldType::String, "Its title").nullable();
+    st.webSince = sf("web_app.since", FieldType::Int, "When it started (unix time)").nullable();
+    st.scpi = sf("services.scpi", FieldType::Bool, "The SCPI server runs (port 5000)");
+    st.streaming = sf("services.streaming", FieldType::Bool, "The streaming server runs (ports 18900-18903)");
+    st.leaseOwner = sf("lease.owner", FieldType::String, "Who holds the lease of the board").nullable();
+    st.leaseClient = sf("lease.client", FieldType::String, "The MCP client of the owner").nullable();
+    st.leasePurpose = sf("lease.purpose", FieldType::String, "What the board is leased for").nullable();
+    st.leaseSince = sf("lease.since", FieldType::Int, "When it was taken (unix time)").nullable();
+    st.leaseUntil = sf("lease.until", FieldType::Int, "When it ends (unix time)").nullable();
+    st.leaseActive = sf("lease.active", FieldType::Bool, "It has not ended").nullable();
+    st.leaseRemainingS = sf("lease.remaining_s", FieldType::Int, "Seconds left").unit("s").nullable();
+    st.leaseYours = sf("lease.yours", FieldType::Bool, "RP_LEASE_TOKEN is its token");
+    st.locks = sf("locks", FieldType::Any, "Subsystems other tools hold: [{subsystem, tool, pid, since, args, message}]");
+    st.free = sf("free", FieldType::Bool, "Nothing stops a tool that needs the v0.94 image (acquire, generate)");
+    st.holders = sf("holders", FieldType::Any, "What stops it, the first one first: [{holder, message, remedy, ...}] as in E_BUSY");
+
     for (auto* state : {&f.write, &f.remove}) {
         const char* action = state == &f.write ? "write" : "remove";
         state->key = spec.field("key", FieldType::String, "The user-defined key").action(action);
@@ -157,6 +184,9 @@ auto makeProfiles() -> Profiles {
         "the old code of hw-profiles (2..6), a failing -v gives 6.");
 
     spec.action("print").alias("-p").alias("--print").help("Show the current profile").isDefault(true);
+    spec.action("status")
+        .alias("--status")
+        .help("Show who holds the board: the FPGA image, a web application, the SCPI and streaming servers, the lease, the locks of the tools");
     spec.action("print_all").alias("-pa").alias("--print-all").help("Show the profiles of all board models (no JSON form)");
     spec.action("fpga").alias("-f").alias("--fpga").help("Print the FPGA configuration name of the board (the directory of its bitstreams)");
     spec.action("name").alias("-n").alias("--name").help("Print the model name");
@@ -192,6 +222,7 @@ auto makeProfiles() -> Profiles {
     spec.example({"-v fast_adc_bits --json", "One value of the profile: the bits of the fast ADC", true});
     spec.example({"-f", "The FPGA configuration name, as overlay.sh reads it", true});
     spec.example({"-n", "The model name", true});
+    spec.example({"--status --json", "Who holds the board now, and can acquire or generate run", false});
     spec.example({"-c --json", "Is the model in the EEPROM a known one", false});
     spec.example({"-w fast_adc_rate 122880000 --json", "Override the ADC rate of this model (a board with another oscillator; needs root)", false});
     spec.example({"-r fast_adc_rate --json", "Back to the ADC rate of the profile (needs root)", false});

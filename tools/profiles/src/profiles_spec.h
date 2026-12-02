@@ -56,6 +56,15 @@ struct ProfileFields {
         FieldRef key, value, def, overridden;
     };
     KeyState write, remove;
+    // --status: who holds the board (rp-cli-board fpga.h, locks.h, lease.h)
+    struct Status {
+        FieldRef image, base, md5, loadedAt, custom, applied;
+        FieldRef webRunning, webId, webTitle, webSince;
+        FieldRef scpi, streaming;
+        FieldRef leaseOwner, leaseClient, leasePurpose, leaseSince, leaseUntil, leaseActive, leaseRemainingS, leaseYours;
+        FieldRef locks, free, holders;
+    };
+    Status status;
 };
 
 struct Profiles {

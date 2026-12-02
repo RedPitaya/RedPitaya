@@ -7,6 +7,8 @@
 #ifndef PROFILES_TEXT_MODE_H
 #define PROFILES_TEXT_MODE_H
 
+#include <string>
+
 #include "profiles_spec.h"
 #include "rp-cli/output.h"
 #include "rp-cli/parse.h"
@@ -20,8 +22,9 @@ namespace profiles {
 // failing -v is 6 (E_HW). Without an action: the help on stdout and 1, as before.
 auto textAction(const rp::cli::ToolSpec& spec, const rp::cli::Values& values, rp::cli::Output& out) -> int;
 
-// The body of run(): the text or the JSON mode.
-auto dispatch(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out) -> int;
+// The body of run(): the text or the JSON mode; --status reads the board under `root` ("/" on the
+// board, a directory tree in the tests).
+auto dispatch(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out, const std::string& root = "/") -> int;
 
 }  // namespace profiles
 

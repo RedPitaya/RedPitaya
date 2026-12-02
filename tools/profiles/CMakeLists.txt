@@ -83,8 +83,8 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_directories(${PROJECT_NAME} PRIVATE ${INSTALL_DIR}/lib)
 
-# rp-cli-core: JSON output and exit codes of the console tools (rp-api/api-cli)
-target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-core rp rp-hw-calib rp-hw-profiles rp-i2c rp-spi rp-gpio rp-hw i2c)
+# rp-cli-board: --status (who holds the board); rp-cli-core: option table, JSON output, exit codes (rp-api/api-cli)
+target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-board rp-cli-core rp rp-hw-calib rp-hw-profiles rp-i2c rp-spi rp-gpio rp-hw i2c)
 
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${INSTALL_DIR}/bin)
 

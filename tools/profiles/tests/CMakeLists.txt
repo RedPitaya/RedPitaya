@@ -30,14 +30,16 @@ add_executable(profiles_tests
     ../src/json_mode.cpp
     ../src/text_mode.cpp
     ../src/profiles_spec.cpp
+    ../src/status.cpp
     ${RP_ROOT}/rp-api/api-cli/tests/fakes/hw_profiles_fake.cpp
     test_json_mode.cpp
-    test_text_mode.cpp)
+    test_text_mode.cpp
+    test_status.cpp)
 target_include_directories(profiles_tests PRIVATE
     ../src
     ${RP_ROOT}/rp-api/api-cli/tests/fakes
     ${RP_ROOT}/rp-api/api-hw-profiles/include)
-target_link_libraries(profiles_tests PRIVATE rp-cli-testing GTest::gtest_main pthread)
+target_link_libraries(profiles_tests PRIVATE rp-cli-board rp-cli-testing GTest::gtest_main pthread)
 target_compile_options(profiles_tests PRIVATE -Wall -Wextra)
 
 include(GoogleTest)

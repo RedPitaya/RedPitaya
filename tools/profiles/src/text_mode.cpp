@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "json_mode.h"
+#include "status.h"
 #include "rp-cli/error.h"
 #include "rp-cli/help.h"
 #include "rp_hw-profiles.h"
@@ -159,7 +160,10 @@ auto textAction(const rp::cli::ToolSpec& spec, const rp::cli::Values& values, rp
     rp::cli::fail(rp::cli::Exit::Internal, "Unhandled action '" + action + "'");
 }
 
-auto dispatch(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out) -> int {
+auto dispatch(const Profiles& profiles, const rp::cli::Values& values, rp::cli::Output& out, const std::string& root) -> int {
+    if (values.action() == "status") {
+        return statusAction(profiles, out, root);
+    }
     return out.isJson() ? jsonAction(profiles, values, out) : textAction(profiles.spec, values, out);
 }
 

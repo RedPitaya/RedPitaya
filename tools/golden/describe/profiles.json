@@ -21,6 +21,18 @@
       "deprecated": null
     },
     {
+      "name": "status",
+      "forms": [
+        "--status"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Show who holds the board: the FPGA image, a web application, the SCPI and streaming servers, the lease, the locks of the tools",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
       "name": "print_all",
       "forms": [
         "-pa",
@@ -241,7 +253,10 @@
       "group": "Output",
       "standard": true,
       "help": "Show this help and exit",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "version",
@@ -262,7 +277,10 @@
       "group": "Output",
       "standard": true,
       "help": "Show the version and exit",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "describe",
@@ -283,7 +301,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print the description of the tool as JSON and exit",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "json",
@@ -304,7 +325,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print the result as one JSON line (rp-cli/1 envelope)",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "quiet",
@@ -325,7 +349,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print no informational messages on stderr",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "verbose",
@@ -346,7 +373,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print debug messages on stderr",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     }
   ],
   "result_fields": [
@@ -1031,6 +1061,190 @@
       "help": "The value of the key (number or bool)"
     },
     {
+      "path": "fpga.image",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The loaded FPGA image (/tmp/loaded_fpga.inf); null: none"
+    },
+    {
+      "path": "fpga.base",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The image it is made from (v0.94 for v0.94_custom)"
+    },
+    {
+      "path": "fpga.md5",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "md5 of the image of the last overlay.sh"
+    },
+    {
+      "path": "fpga.loaded_at",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "When overlay.sh loaded it"
+    },
+    {
+      "path": "fpga.custom",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "A file of the user (overlay.sh NAME FILE)"
+    },
+    {
+      "path": "fpga.applied",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "The overlay is applied"
+    },
+    {
+      "path": "web_app.running",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "A web application runs (port 9002)"
+    },
+    {
+      "path": "web_app.id",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "Its id (scopegenpro); null when not known"
+    },
+    {
+      "path": "web_app.title",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "Its title"
+    },
+    {
+      "path": "web_app.since",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "When it started (unix time)"
+    },
+    {
+      "path": "services.scpi",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "The SCPI server runs (port 5000)"
+    },
+    {
+      "path": "services.streaming",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "The streaming server runs (ports 18900-18903)"
+    },
+    {
+      "path": "lease.owner",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "Who holds the lease of the board"
+    },
+    {
+      "path": "lease.client",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The MCP client of the owner"
+    },
+    {
+      "path": "lease.purpose",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "What the board is leased for"
+    },
+    {
+      "path": "lease.since",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "When it was taken (unix time)"
+    },
+    {
+      "path": "lease.until",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "When it ends (unix time)"
+    },
+    {
+      "path": "lease.active",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "It has not ended"
+    },
+    {
+      "path": "lease.remaining_s",
+      "type": "int",
+      "unit": "s",
+      "nullable": true,
+      "action": "status",
+      "help": "Seconds left"
+    },
+    {
+      "path": "lease.yours",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "RP_LEASE_TOKEN is its token"
+    },
+    {
+      "path": "locks",
+      "type": "any",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "Subsystems other tools hold: [{subsystem, tool, pid, since, args, message}]"
+    },
+    {
+      "path": "free",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "Nothing stops a tool that needs the v0.94 image (acquire, generate)"
+    },
+    {
+      "path": "holders",
+      "type": "any",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "What stops it, the first one first: [{holder, message, remedy, ...}] as in E_BUSY"
+    },
+    {
       "path": "key",
       "type": "string",
       "unit": null,
@@ -1157,6 +1371,11 @@
       "args": "-n",
       "help": "The model name",
       "runnable_on_mock": true
+    },
+    {
+      "args": "--status --json",
+      "help": "Who holds the board now, and can acquire or generate run",
+      "runnable_on_mock": false
     },
     {
       "args": "-c --json",
