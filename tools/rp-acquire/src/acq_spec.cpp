@@ -6,8 +6,6 @@
 
 #include "acq_spec.h"
 
-#include <cctype>
-#include <cstring>
 
 namespace acqtool {
 
@@ -19,65 +17,6 @@ using rp::cli::Type;
 namespace board = rp::cli::board;
 namespace files = rp::cli::files;
 namespace stats = rp::cli::stats;
-
-namespace {
-
-// The long options of the old acquire on every model (options.cpp); getopt_long takes any
-// unambiguous prefix of them too.
-constexpr const char* kOldLong[] = {"16bit", "atten1", "atten2", "avg",     "axi",  "bypass", "calib", "dc",       "debug",  "equalization", "gain1", "gain2", "gain3",
-                                    "gain4", "help",   "hex",    "hk",      "int",  "no_reg", "offset", "shaping", "tr_ch",  "tr_level",     "version", "volt"};
-
-auto isOldName(const std::string& name) -> bool {
-    for (const char* o : kOldLong) {
-        if (name == o) {
-            return true;
-        }
-    }
-    return false;
-}
-
-auto isOldPrefix(const std::string& name) -> bool {
-    for (const char* o : kOldLong) {
-        if (std::strncmp(o, name.c_str(), name.size()) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-}  // namespace
-
-auto isNamedForm(int argc, char** argv) -> bool {
-    static const char* const kNew[] = {"samples", "decimation", "channel", "gain", "coupling", "trigger", "level", "hysteresis", "pre-trigger", "pre_trigger",
-                                       "timeout", "calibration", "out", "format", "force", "sha256", "json", "quiet", "verbose", "describe", "debug-registers", "bits16"};
-    // the short options of the old tool on every model (optstring_* of options.cpp)
-    constexpr const char* kOldShort = "esbx1234dvhtlorckag";
-    for (int i = 1; i < argc; ++i) {
-        if (argv[i] == nullptr) {
-            continue;
-        }
-        // a short option the old tool does not know ("-n 1k"); a value such as "-0.1" is no option
-        if (argv[i][0] == '-' && std::isalpha(static_cast<unsigned char>(argv[i][1])) != 0 && std::strchr(kOldShort, argv[i][1]) == nullptr) {
-            return true;
-        }
-        if (std::strncmp(argv[i], "--", 2) != 0 || argv[i][2] == '\0') {
-            continue;
-        }
-        std::string name(argv[i] + 2);
-        name = name.substr(0, name.find('='));
-        if (name == "help" || name == "version" || name == "describe") {
-            return true;
-        }
-        bool isNew = false;
-        for (const char* n : kNew) {
-            isNew = isNew || name == n;
-        }
-        if ((isNew && !isOldName(name)) || !isOldPrefix(name)) {
-            return true;
-        }
-    }
-    return false;
-}
 
 auto triggerChoices(const board::Context& ctx) -> std::vector<std::string> {
     std::vector<std::string> t = {"now"};
@@ -93,17 +32,16 @@ auto triggerChoices(const board::Context& ctx) -> std::vector<std::string> {
 }
 
 auto makeAcquire(const board::Context& ctx) -> Acquire {
-    Acquire a{ToolSpec("acquire", "Capture the fast ADC inputs: wait for a trigger, return a summary, write the samples to a file."), {}, {}, {}, {}, {}, {}, {}, {}, {},
+    Acquire a{ToolSpec("rp-acquire", "Capture the fast ADC inputs: wait for a trigger, return a summary, write the samples to a file."), {}, {}, {}, {}, {}, {}, {}, {}, {},
               {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
     ToolSpec& spec = a.spec;
     board::applyModel(spec, ctx);
-    spec.usageLine("acquire [OPTIONS]\n       acquire [-1 lv|hv] [-2 lv|hv] [-o] [-c] [-e] [-s] [-b] [-t SRC -l LEVEL] ... SIZE [DEC]");
+    spec.usageLine("rp-acquire [OPTIONS]");
     spec.description(
-        "The old form (short options, SIZE DEC and the old long options) works as before, by the old code; an option the old tool "
-        "does not know (--samples, --json, --out, ...) selects the named form. The named form waits for the trigger at most "
-        "--timeout (E_TIMEOUT), does not reset the generator, and ends with E_BUSY while a web application, the SCPI server, the "
-        "streaming server or another lease holds the board. Without --json it prints the samples in volts, a column per channel; "
-        "with --out the samples go to the file and the summary to the terminal.");
+        "Waits for the trigger at most --timeout (E_TIMEOUT), does not reset the generator, and ends with E_BUSY while a web "
+        "application, the SCPI server, the streaming server or another lease holds the board. Without --json it prints the samples "
+        "in volts, a column per channel; with --out the samples go to the file and the summary to the terminal. --triggerN arms "
+        "every input by its own trigger (the split trigger of the old acquire_p). The old acquire and acquire_p are separate tools.");
 
     const bool known = ctx.available();
     const board::BoardFacts* f = known ? &ctx.facts() : nullptr;
@@ -144,7 +82,7 @@ auto makeAcquire(const board::Context& ctx) -> Acquire {
     }
     o("hysteresis", "Trigger").type(Type::Float).unit("V").range(Range{0, 20}).help("Trigger hysteresis (librp default if not given)");
     o("pre_trigger", "Trigger").alias("--pre-trigger").type(Type::Size).unit("samples").def(uint64_t(0))
-        .help("Samples before the trigger in the capture (0: the capture starts at the trigger, as the old form)");
+        .help("Samples before the trigger in the capture (0: the capture starts at the trigger)");
     o("calibration", "Inputs").type(Type::Bool).def(true).help("Use the calibration of the board");
     o("equalization", "Inputs").help("Equalization filter in the FPGA (models with the filter)");
     o("shaping", "Inputs").help("Shaping filter in the FPGA (models with the filter)");

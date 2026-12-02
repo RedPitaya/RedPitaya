@@ -1,5 +1,5 @@
 ##
-## Unit tests of acquire on the build host: the option table, the choice of the form.
+## Unit tests of rp-acquire on the build host: the option table, the choice of the form.
 ## Offline builds can point FETCHCONTENT_SOURCE_DIR_GOOGLETEST to a local googletest checkout.
 ##
 set(RP_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
@@ -25,16 +25,21 @@ if(NOT TARGET GTest::gtest_main)
     FetchContent_MakeAvailable(googletest)
 endif()
 
-add_executable(acquire_tests
+# the body runs against FakeHw; librp's headers give the types only
+set(RP_SCOPE_COMMON ${RP_ROOT}/tools/rp-scope-common/src)
+add_executable(rp_acquire_tests
     ../src/acq_spec.cpp
-    test_acquire.cpp)
-target_include_directories(acquire_tests PRIVATE ../src)
-target_link_libraries(acquire_tests PRIVATE rp-cli-board rp-cli-files rp-cli-stats rp-cli-testing GTest::gtest_main pthread)
-target_compile_options(acquire_tests PRIVATE -Wall -Wextra)
+    ../src/acq_body.cpp
+    ${RP_SCOPE_COMMON}/hw_fake.cpp
+    test_acquire.cpp
+    test_acq_body.cpp)
+target_include_directories(rp_acquire_tests PRIVATE ../src ${RP_SCOPE_COMMON} ${RP_ROOT}/rp-api/api/include)
+target_link_libraries(rp_acquire_tests PRIVATE rp-cli-board rp-cli-files rp-cli-stats rp-cli-testing GTest::gtest_main pthread)
+target_compile_options(rp_acquire_tests PRIVATE -Wall -Wextra)
 
 include(GoogleTest)
-gtest_discover_tests(acquire_tests PROPERTIES LABELS acquire TIMEOUT 120)
+gtest_discover_tests(rp_acquire_tests PROPERTIES LABELS rp-acquire TIMEOUT 120)
 
-add_custom_command(TARGET acquire_tests POST_BUILD
-    COMMAND acquire_tests --gtest_brief=1
-    COMMENT "Running acquire unit tests")
+add_custom_command(TARGET rp_acquire_tests POST_BUILD
+    COMMAND rp_acquire_tests --gtest_brief=1
+    COMMENT "Running rp-acquire unit tests")

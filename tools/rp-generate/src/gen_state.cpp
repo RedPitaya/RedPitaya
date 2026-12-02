@@ -19,7 +19,7 @@ namespace gentool {
 namespace {
 
 auto file(int channel, const std::string& root) -> fs::path {
-    return fs::path(root) / "run/redpitaya/generate" / ("ch" + std::to_string(channel));
+    return fs::path(root) / "run/redpitaya/rp-generate" / ("ch" + std::to_string(channel));
 }
 
 auto number(double v) -> std::string {

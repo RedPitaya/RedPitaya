@@ -1,5 +1,5 @@
 /**
- * @brief What generate set on a channel: /run/redpitaya/generate/ch<N>, one "key=value" per line.
+ * @brief What rp-generate set on a channel: /run/redpitaya/rp-generate/ch<N>, one "key=value" per line.
  *
  * librp cannot read the waveform, the amplitude and most other settings back from the FPGA (its
  * getters give the memory of their own process), so generate keeps what it set; --status compares

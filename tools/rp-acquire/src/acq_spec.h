@@ -1,5 +1,5 @@
 /**
- * @brief The option table of acquire (the named form) and the choice of the form.
+ * @brief The option table of rp-acquire.
  *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
@@ -31,11 +31,6 @@ auto makeAcquire(const rp::cli::board::Context& ctx) -> Acquire;
 
 // The trigger sources of the model: now, ch1_pe, ch1_ne, ch1_ae, ..., ext_pe, ext_ne, ext_ae.
 auto triggerChoices(const rp::cli::board::Context& ctx) -> std::vector<std::string>;
-
-// The production scripts call the old tool (short options, SIZE DEC, its long options). The named
-// form is chosen by an option the old tool does not know (--json, --out, --samples, -n, ...) and by
-// --help, --version, --describe; "-h", "-v" and every old form stay with the old code.
-auto isNamedForm(int argc, char** argv) -> bool;
 
 }  // namespace acqtool
 

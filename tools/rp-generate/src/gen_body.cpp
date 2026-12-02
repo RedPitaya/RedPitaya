@@ -14,9 +14,8 @@
 #include <memory>
 #include <vector>
 
-#include "common/rp_arb.h"
 #include "gen_state.h"
-#include "generate.h"
+#include "hw.h"
 #include "rp-cli/fpga.h"
 #include "rp-cli/locks.h"
 #include "rp-cli/rp_codes.h"
@@ -119,29 +118,25 @@ auto paramError(const std::string& message, const char* option) -> void {
 // The lock of the subsystem is held until the end of the cleanup of run(): another tool must not
 // start on the hardware while this one still puts it back (stops the acquisition, turns an
 // output off). Taken before librp is initialized, so it is released after librp.
-auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out) -> void {
-    auto lock = std::make_shared<board::SubsystemLock>(board::SubsystemLock::take(subsystem, tool));
+auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out, const std::string& root) -> void {
+    auto lock = std::make_shared<board::SubsystemLock>(board::SubsystemLock::take(subsystem, tool, root));
     out.onCleanup(std::string("release the ") + subsystem + " lock", [lock]() mutable { lock.reset(); });
 }
 
 // librp maps the FPGA registers. It is released as the last cleanup action of run(), after the
 // others (stop the acquisition, turn an output off) that still need the registers: a release in a
 // destructor would come first, when the body ends, and leave them without effect.
-auto initApi(bool debug, rp::cli::Output& out) -> void {
-    if (debug) {
-        rp_EnableDebugReg();
-    }
-    RP_CLI_TRY(rp_InitReset(false));
-    out.onCleanup("release librp", [] { rp_Release(); });
+auto initApi(rp::scope::Hw& api, bool debug, rp::cli::Output& out) -> void {
+    RP_CLI_TRY(api.init(debug));
+    out.onCleanup("release librp", [&api] { api.release(); });
 }
 
-auto setCalibration(bool use) -> void {
-    if (rp_CalibInit() != RP_HW_CALIB_OK) {
+auto setCalibration(rp::scope::Hw& api, bool use) -> void {
+    if (api.calibInit() != 0) {
         fail(Exit::Hw, "Cannot read the calibration from the EEPROM (rp_CalibInit)", Json::object(),
              "Check it with 'calib -r'; --calibration false generates without it.");
     }
-    rp_calib_params_t calib = use ? rp_GetCalibrationSettings() : rp_GetDefaultCalibrationSettings();
-    if (rp_CalibrationSetParams(calib) != RP_HW_CALIB_OK) {
+    if (api.applyGenCalibration(use) != 0) {
         fail(Exit::Hw, "Cannot apply the calibration (rp_CalibrationSetParams)");
     }
 }
@@ -212,7 +207,7 @@ auto printText(std::FILE* f, const ChannelState& s, const std::string& state) ->
 
 // --- set -------------------------------------------------------------------------------------
 
-auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp::cli::Output& out) -> int {
+auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp::cli::Output& out, rp::scope::Hw& api) -> int {
     board::requireFeature(ctx, board::Feature::Dac);
     const auto channels = selectedChannels(ctx, v, true);
 
@@ -260,9 +255,8 @@ auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp
     }
     std::vector<float> arbData;
     if (wave == "arbitrary") {
-        loadARBList();
         const std::string name = v.get<std::string>("arb");
-        const auto list = getARBList();
+        const auto list = api.arbNames();
         if (std::find(list.begin(), list.end(), name) == list.end()) {
             Json d = Json::object();
             d["option"] = "arb";
@@ -274,25 +268,22 @@ auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp
             d["choices"] = names;
             fail(Exit::Param, "No ARB signal '" + name + "'", d, list.empty() ? "Add one in the ARB manager of the web interface." : "");
         }
-        arbData.resize(DAC_BUFFER_SIZE);
-        uint32_t size = 0;
-        if (rp_ARBGetSignalByName(name, arbData.data(), &size) != 0 || size == 0) {
+        if (api.arbSignal(name, arbData) != 0 || arbData.empty()) {
             fail(Exit::Hw, "Cannot read the ARB signal '" + name + "'");
         }
-        arbData.resize(size);
     }
 
-    board::requireFpga(kImage, "generate", &out);
-    holdLock("fast_dac", "generate", out);
-    initApi(v.has("debug_registers"), out);
-    setCalibration(v.get<bool>("calibration"));
+    board::requireFpga(kImage, "rp-generate", &out, api.root());
+    holdLock("fast_dac", "rp-generate", out, api.root());
+    initApi(api, v.has("debug_registers"), out);
+    setCalibration(api, v.get<bool>("calibration"));
 
     // an error or a signal half way: that output goes off again
     auto done = std::make_shared<std::vector<int>>();
     for (const int ch : channels) {
-        out.onCleanup("turn output " + std::to_string(ch) + " off", [ch, done] {
+        out.onCleanup("turn output " + std::to_string(ch) + " off", [&api, ch, done] {
             if (std::find(done->begin(), done->end(), ch) == done->end()) {
-                rp_GenOutDisable(rpChannel(ch));
+                api.GenOutDisable(rpChannel(ch));
             }
         });
     }
@@ -305,92 +296,92 @@ auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp
         s.channel = ch;
         s.waveform = wave;
         if (board::hasFeature(ctx, board::Feature::DacLoad50Ohm)) {
-            RP_CLI_TRY(rp_GenSetLoadMode(c, load50 ? RP_GEN_50Ohm : RP_GEN_HI_Z));
+            RP_CLI_TRY(api.GenSetLoadMode(c, load50 ? RP_GEN_50Ohm : RP_GEN_HI_Z));
             s.load = load50 ? "50ohm" : "hiz";
         }
-        RP_CLI_TRY(rp_GenOutDisable(c));
-        RP_CLI_TRY(rp_GenOffset(c, static_cast<float>(offset)));
+        RP_CLI_TRY(api.GenOutDisable(c));
+        RP_CLI_TRY(api.GenOffset(c, static_cast<float>(offset)));
         s.offsetV = offset;
-        RP_CLI_TRY(rp_GenAmp(c, static_cast<float>(vpp / 2)));
+        RP_CLI_TRY(api.GenAmp(c, static_cast<float>(vpp / 2)));
         s.amplitudeVpp = vpp;
         if (v.has("freq")) {
-            RP_CLI_TRY(rp_GenFreq(c, static_cast<float>(v.get<double>("freq"))));
+            RP_CLI_TRY(api.GenFreq(c, static_cast<float>(v.get<double>("freq"))));
             s.frequencyHz = v.get<double>("freq");
         }
         const double phase = v.getOr<double>("phase", 0.0);
-        RP_CLI_TRY(rp_GenPhase(c, static_cast<float>(phase)));
+        RP_CLI_TRY(api.GenPhase(c, static_cast<float>(phase)));
         s.phaseDeg = phase;
         const std::string trigger = v.get<std::string>("trigger");
-        RP_CLI_TRY(rp_GenTriggerSource(c, triggerOf(trigger)));
+        RP_CLI_TRY(api.GenTriggerSource(c, triggerOf(trigger)));
         s.trigger = trigger;
         if (wave == "sweep") {
-            RP_CLI_TRY(rp_GenSweepStartFreq(c, static_cast<float>(v.get<double>("freq"))));
-            RP_CLI_TRY(rp_GenSweepEndFreq(c, static_cast<float>(v.get<double>("sweep_to"))));
+            RP_CLI_TRY(api.GenSweepStartFreq(c, static_cast<float>(v.get<double>("freq"))));
+            RP_CLI_TRY(api.GenSweepEndFreq(c, static_cast<float>(v.get<double>("sweep_to"))));
             const std::string mode = v.getOr<std::string>("sweep_mode", "log");
             const std::string dir = v.getOr<std::string>("sweep_dir", "up_down");
-            RP_CLI_TRY(rp_GenSweepMode(c, mode == "linear" ? RP_GEN_SWEEP_MODE_LINEAR : RP_GEN_SWEEP_MODE_LOG));
-            RP_CLI_TRY(rp_GenSweepDir(c, dir == "normal" ? RP_GEN_SWEEP_DIR_NORMAL : RP_GEN_SWEEP_DIR_UP_DOWN));
+            RP_CLI_TRY(api.GenSweepMode(c, mode == "linear" ? RP_GEN_SWEEP_MODE_LINEAR : RP_GEN_SWEEP_MODE_LOG));
+            RP_CLI_TRY(api.GenSweepDir(c, dir == "normal" ? RP_GEN_SWEEP_DIR_NORMAL : RP_GEN_SWEEP_DIR_UP_DOWN));
             s.sweepToHz = v.get<double>("sweep_to");
             s.sweepMode = mode;
             s.sweepDir = dir;
         }
         if (wave == "pwm") {
             const double duty = v.getOr<double>("duty", 50.0);
-            RP_CLI_TRY(rp_GenDutyCycle(c, static_cast<float>(duty / 100.0)));
+            RP_CLI_TRY(api.GenDutyCycle(c, static_cast<float>(duty / 100.0)));
             s.dutyPct = duty;
         }
         if (wave == "arbitrary") {
-            RP_CLI_TRY(rp_GenArbWaveform(c, arbData.data(), static_cast<int>(arbData.size())));
+            RP_CLI_TRY(api.GenArbWaveform(c, arbData.data(), static_cast<int>(arbData.size())));
             s.arb = v.get<std::string>("arb");
         }
-        RP_CLI_TRY(rp_GenWaveform(c, waveformOf(wave)));
+        RP_CLI_TRY(api.GenWaveform(c, waveformOf(wave)));
         if (v.has("rise_time")) {
-            RP_CLI_TRY(rp_GenRiseTime(c, static_cast<float>(v.get<rp::cli::Duration>("rise_time").seconds() * 1e6)));
+            RP_CLI_TRY(api.GenRiseTime(c, static_cast<float>(v.get<rp::cli::Duration>("rise_time").seconds() * 1e6)));
             s.riseTimeS = v.get<rp::cli::Duration>("rise_time").seconds();
         }
         if (v.has("fall_time")) {
-            RP_CLI_TRY(rp_GenFallTime(c, static_cast<float>(v.get<rp::cli::Duration>("fall_time").seconds() * 1e6)));
+            RP_CLI_TRY(api.GenFallTime(c, static_cast<float>(v.get<rp::cli::Duration>("fall_time").seconds() * 1e6)));
             s.fallTimeS = v.get<rp::cli::Duration>("fall_time").seconds();
         }
         if (v.has("burst_count")) {
-            RP_CLI_TRY(rp_GenMode(c, RP_GEN_MODE_BURST));
-            RP_CLI_TRY(rp_GenBurstCount(c, static_cast<int>(v.get<uint64_t>("burst_count"))));
+            RP_CLI_TRY(api.GenMode(c, RP_GEN_MODE_BURST));
+            RP_CLI_TRY(api.GenBurstCount(c, static_cast<int>(v.get<uint64_t>("burst_count"))));
             const auto reps = v.getOr<uint64_t>("burst_repetitions", 1);
-            RP_CLI_TRY(rp_GenBurstRepetitions(c, static_cast<int>(reps)));
+            RP_CLI_TRY(api.GenBurstRepetitions(c, static_cast<int>(reps)));
             s.burstCount = v.get<uint64_t>("burst_count");
             s.burstRepetitions = reps;
             if (v.has("burst_period")) {
                 const double sec = v.get<rp::cli::Duration>("burst_period").seconds();
-                RP_CLI_TRY(rp_GenBurstPeriod(c, static_cast<float>(sec * 1e6)));
+                RP_CLI_TRY(api.GenBurstPeriod(c, static_cast<float>(sec * 1e6)));
                 s.burstPeriodS = sec;
             }
         } else {
-            RP_CLI_TRY(rp_GenMode(c, RP_GEN_MODE_CONTINUOUS));  // also when the last one left bursts
+            RP_CLI_TRY(api.GenMode(c, RP_GEN_MODE_CONTINUOUS));  // also when the last one left bursts
         }
         if (board::hasFeature(ctx, board::Feature::DacGainX5)) {
             const std::string gain = v.getOr<std::string>("gain", "x1");
-            RP_CLI_TRY(rp_GenSetGainOut(c, gain == "x5" ? RP_GAIN_5X : RP_GAIN_1X));
+            RP_CLI_TRY(api.GenSetGainOut(c, gain == "x5" ? RP_GAIN_5X : RP_GAIN_1X));
             s.gain = gain;
         }
-        RP_CLI_TRY(rp_GenOutEnable(c));
+        RP_CLI_TRY(api.GenOutEnable(c));
         if (channels.size() == 1) {
             // restart this channel alone: without a trigger the state machine keeps the old
             // frequency and waveform; rp_GenSynchronise would restart the other output too
-            RP_CLI_TRY(rp_GenResetTrigger(c));
+            RP_CLI_TRY(api.GenResetTrigger(c));
         }
         s.enabled = true;
         s.calibration = v.get<bool>("calibration");
-        s.setBy = "generate (pid " + std::to_string(::getpid()) + ")";
+        s.setBy = "rp-generate (pid " + std::to_string(::getpid()) + ")";
         s.setAt = static_cast<int64_t>(std::time(nullptr));
         states.push_back(s);
         done->push_back(ch);
     }
     if (channels.size() > 1) {
-        RP_CLI_TRY(rp_GenSynchronise());  // restart both outputs, in phase
+        RP_CLI_TRY(api.GenSynchronise());  // restart both outputs, in phase
     }
     for (size_t i = 0; i < states.size(); ++i) {
-        if (!writeState(states[i])) {
-            out.warn("Cannot write /run/redpitaya/generate: generate --status will not know this setting");
+        if (!writeState(states[i], api.root())) {
+            out.warn("Cannot write /run/redpitaya/rp-generate: rp-generate --status will not know this setting");
         }
         fill(out, g.set, i, states[i], true, "on");
         if (!out.isJson()) {
@@ -402,17 +393,17 @@ auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp
 
 // --- status, stop ----------------------------------------------------------------------------
 
-auto readChannel(int ch, bool imageOk) -> std::pair<ChannelState, std::pair<std::optional<bool>, std::string>> {
-    const auto file = readState(ch);
+auto readChannel(rp::scope::Hw& api, int ch, bool imageOk) -> std::pair<ChannelState, std::pair<std::optional<bool>, std::string>> {
+    const auto file = readState(ch, api.root());
     ChannelState s = file.value_or(ChannelState{});
     s.channel = ch;
     if (!imageOk) {
         return {s, {std::nullopt, "unknown"}};
     }
     bool on = false;
-    RP_CLI_TRY(rp_GenOutIsEnabled(rpChannel(ch), &on));
+    RP_CLI_TRY(api.GenOutIsEnabled(rpChannel(ch), &on));
     rp_trig_src_t trig = RP_GEN_TRIG_SRC_INTERNAL;
-    RP_CLI_TRY(rp_GenGetTriggerSource(rpChannel(ch), &trig));
+    RP_CLI_TRY(api.GenGetTriggerSource(rpChannel(ch), &trig));
     std::string state;
     if (!file) {
         state = on ? "unknown" : "off";
@@ -424,15 +415,15 @@ auto readChannel(int ch, bool imageOk) -> std::pair<ChannelState, std::pair<std:
     return {s, {on, state}};
 }
 
-auto statusAction(const Generate& g, const board::Context& ctx, const Values& v, rp::cli::Output& out, bool stop) -> int {
+auto statusAction(const Generate& g, const board::Context& ctx, const Values& v, rp::cli::Output& out, rp::scope::Hw& api, bool stop) -> int {
     board::requireFeature(ctx, board::Feature::Dac);
     const auto channels = selectedChannels(ctx, v, false);
     bool imageOk = true;
     if (stop) {
-        board::requireFpga(kImage, "generate", &out);
-        holdLock("fast_dac", "generate", out);
+        board::requireFpga(kImage, "rp-generate", &out, api.root());
+        holdLock("fast_dac", "rp-generate", out, api.root());
     } else {
-        const auto st = board::readFpgaState();
+        const auto st = board::readFpgaState(api.root());
         imageOk = st.applied && st.base.value_or(st.image.value_or("")) == kImage;
         if (!imageOk) {
             Json d = Json::object();
@@ -441,21 +432,21 @@ auto statusAction(const Generate& g, const board::Context& ctx, const Values& v,
         }
     }
     if (imageOk) {
-        initApi(false, out);
+        initApi(api, false, out);
     }
     const ChannelFields& f = stop ? g.stop : g.status;
     for (size_t i = 0; i < channels.size(); ++i) {
         const int ch = channels[i];
         if (stop) {
-            RP_CLI_TRY(rp_GenOutDisable(rpChannel(ch)));
-            auto file = readState(ch).value_or(ChannelState{});
+            RP_CLI_TRY(api.GenOutDisable(rpChannel(ch)));
+            auto file = readState(ch, api.root()).value_or(ChannelState{});
             file.channel = ch;
             file.enabled = false;
-            file.setBy = "generate --stop (pid " + std::to_string(::getpid()) + ")";
+            file.setBy = "rp-generate --stop (pid " + std::to_string(::getpid()) + ")";
             file.setAt = static_cast<int64_t>(std::time(nullptr));
-            writeState(file);
+            writeState(file, api.root());
         }
-        const auto [s, reg] = readChannel(ch, imageOk);
+        const auto [s, reg] = readChannel(api, ch, imageOk);
         fill(out, f, i, s, reg.first, reg.second);
         if (!out.isJson()) {
             printText(out.text(), s, reg.second);
@@ -466,15 +457,15 @@ auto statusAction(const Generate& g, const board::Context& ctx, const Values& v,
 
 }  // namespace
 
-auto run(const Generate& g, const board::Context& ctx, const Values& v, rp::cli::Output& out) -> int {
+auto run(const Generate& g, const board::Context& ctx, const Values& v, rp::cli::Output& out, rp::scope::Hw& api) -> int {
     const std::string& action = v.action();
     if (action == "status") {
-        return statusAction(g, ctx, v, out, false);
+        return statusAction(g, ctx, v, out, api, false);
     }
     if (action == "stop") {
-        return statusAction(g, ctx, v, out, true);
+        return statusAction(g, ctx, v, out, api, true);
     }
-    return setAction(g, ctx, v, out);
+    return setAction(g, ctx, v, out, api);
 }
 
 }  // namespace gentool

@@ -22,8 +22,8 @@ auto tools() -> std::vector<Tool> {
     return {
         {"profiles", [](const rp::cli::board::Context&) { return profiles::makeProfiles().spec; }},
         {"lease", [](const rp::cli::board::Context&) { return lease::makeLease().spec; }},
-        {"generate", [](const rp::cli::board::Context& ctx) { return gentool::makeGenerate(ctx).spec; }},
-        {"acquire", [](const rp::cli::board::Context& ctx) { return acqtool::makeAcquire(ctx).spec; }},
+        {"rp-generate", [](const rp::cli::board::Context& ctx) { return gentool::makeGenerate(ctx).spec; }},
+        {"rp-acquire", [](const rp::cli::board::Context& ctx) { return acqtool::makeAcquire(ctx).spec; }},
         {"dio", [](const rp::cli::board::Context& ctx) { return diotool::makeDio(ctx).spec; }},
     };
 }

@@ -64,16 +64,6 @@ auto facts65() -> board::BoardFacts {
     return f;
 }
 
-auto named(std::vector<std::string> args) -> bool {
-    args.insert(args.begin(), "acquire");
-    std::vector<char*> argv;
-    for (auto& a : args) {
-        argv.push_back(a.data());
-    }
-    argv.push_back(nullptr);
-    return acqtool::isNamedForm(static_cast<int>(args.size()), argv.data());
-}
-
 struct Parsed {
     Exit code;
     rp::cli::Values values;
@@ -81,7 +71,7 @@ struct Parsed {
 };
 
 auto parseArgs(const rp::cli::ToolSpec& spec, std::vector<std::string> args) -> Parsed {
-    args.insert(args.begin(), "acquire");
+    args.insert(args.begin(), "rp-acquire");
     std::vector<char*> argv;
     for (auto& a : args) {
         argv.push_back(a.data());
@@ -95,69 +85,6 @@ auto parseArgs(const rp::cli::ToolSpec& spec, std::vector<std::string> args) -> 
 }
 
 }  // namespace
-
-TEST(AcquireForm, EveryOldFormStaysWithTheOldCode) {
-    // the forms of production-scripts and regress (ADC_PARAM / ACQ_PARAM spelled out)
-    const std::vector<std::vector<std::string>> old = {
-        {"16384", "1024"},
-        {"16384", "8", "-c"},
-        {"-c", "16384", "1024"},
-        {"-1", "lv", "-2", "lv", "-o", "-b", "16384", "8"},
-        {"-c", "-s", "-e", "-1", "hv", "-2", "hv", "16384", "8"},
-        {"-e", "-s", "-c", "-1", "hv", "-2", "hv", "-3", "hv", "-4", "hv", "16384", "8"},
-        {"-d", "B", "-1", "20", "-2", "20", "-c", "16384", "8"},
-        {"-d", "B", "-1", "1", "-1", "1", "-c", "16384", "8"},
-        {"-r", "1000", "1024", "-d", "B", "-t", "EP", "-l", "0.5"},
-        {"-t", "1P", "-l", "-0.1", "16384", "8"},
-        {"-xo", "16384"},
-        {"-1", "1", "-2", "1", "-o", "16384", "8"},
-        {"-h"},
-        {"-v"},
-        {},
-        // the old long options and their prefixes
-        {"--offset", "100", "16384", "8"},
-        {"--off=5", "16384"},
-        {"--avg", "--volt", "16384"},
-        {"--16bit", "--int", "--axi", "16384"},
-        {"--tr_ch=1P", "--tr_level=0.1", "16384"},
-        {"--gain1=hv", "16384"},
-        {"--atten1=20", "16384"},
-        {"--dc=B", "16384"},
-        {"--equalization", "--shaping", "--bypass", "--calib", "--hk", "--debug", "--no_reg", "--hex", "16384"},
-        {"--", "16384"},
-    };
-    for (const auto& a : old) {
-        std::string line;
-        for (const auto& s : a) {
-            line += s + " ";
-        }
-        EXPECT_FALSE(named(a)) << line;
-    }
-}
-
-TEST(AcquireForm, NewOptionsSelectTheNamedForm) {
-    const std::vector<std::vector<std::string>> fresh = {
-        {"--json"},
-        {"--help"},
-        {"--version"},
-        {"--describe"},
-        {"--samples", "1k"},
-        {"-n", "100", "--decimation", "8"},
-        {"-n", "20000"},
-        {"--gain", "hv"},
-        {"--trigger=ch1_pe", "16384"},
-        {"--out", "/root/a.bin"},
-        {"--timeout", "2s"},
-        {"-1", "lv", "--json"},
-        {"--axi", "--samples", "1M"},
-        {"--pre-trigger", "100"},
-        {"--bits16"},
-        {"--trigger1", "ch1_pe"},
-    };
-    for (const auto& a : fresh) {
-        EXPECT_TRUE(named(a)) << a.front();
-    }
-}
 
 TEST(AcquireSpec, EveryModelTableIsValid) {
     for (const auto& f : {facts125(), facts250(), facts4in(), facts65()}) {

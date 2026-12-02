@@ -15,14 +15,12 @@
 #include <memory>
 #include <vector>
 
-#include "api250-12/rp-spi.h"
-#include "options.h"
+#include "hw.h"
 #include "rp-cli/fpga.h"
 #include "rp-cli/locks.h"
 #include "rp-cli/rp_codes.h"
 #include "rp-cli/wait.h"
 #include "rp.h"
-#include "rp_hw_calib.h"
 
 namespace acqtool {
 
@@ -76,8 +74,8 @@ auto triggerOf(const std::string& t) -> Trigger {
 // The lock of the subsystem is held until the end of the cleanup of run(): another tool must not
 // start on the hardware while this one still puts it back (stops the acquisition, turns an
 // output off). Taken before librp is initialized, so it is released after librp.
-auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out) -> void {
-    auto lock = std::make_shared<board::SubsystemLock>(board::SubsystemLock::take(subsystem, tool));
+auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out, const std::string& root) -> void {
+    auto lock = std::make_shared<board::SubsystemLock>(board::SubsystemLock::take(subsystem, tool, root));
     out.onCleanup(std::string("release the ") + subsystem + " lock", [lock]() mutable { lock.reset(); });
 }
 
@@ -85,12 +83,9 @@ auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out) -> 
 // as the last cleanup action of run(), after the others (stop the acquisition) that still need the
 // registers: a release in a destructor would come first, when the body ends, and leave them
 // without effect.
-auto initApi(bool debug, rp::cli::Output& out) -> void {
-    if (debug) {
-        rp_EnableDebugReg();
-    }
-    RP_CLI_TRY(rp_InitReset(false));
-    out.onCleanup("release librp", [] { rp_Release(); });
+auto initApi(rp::scope::Hw& api, bool debug, rp::cli::Output& out) -> void {
+    RP_CLI_TRY(api.init(debug));
+    out.onCleanup("release librp", [&api] { api.release(); });
 }
 
 struct Channel {
@@ -138,17 +133,17 @@ auto optionString(const Values& v, const std::string& name) -> std::optional<std
 
 // The scale of the calibrated counts of librp: volts = counts * fullScale / 2^(bits-1) * gain + offset
 // (acq_GetDataV with cmn_convertToVoltSigned).
-auto scaleOf(int ch, int bits) -> std::pair<double, double> {
+auto scaleOf(rp::scope::Hw& api, int ch, int bits) -> std::pair<double, double> {
     float fullScale = 0, gainV = 0, offset = 0;
-    RP_CLI_TRY(rp_AcqGetGainV(rpChannel(ch), &gainV));
-    RP_CLI_TRY(rp_AcqGetOffset(rpChannel(ch), &offset));
-    RP_CLI_TRY_HP(rp_HPGetHWADCFullScale(&fullScale));
+    RP_CLI_TRY(api.AcqGetGainV(rpChannel(ch), &gainV));
+    RP_CLI_TRY(api.AcqGetOffset(rpChannel(ch), &offset));
+    RP_CLI_TRY_HP(api.adcFullScaleV(&fullScale));
     return {static_cast<double>(fullScale) / std::ldexp(1.0, bits - 1) * gainV, offset};
 }
 
 }  // namespace
 
-auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::Output& out) -> int {
+auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::Output& out, rp::scope::Hw& api) -> int {
     if (!ctx.available()) {
         fail(Exit::Hw, ctx.problem() ? ctx.problem()->message : "The board model could not be read");
     }
@@ -266,30 +261,28 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         std::snprintf(m, sizeof(m), "%7.1f ms  %s", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(), what);
         out.debug(m);
     };
-    board::requireFpga(kImage, "acquire", &out);
+    board::requireFpga(kImage, "rp-acquire", &out, api.root());
     step("the FPGA is free");
-    holdLock("fast_adc", "acquire", out);
-    initApi(v.has("debug_registers"), out);
+    holdLock("fast_adc", "rp-acquire", out, api.root());
+    initApi(api, v.has("debug_registers"), out);
     step("librp");
 
     // the ADC chip of the 250-12 is configured over SPI, as by the old tool
-    if (getModel() == RP_250_12) {
-        rp_spi_fpga::rp_spi_load_via_fpga("/opt/redpitaya/lib/configs/AD9613BCPZ-250.xml");
-    }
+    api.configureAdcChip();
     // the calibration first: read from the EEPROM once (0.8 s); the reset of the acquisition
     // below uses it instead of reading it again
-    if (rp_CalibInit() != RP_HW_CALIB_OK) {
+    if (api.calibInit() != 0) {
         fail(Exit::Hw, "Cannot read the calibration from the EEPROM (rp_CalibInit)", Json::object(), "Check it with 'calib -r'; --calibration false captures without it.");
     }
     step("the calibration read");
     // every setting of the acquisition to its default (averaging on, filters bypassed, no AXI, ...):
     // what a web application left does not change the capture
-    RP_CLI_TRY(rp_AcqReset());
+    RP_CLI_TRY(api.AcqReset());
     step("the acquisition reset");
 
     uint32_t axiStart = 0, axiSize = 0;
     if (axi) {
-        rp_AcqAxiGetMemoryRegion(&axiStart, &axiSize);
+        api.AcqAxiGetMemoryRegion(&axiStart, &axiSize);
         // the DMA area is split between the inputs: axiSize / channels bytes each, 2 bytes a sample
         const uint64_t max = axiSize / (2ull * facts.adcChannels);
         if (max == 0) {
@@ -299,52 +292,29 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
             fail(Exit::Range, "--samples " + std::to_string(n) + " is more than the " + std::to_string(max) + " the DMA buffer holds per input",
                  detail("samples", n), "Give at most " + std::to_string(max) + " samples.");
         }
-        RP_CLI_TRY(rp_AcqResetFpga());
+        RP_CLI_TRY(api.AcqResetFpga());
     }
     if (facts.adc16BitMode) {
-        RP_CLI_TRY(rp_AcqSet16BitMode(bits16));
+        RP_CLI_TRY(api.AcqSet16BitMode(bits16));
     }
 
     // calibration and the FPGA filters, as the old tool (the calibration was read before the reset)
-    rp_calib_params_t calib = calibration ? rp_GetCalibrationSettings() : rp_GetDefaultUniCalibrationSettings();
-    if (rp_HPGetFastADCIsFilterPresentOrDefault()) {
-        if (!v.has("equalization")) {
-            for (int i = 0; i < calib.fast_adc_count_1_1; ++i) {
-                calib.fast_adc_filter_1_1[i].aa = 0;
-                calib.fast_adc_filter_1_1[i].bb = 0;
-            }
-            for (int i = 0; i < calib.fast_adc_count_1_20; ++i) {
-                calib.fast_adc_filter_1_20[i].aa = 0;
-                calib.fast_adc_filter_1_20[i].bb = 0;
-            }
-        }
-        if (!v.has("shaping")) {
-            for (int i = 0; i < calib.fast_adc_count_1_1; ++i) {
-                calib.fast_adc_filter_1_1[i].pp = 0;
-                calib.fast_adc_filter_1_1[i].kk = 0xffffff;
-            }
-            for (int i = 0; i < calib.fast_adc_count_1_20; ++i) {
-                calib.fast_adc_filter_1_20[i].pp = 0;
-                calib.fast_adc_filter_1_20[i].kk = 0xffffff;
-            }
-        }
-    }
     for (int i = 0; i < facts.adcChannels; ++i) {
-        RP_CLI_TRY(rp_AcqSetBypassFilter(static_cast<rp_channel_t>(i), v.has("bypass")));
+        RP_CLI_TRY(api.AcqSetBypassFilter(static_cast<rp_channel_t>(i), v.has("bypass")));
     }
-    if (rp_CalibrationSetParams(calib) != RP_HW_CALIB_OK) {
+    if (api.applyAcqCalibration(calibration, v.has("equalization"), v.has("shaping")) != 0) {
         fail(Exit::Hw, "Cannot apply the calibration (rp_CalibrationSetParams)");
     }
     for (int i = 0; i < facts.adcChannels; ++i) {
         const auto c = static_cast<rp_channel_t>(i);
-        if (rp_HPGetIsCalibInFPGAOrDefault()) {
-            RP_CLI_TRY(rp_AcqSetCalibInFPGA(c));
+        if (api.adcCalibInFpga()) {
+            RP_CLI_TRY(api.AcqSetCalibInFPGA(c));
         }
         if (facts.adcAcDc) {
-            RP_CLI_TRY(rp_AcqSetAC_DC(c, dc[i] ? RP_DC : RP_AC));
+            RP_CLI_TRY(api.AcqSetAC_DC(c, dc[i] ? RP_DC : RP_AC));
         }
         if (facts.adcLvHv) {
-            RP_CLI_TRY(rp_AcqSetGain(c, hv[i] ? RP_HIGH : RP_LOW));
+            RP_CLI_TRY(api.AcqSetGain(c, hv[i] ? RP_HIGH : RP_LOW));
         }
     }
 
@@ -352,52 +322,52 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
     const auto trigCh = static_cast<rp_channel_t>(trig.channel > 0 ? trig.channel - 1 : 0);
     const uint32_t after = static_cast<uint32_t>(n - pre);
     if (axi) {
-        RP_CLI_TRY(rp_AcqAxiSetDecimationFactor(static_cast<uint32_t>(dec)));
+        RP_CLI_TRY(api.AcqAxiSetDecimationFactor(static_cast<uint32_t>(dec)));
         for (int i = 0; i < facts.adcChannels; ++i) {
             const auto c = static_cast<rp_channel_t>(i);
-            RP_CLI_TRY(rp_AcqAxiSetTriggerDelay(c, static_cast<int32_t>(after)));
-            RP_CLI_TRY(rp_AcqAxiSetBufferSamples(c, axiStart + axiSize / static_cast<uint32_t>(facts.adcChannels) * static_cast<uint32_t>(i), static_cast<uint32_t>(n)));
-            RP_CLI_TRY(rp_AcqAxiEnable(c, true));
+            RP_CLI_TRY(api.AcqAxiSetTriggerDelay(c, static_cast<int32_t>(after)));
+            RP_CLI_TRY(api.AcqAxiSetBufferSamples(c, axiStart + axiSize / static_cast<uint32_t>(facts.adcChannels) * static_cast<uint32_t>(i), static_cast<uint32_t>(n)));
+            RP_CLI_TRY(api.AcqAxiEnable(c, true));
         }
     }
     if (split) {
         // as acquire_p: the split mode, then per input its decimation, delay and level
-        RP_CLI_TRY(rp_AcqSetSplitTrigger(true));
+        RP_CLI_TRY(api.AcqSetSplitTrigger(true));
         for (const auto& c : chans) {
-            RP_CLI_TRY(rp_AcqSetDecimationFactorCh(rpChannel(c.ch), static_cast<uint32_t>(dec)));
-            RP_CLI_TRY(rp_AcqSetTriggerDelayDirectCh(rpChannel(c.ch), after));
+            RP_CLI_TRY(api.AcqSetDecimationFactorCh(rpChannel(c.ch), static_cast<uint32_t>(dec)));
+            RP_CLI_TRY(api.AcqSetTriggerDelayDirectCh(rpChannel(c.ch), after));
             if (c.trig.channel > 0) {
-                RP_CLI_TRY(rp_AcqSetTriggerLevel(static_cast<rp_channel_trigger_t>(c.ch - 1), static_cast<float>(c.level)));
+                RP_CLI_TRY(api.AcqSetTriggerLevel(static_cast<rp_channel_trigger_t>(c.ch - 1), static_cast<float>(c.level)));
             } else if (c.trig.channel < 0 && board::extTriggerLevel(ctx)) {
-                RP_CLI_TRY(rp_SetExternalTriggerLevel(static_cast<float>(c.level)));
+                RP_CLI_TRY(api.SetExternalTriggerLevel(static_cast<float>(c.level)));
             }
         }
     } else {
-        RP_CLI_TRY(rp_AcqSetDecimationFactor(static_cast<uint32_t>(dec)));
-        RP_CLI_TRY(rp_AcqSetTriggerDelayDirect(after));
+        RP_CLI_TRY(api.AcqSetDecimationFactor(static_cast<uint32_t>(dec)));
+        RP_CLI_TRY(api.AcqSetTriggerDelayDirect(after));
         if (trig.channel > 0) {
-            RP_CLI_TRY(rp_AcqSetTriggerLevel(static_cast<rp_channel_trigger_t>(trig.channel - 1), static_cast<float>(level)));
+            RP_CLI_TRY(api.AcqSetTriggerLevel(static_cast<rp_channel_trigger_t>(trig.channel - 1), static_cast<float>(level)));
         } else if (trig.channel < 0 && board::extTriggerLevel(ctx)) {
-            RP_CLI_TRY(rp_SetExternalTriggerLevel(static_cast<float>(level)));
+            RP_CLI_TRY(api.SetExternalTriggerLevel(static_cast<float>(level)));
         }
     }
     if (v.isExplicit("hysteresis")) {
-        RP_CLI_TRY(rp_AcqSetTriggerHyst(static_cast<float>(v.get<double>("hysteresis"))));
+        RP_CLI_TRY(api.AcqSetTriggerHyst(static_cast<float>(v.get<double>("hysteresis"))));
     }
 
     const int adcChannels = facts.adcChannels;
-    out.onCleanup("stop the acquisition", [axi, adcChannels, split] {
+    out.onCleanup("stop the acquisition", [&api, axi, adcChannels, split] {
         if (split) {
             for (int i = 0; i < adcChannels; ++i) {
                 const auto c = static_cast<rp_channel_t>(i);
-                rp_AcqSetTriggerSrcCh(c, RP_TRIG_SRC_DISABLED);
-                rp_AcqStopCh(c);
+                api.AcqSetTriggerSrcCh(c, RP_TRIG_SRC_DISABLED);
+                api.AcqStopCh(c);
             }
         }
-        rp_AcqStop();
+        api.AcqStop();
         if (axi) {
             for (int i = 0; i < adcChannels; ++i) {
-                rp_AcqAxiEnable(static_cast<rp_channel_t>(i), false);
+                api.AcqAxiEnable(static_cast<rp_channel_t>(i), false);
             }
         }
         if (split) {
@@ -406,7 +376,7 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
             // never turns it off). The FPGA takes the bit of an input at the reset of its write
             // state machine: an input still waiting for its trigger (a timeout, a signal) keeps the
             // mode until the next named acquire resets the acquisition (rp_AcqReset at its start).
-            rp_AcqSetSplitTrigger(false);
+            api.AcqSetSplitTrigger(false);
         }
     });
 
@@ -431,21 +401,21 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
     };
     if (split) {
         for (const auto& c : chans) {
-            RP_CLI_TRY(rp_AcqStartCh(rpChannel(c.ch)));
+            RP_CLI_TRY(api.AcqStartCh(rpChannel(c.ch)));
         }
         if (pre > 0) {
             for (const auto& c : chans) {
                 rp::cli::waitUntil(
                     [&] {
                         uint32_t count = 0;
-                        rp_AcqGetPreTriggerCounterCh(rpChannel(c.ch), &count);
+                        api.AcqGetPreTriggerCounterCh(rpChannel(c.ch), &count);
                         return count >= pre;
                     },
                     deadline, "the samples before the trigger of input " + std::to_string(c.ch));
             }
         }
         for (const auto& c : chans) {
-            RP_CLI_TRY(rp_AcqSetTriggerSrcCh(rpChannel(c.ch), c.trig.source));
+            RP_CLI_TRY(api.AcqSetTriggerSrcCh(rpChannel(c.ch), c.trig.source));
         }
         for (auto& c : chans) {
             const auto ch = rpChannel(c.ch);
@@ -453,52 +423,52 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
             std::snprintf(w, sizeof(w), "the trigger of input %d (%s at %g V)", c.ch, c.trigName.c_str(), c.level);
             const std::string fillName = "the end of the capture of input " + std::to_string(c.ch);
             if (v.has("int")) {
-                waitInt([ch](int ms) { return rp_AcqIntTriggerReadCh(ch, ms); }, w);
-                waitInt([ch](int ms) { return rp_AcqIntFillReadCh(ch, ms); }, fillName);
+                waitInt([&api, ch](int ms) { return api.AcqIntTriggerReadCh(ch, ms); }, w);
+                waitInt([&api, ch](int ms) { return api.AcqIntFillReadCh(ch, ms); }, fillName);
             } else {
                 rp::cli::waitUntil(
-                    [ch] {
+                    [&api, ch] {
                         rp_acq_trig_state_t st = RP_TRIG_STATE_WAITING;
-                        rp_AcqGetTriggerStateCh(ch, &st);
+                        api.AcqGetTriggerStateCh(ch, &st);
                         return st == RP_TRIG_STATE_TRIGGERED;
                     },
                     deadline, w);
                 rp::cli::waitUntil(
-                    [ch] {
+                    [&api, ch] {
                         bool full = false;
-                        rp_AcqGetBufferFillStateCh(ch, &full);
+                        api.AcqGetBufferFillStateCh(ch, &full);
                         return full;
                     },
                     deadline, fillName);
             }
-            RP_CLI_TRY(rp_AcqStopCh(ch));
+            RP_CLI_TRY(api.AcqStopCh(ch));
             c.waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-            RP_CLI_TRY(rp_AcqGetWritePointerAtTrigCh(ch, &c.pos));
+            RP_CLI_TRY(api.AcqGetWritePointerAtTrigCh(ch, &c.pos));
             c.pos = static_cast<uint32_t>((c.pos + board::kAdcBufferSamples - pre) % board::kAdcBufferSamples);
         }
     } else {
-        RP_CLI_TRY(rp_AcqStart());
+        RP_CLI_TRY(api.AcqStart());
         if (pre > 0) {
             // the samples before the trigger must be in the buffer before the trigger is armed
             rp::cli::waitUntil(
                 [&] {
                     uint32_t count = 0;
-                    rp_AcqGetPreTriggerCounter(&count);
+                    api.AcqGetPreTriggerCounter(&count);
                     return count >= pre;
                 },
                 deadline, "the samples before the trigger");
         }
-        RP_CLI_TRY(rp_AcqSetTriggerSrc(trig.source));
+        RP_CLI_TRY(api.AcqSetTriggerSrc(trig.source));
         char what[96];
         std::snprintf(what, sizeof(what), "the trigger (%s at %g V)", trigName.c_str(), level);
         if (v.has("int")) {
-            waitInt(rp_AcqIntTriggerRead, what);
-            waitInt(rp_AcqIntFillRead, "the end of the capture");
+            waitInt([&api](int ms) { return api.AcqIntTriggerRead(ms); }, what);
+            waitInt([&api](int ms) { return api.AcqIntFillRead(ms); }, "the end of the capture");
         } else {
             rp::cli::waitUntil(
                 [&] {
                     rp_acq_trig_state_t s = RP_TRIG_STATE_WAITING;
-                    rp_AcqGetTriggerState(&s);
+                    api.AcqGetTriggerState(&s);
                     return s == RP_TRIG_STATE_TRIGGERED;
                 },
                 deadline, what);
@@ -506,15 +476,15 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
                 [&] {
                     bool full = false;
                     if (axi) {
-                        rp_AcqAxiGetBufferFillState(trigCh, &full);
+                        api.AcqAxiGetBufferFillState(trigCh, &full);
                     } else {
-                        rp_AcqGetBufferFillState(&full);
+                        api.AcqGetBufferFillState(&full);
                     }
                     return full;
                 },
                 deadline, "the end of the capture");
         }
-        RP_CLI_TRY(rp_AcqStop());
+        RP_CLI_TRY(api.AcqStop());
     }
     step("captured");
     const double waited = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -523,9 +493,9 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
     uint32_t commonPos = 0;
     if (!split) {
         if (axi) {
-            RP_CLI_TRY(rp_AcqAxiGetWritePointerAtTrig(trigCh, &commonPos));
+            RP_CLI_TRY(api.AcqAxiGetWritePointerAtTrig(trigCh, &commonPos));
         } else {
-            RP_CLI_TRY(rp_AcqGetWritePointerAtTrig(&commonPos));
+            RP_CLI_TRY(api.AcqGetWritePointerAtTrig(&commonPos));
         }
         if (!axi) {
             commonPos = static_cast<uint32_t>((commonPos + board::kAdcBufferSamples - pre) % board::kAdcBufferSamples);
@@ -541,21 +511,21 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         c.counts.assign(n, 0);
         uint32_t size = static_cast<uint32_t>(n);
         if (axi) {
-            RP_CLI_TRY(rp_AcqAxiGetDataRaw(rpChannel(c.ch), pos, &size, c.counts.data()));
+            RP_CLI_TRY(api.AcqAxiGetDataRaw(rpChannel(c.ch), pos, &size, c.counts.data()));
         } else if (calibration) {
-            RP_CLI_TRY(rp_AcqGetDataRawWithCalib(rpChannel(c.ch), pos, &size, c.counts.data()));
+            RP_CLI_TRY(api.AcqGetDataRawWithCalib(rpChannel(c.ch), pos, &size, c.counts.data()));
         } else {
-            RP_CLI_TRY(rp_AcqGetDataRaw(rpChannel(c.ch), pos, &size, c.counts.data()));
+            RP_CLI_TRY(api.AcqGetDataRaw(rpChannel(c.ch), pos, &size, c.counts.data()));
         }
-        std::tie(c.scale, c.offset) = scaleOf(c.ch, bits);
+        std::tie(c.scale, c.offset) = scaleOf(api, c.ch, bits);
         // the scale against the volts of librp on the first samples: a mismatch is fitted
         const uint32_t m = static_cast<uint32_t>(std::min<uint64_t>(n, 4096));
         std::vector<float> volts(m);
         uint32_t vsize = m;
         if (axi) {
-            RP_CLI_TRY(rp_AcqAxiGetDataV(rpChannel(c.ch), pos, &vsize, volts.data()));
+            RP_CLI_TRY(api.AcqAxiGetDataV(rpChannel(c.ch), pos, &vsize, volts.data()));
         } else {
-            RP_CLI_TRY(rp_AcqGetDataV(rpChannel(c.ch), pos, &vsize, volts.data()));
+            RP_CLI_TRY(api.AcqGetDataV(rpChannel(c.ch), pos, &vsize, volts.data()));
         }
         double worst = 0;
         for (uint32_t i = 0; i < vsize; ++i) {

@@ -63,7 +63,7 @@ struct Parsed {
 };
 
 auto parseArgs(const rp::cli::ToolSpec& spec, std::vector<std::string> args) -> Parsed {
-    args.insert(args.begin(), "generate");
+    args.insert(args.begin(), "rp-generate");
     std::vector<char*> argv;
     for (auto& a : args) {
         argv.push_back(a.data());
@@ -76,43 +76,7 @@ auto parseArgs(const rp::cli::ToolSpec& spec, std::vector<std::string> args) -> 
     }
 }
 
-auto argvOf(std::vector<std::string>& args) -> std::vector<char*> {
-    std::vector<char*> argv;
-    for (auto& a : args) {
-        argv.push_back(a.data());
-    }
-    argv.push_back(nullptr);
-    return argv;
-}
-
 }  // namespace
-
-TEST(GenerateForm, OnlyDoubleDashSelectsTheNamedForm) {
-    // the production scripts: all positional, the old code runs them
-    for (std::vector<std::string> a : std::vector<std::vector<std::string>>{
-             {"generate", "1", "0.35", "25678901", "sine"},
-             {"generate", "2", "0", "0"},
-             {"generate", "1", "2", "1000", "x5", "sine"},
-             {"generate", "1", "0.8", "1000", "dc", "50Ohm"},
-             {"generate", "1", "1", "1000", "sine", "-c", "-d"},
-             {"generate", "-h"},
-             {"generate"},
-             {"generate", "-1", "1", "1000"},
-         }) {
-        auto argv = argvOf(a);
-        EXPECT_FALSE(gentool::isNamedForm(static_cast<int>(a.size()), argv.data())) << a.size() << " " << a.back();
-    }
-    for (std::vector<std::string> a : std::vector<std::vector<std::string>>{
-             {"generate", "--help"},
-             {"generate", "--status"},
-             {"generate", "-c", "1", "--freq", "1k", "-a", "1"},
-             {"generate", "--json"},
-             {"generate", "-c", "2", "-f", "2k", "-a", "0.5"},
-             {"generate", "-w", "square", "-c", "1", "-f", "1k", "-a", "1"}}) {
-        auto argv = argvOf(a);
-        EXPECT_TRUE(gentool::isNamedForm(static_cast<int>(a.size()), argv.data())) << a.back();
-    }
-}
 
 TEST(GenerateSpec, EveryModelTableIsValid) {
     for (const auto& f : {facts125(), facts250(), facts4in()}) {

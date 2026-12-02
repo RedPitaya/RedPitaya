@@ -6,8 +6,6 @@
 
 #include "gen_spec.h"
 
-#include <cctype>
-#include <cstring>
 
 namespace gentool {
 
@@ -46,7 +44,7 @@ auto declareChannel(ToolSpec& spec, const char* action, ChannelFields& f) -> voi
     f.burstRepetitions = c("burst_repetitions", FieldType::UInt, "Bursts; 65536: endless").nullable();
     f.burstPeriodS = c("burst_period_s", FieldType::Float, "From the start of one burst to the next").unit("s").nullable();
     f.calibration = c("calibration", FieldType::Bool, "The calibration of the board was used").nullable();
-    f.setBy = c("set_by", FieldType::String, "Who set it last: generate (named or positional form) and its pid").nullable();
+    f.setBy = c("set_by", FieldType::String, "Who set it last: rp-generate and its pid").nullable();
     f.setAt = c("set_at", FieldType::Int, "When it was set (unix time)").nullable();
 }
 
@@ -57,31 +55,15 @@ auto waveforms() -> const std::vector<std::string>& {
     return w;
 }
 
-auto isNamedForm(int argc, char** argv) -> bool {
-    for (int i = 1; i < argc; ++i) {
-        if (argv[i] != nullptr && std::strncmp(argv[i], "--", 2) == 0) {
-            return true;
-        }
-    }
-    // a short option first ("-c 1 -f 1k"): the old tool takes the first argument for the channel and
-    // answers anything that starts with '-' with its usage and 255; "-h" and "-1" stay with it
-    if (argc > 1 && argv[1] != nullptr && argv[1][0] == '-' && std::isalpha(static_cast<unsigned char>(argv[1][1])) != 0) {
-        return std::strcmp(argv[1], "-h") != 0;
-    }
-    return false;
-}
-
 auto makeGenerate(const board::Context& ctx) -> Generate {
-    Generate g{ToolSpec("generate", "Generate a signal on the fast DAC outputs, show and stop them."), {}, {}, {}};
+    Generate g{ToolSpec("rp-generate", "Generate a signal on the fast DAC outputs, show and stop them."), {}, {}, {}};
     ToolSpec& spec = g.spec;
     board::applyModel(spec, ctx);
-    spec.usageLine("generate [--status|--stop] [OPTIONS]\n       generate CHANNEL AMPLITUDE_VPP FREQUENCY[,END] [x1|x5] [WAVEFORM|ARB] [HiZ|50Ohm] [-c] [-d]");
+    spec.usageLine("rp-generate [--status|--stop] [OPTIONS]");
     spec.description(
-        "The generator keeps running after generate ends; --stop or a frequency of 0 in the positional form turns it off. "
-        "The positional form of the old tool works as before, by the old code; an argument that starts with --, or a short "
-        "option first (-c 1 -f 1k), selects "
-        "the named form. The named form ends with E_BUSY while a web application, the SCPI server, the streaming server "
-        "or another lease holds the board.");
+        "The generator keeps running after rp-generate ends; --stop turns it off. It ends with E_BUSY while a web "
+        "application, the SCPI server, the streaming server or another lease holds the board. The old generate (the "
+        "positional form of the production scripts) is a separate tool.");
 
     std::vector<std::string> channels = board::dacChannels(ctx);
     const bool outputs = !channels.empty();
