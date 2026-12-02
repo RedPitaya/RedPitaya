@@ -142,7 +142,7 @@ TEST_F(LockDir, HoldersFromProcLocksTakeNothing) {
 
 TEST_F(LockDir, Names) {
     EXPECT_EQ(subsystems().size(), 6u);
-    EXPECT_EQ(subsystemTitle("slow_analog"), "the slow analog inputs and outputs");
+    EXPECT_EQ(subsystemTitle("slow_analog"), "the slow analog block (inputs and outputs)");
     try {
         SubsystemLock::take("gpu", "x", m_root);
         FAIL();

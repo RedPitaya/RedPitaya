@@ -154,10 +154,10 @@ auto subsystemTitle(std::string_view name) -> std::string {
         return "the fast DAC (generator)";
     }
     if (name == "dio") {
-        return "the DIO pins and LEDs";
+        return "the DIO block (pins and LEDs)";  // singular: "... is used by"
     }
     if (name == "slow_analog") {
-        return "the slow analog inputs and outputs";
+        return "the slow analog block (inputs and outputs)";
     }
     if (name == "la") {
         return "the logic analyzer";
