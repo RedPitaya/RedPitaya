@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "rp-cli/testing.h"
+#include "rp-cli/wait.h"
 #include "rp-cli/version.h"
 
 using rp::cli::Exit;
@@ -192,11 +193,11 @@ TEST(RunSignals, SigintInJsonModeGivesInterruptedEnvelope) {
         std::raise(SIGINT);
         return 0;
     });
-    EXPECT_TRUE(r.exited);  // ended by _exit(130), not killed by the signal
+    EXPECT_TRUE(r.exited);  // the body returned; run() turned the first signal into E_INTERRUPTED
     EXPECT_EQ(r.code, 130);
     EXPECT_EQ(r.out.find('\n'), r.out.size() - 1) << r.out;
     EXPECT_EQ(r.out.rfind(R"({"schema":"rp-cli/1","tool":"sig","ok":false,"error":{"code":130,"name":"E_INTERRUPTED",)", 0), 0u) << r.out;
-    EXPECT_NE(r.out.find(R"("details":{"signal":2,"signal_name":"SIGINT"}})"), std::string::npos) << r.out;
+    EXPECT_NE(r.out.find(R"("details":{"signal":2,"signal_name":"SIGINT","cleanup":"done"}})"), std::string::npos) << r.out;
     EXPECT_NE(r.out.find(R"("elapsed_s":0.)"), std::string::npos) << r.out;
     EXPECT_EQ(r.out.substr(r.out.size() - 2), "}\n");
 }
@@ -275,4 +276,64 @@ TEST(RunSignals, SigtermUnderSpecRunGivesEnvelope) {
     EXPECT_TRUE(WIFEXITED(status));
     EXPECT_EQ(WEXITSTATUS(status), 130);
     EXPECT_EQ(out.rfind(R"({"schema":"rp-cli/1","tool":"spec","ok":false,"error":{"code":130,"name":"E_INTERRUPTED",)", 0), 0u) << out;
+}
+
+TEST(RunSignals, TheFirstSignalStopsWithCleanupTheSecondAtOnce) {
+    // first: the body sees it in waitUntil, the cleanup runs, its warning is in the envelope
+    auto r = runInChild({"--json"}, [](int, char**, Output& out) {
+        out.onCleanup("stop the generator", [&out] { out.warn("generator stopped"); });
+        std::raise(SIGINT);
+        rp::cli::waitUntil([] { return false; }, rp::cli::Deadline::never(), "the trigger");
+        return 0;
+    });
+    EXPECT_EQ(r.code, 130);
+    EXPECT_NE(r.out.find(R"("cleanup":"done"}},"warnings":[{"message":"generator stopped")"), std::string::npos) << r.out;
+    // second: at once, no cleanup, the envelope says so
+    r = runInChild({"--json"}, [](int, char**, Output& out) {
+        out.onCleanup("stop the generator", [&out] { out.warn("generator stopped"); });
+        std::raise(SIGTERM);
+        std::raise(SIGINT);  // a tool stuck in a long call: the user presses Ctrl+C again
+        return 0;
+    });
+    EXPECT_TRUE(r.exited);
+    EXPECT_EQ(r.code, 130);
+    EXPECT_NE(r.out.find(R"("message":"Interrupted by SIGINT")"), std::string::npos) << r.out;
+    EXPECT_NE(r.out.find(R"("cleanup":"skipped")"), std::string::npos) << r.out;
+    EXPECT_EQ(r.out.find("generator stopped"), std::string::npos) << r.out;
+    r = runInChild({}, [](int, char**, Output&) {
+        std::raise(SIGTERM);
+        std::raise(SIGTERM);
+        return 0;
+    });
+    EXPECT_EQ(r.err, "sig: error: Interrupted by SIGTERM (a second signal: no cleanup)\n");
+}
+
+TEST(RunCleanup, RunsInEveryEndingLastFirst) {
+    std::vector<std::string> order;
+    auto r = runInProcess("t", {"--json"}, [&](int, char**, Output& out) {
+        out.onCleanup("a", [&] { order.push_back("a"); });
+        out.onCleanup("b", [&] { order.push_back("b"); });
+        return 0;
+    });
+    EXPECT_EQ(order, (std::vector<std::string>{"b", "a"}));
+    EXPECT_EQ(r.exitCode, 0);
+    order.clear();
+    r = runInProcess("t", {"--json"}, [&](int, char**, Output& out) -> int {
+        out.onCleanup("a", [&] { order.push_back("a"); });
+        out.onCleanup("broken", [] { throw std::runtime_error("bus error"); });
+        rp::cli::fail(rp::cli::Exit::Hw, "the board failed");
+    });
+    EXPECT_EQ(order, (std::vector<std::string>{"a"})) << "the next action still runs";
+    EXPECT_EQ(r.exitCode, 6);
+    EXPECT_NE(r.out.find(R"("warnings":[{"message":"Cleanup 'broken' failed: bus error","details":{"cleanup":"broken"}}])"), std::string::npos) << r.out;
+    order.clear();
+    r = runInProcess("t", {"--json"}, [&](int, char**, Output& out) -> int {
+        out.onCleanup("a", [&] { order.push_back("a"); });
+        rp::cli::waitUntil([] { return false; }, rp::cli::Deadline::after(std::chrono::milliseconds(20)), "the trigger");
+        return 0;
+    });
+    EXPECT_EQ(order, (std::vector<std::string>{"a"}));
+    EXPECT_EQ(r.exitCode, 5);
+    EXPECT_NE(r.out.find(R"("message":"Timed out after 20ms waiting for the trigger")"), std::string::npos) << r.out;
+    EXPECT_NE(r.out.find(R"("waiting_for":"the trigger","waited_s":0.0)"), std::string::npos) << r.out;
 }

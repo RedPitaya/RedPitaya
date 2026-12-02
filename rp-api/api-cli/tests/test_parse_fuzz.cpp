@@ -20,6 +20,12 @@ auto fuzzSpec() -> ToolSpec {
     s.option("on").shortName('e').type(Type::Bool).attachedValue().help("On");
     s.option("name").type(Type::String).repeatable().help("Name");
     s.option("hex").shortName('x').help("Hex");
+    s.option("freq").shortName('f').type(Type::Float).unit("Hz").range({0, 62.5e6}).help("Frequency");
+    s.option("timeout").shortName('t').type(Type::Duration).range({0, 60}).allowInfinite().help("Timeout");
+    s.option("buf").shortName('b').type(Type::Size).range({1, 16384}).help("Buffer");
+    s.option("set").type(Type::KeyValue).choices({"DIO0_P", "DIO1_N"}).repeatable().help("Pin");
+    s.option("burst").help("Burst").conflictsWith("hex");
+    s.option("count").type(Type::UInt).requiresOption("burst").help("Count");
     s.action("print").alias("-p").alias("--print").help("Print").isDefault();
     s.action("all").alias("-pa").help("All");
     s.action("value").alias("-v").arg("key", Type::Enum, "Key").argChoices({"a", "b"}).help("Value");
@@ -102,7 +108,37 @@ const std::vector<std::string> kTokens = {"-p",
                                           "5",
                                           "\xff\xfe",
                                           "-\xc3\xa9",
-                                          "--\xc3\xa9"};
+                                          "--\xc3\xa9",
+                                          // values with units (12)
+                                          "-f",
+                                          "1M",
+                                          "70M",
+                                          "1MHz",
+                                          "1Mhz",
+                                          "500m",
+                                          "1e3k",
+                                          "1MM",
+                                          "\xc2\xb5",
+                                          "-t",
+                                          "500ms",
+                                          "5m",
+                                          "2min",
+                                          "inf",
+                                          "-5s",
+                                          "-b",
+                                          "16k",
+                                          "32k",
+                                          "1.5k",
+                                          "16KiB",
+                                          "--set",
+                                          "DIO0_P=1",
+                                          "dio1_n=0",
+                                          "DIO9_P=1",
+                                          "=1",
+                                          "DIO0_P",
+                                          "--burst",
+                                          "--count=3",
+                                          "--count"};
 
 }  // namespace
 
@@ -153,6 +189,23 @@ TEST(ParseFuzz, OnlyParamOrRangeErrorsAndValidValues) {
                 const auto value = v.get<int64_t>("value");
                 EXPECT_TRUE(value >= 0 && value <= 10) << line;
             }
+            if (v.has("freq")) {
+                const double f = v.get<double>("freq");
+                EXPECT_TRUE(std::isfinite(f) && f >= 0 && f <= 62.5e6) << line;
+            }
+            if (v.has("timeout")) {
+                const auto t = v.get<Duration>("timeout");
+                EXPECT_TRUE(t.infinite || (t.value.count() >= 0 && t.value <= std::chrono::seconds(60))) << line;
+            }
+            if (v.has("buf")) {
+                const auto b = v.get<uint64_t>("buf");
+                EXPECT_TRUE(b >= 1 && b <= 16384) << line;
+            }
+            for (const auto& kv : v.getAll<KeyValue>("set")) {
+                EXPECT_TRUE(kv.key == "DIO0_P" || kv.key == "DIO1_N") << line;
+            }
+            EXPECT_FALSE(v.isExplicit("count") && !v.isExplicit("burst")) << line;
+            EXPECT_FALSE(v.isExplicit("burst") && v.isExplicit("hex")) << line;
             EXPECT_TRUE(v.action() == "print" || v.action() == "all" || v.action() == "value" || v.action() == "write") << line;
         } catch (const CliError& e) {
             ++rejected;

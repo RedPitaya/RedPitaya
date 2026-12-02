@@ -17,6 +17,7 @@
 #ifndef RP_CLI_PARSE_H
 #define RP_CLI_PARSE_H
 
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -28,6 +29,7 @@
 
 #include "rp-cli/error.h"
 #include "rp-cli/spec.h"
+#include "rp-cli/units.h"
 
 namespace rp::cli {
 
@@ -61,6 +63,9 @@ class Values {
     auto getOr(std::string_view name, T fallback) const -> T {
         return has(name) ? get<T>(name) : fallback;
     }
+    // Every value of a repeatable option, typed: getAll<KeyValue>("set").
+    template <typename T>
+    auto getAll(std::string_view name) const -> std::vector<T>;
 
     auto deprecatedUses() const -> const std::vector<DeprecatedUse>& { return m_deprecated; }
 
@@ -81,6 +86,9 @@ class Values {
 // argv[0] is the program name and is skipped.
 auto parse(const ToolSpec& spec, int argc, char** argv) -> Values;
 
+// The default of an option in the form the parser gives values: "5s" of a Duration -> 5.0.
+auto normalizedDefault(const OptionSpec& option) -> Value;
+
 // The E_RANGE error of the parser for a value the body checks itself, because the range depends on
 // other options (the amplitude on --load) or on the board state. `option`: the option name, `why`:
 // what the range depends on ("with --load 50ohm"). Returns if the value is in the range.
@@ -90,17 +98,53 @@ namespace detail {
 [[noreturn]] auto badValueType(std::string_view name, const char* wanted) -> void;
 }
 
+namespace detail {
+// One value as T; `name` for the message of a mismatch (a mistake of the tool).
+template <typename T>
+auto valueAs(const Value* v, std::string_view name) -> T;
+}  // namespace detail
+
 template <typename T>
 auto Values::get(std::string_view name) const -> T {
     const Value* v = raw(name);
     if (v == nullptr) {
         fail(Exit::Internal, "No value for '" + std::string(name) + "'");
     }
+    return detail::valueAs<T>(v, name);
+}
+
+template <typename T>
+auto Values::getAll(std::string_view name) const -> std::vector<T> {
+    std::vector<T> out;
+    for (const Value& v : all(name)) {
+        out.push_back(detail::valueAs<T>(&v, name));
+    }
+    return out;
+}
+
+template <typename T>
+auto detail::valueAs(const Value* v, std::string_view name) -> T {
     if constexpr (std::is_same_v<T, bool>) {
         if (const auto* b = std::get_if<bool>(v)) {
             return *b;
         }
         detail::badValueType(name, "bool");
+    } else if constexpr (std::is_same_v<T, Duration>) {
+        if (const auto* d = std::get_if<double>(v)) {
+            Duration out;
+            out.infinite = std::isinf(*d);
+            if (!out.infinite) {
+                out.value = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::duration<double>(*d));
+            }
+            return out;
+        }
+        detail::badValueType(name, "duration");
+    } else if constexpr (std::is_same_v<T, KeyValue>) {
+        if (const auto* s = std::get_if<std::string>(v)) {
+            const auto eq = s->find('=');
+            return KeyValue{s->substr(0, eq), eq == std::string::npos ? std::string() : s->substr(eq + 1)};
+        }
+        detail::badValueType(name, "KEY=VALUE");
     } else if constexpr (std::is_same_v<T, std::string>) {
         if (const auto* s = std::get_if<std::string>(v)) {
             return *s;

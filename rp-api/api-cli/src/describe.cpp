@@ -6,6 +6,8 @@
 
 #include "rp-cli/describe.h"
 
+#include "rp-cli/parse.h"
+
 #include "rp-cli/version.h"
 
 namespace rp::cli {
@@ -56,11 +58,11 @@ auto optionJson(const OptionSpec& o) -> Json {
     }
     j["forms"] = std::move(forms);
     j["type"] = typeName(o.valueType());
-    j["unit"] = orNull(o.unitName());
+    j["unit"] = o.valueType() == Type::Duration && o.unitName().empty() ? Json("s") : orNull(o.unitName());
     j["minimum"] = rangeMin(o.valueRange());
     j["maximum"] = rangeMax(o.valueRange());
     j["enum"] = o.choiceList().empty() ? Json() : list(o.choiceList());
-    j["default"] = valueToJson(o.defaultValue());
+    j["default"] = valueToJson(normalizedDefault(o));  // base units: a duration in seconds
     j["required"] = o.isRequired();
     j["repeatable"] = o.isRepeatable();
     j["positional"] = o.positionalIndex() ? Json(*o.positionalIndex()) : Json();
@@ -70,6 +72,9 @@ auto optionJson(const OptionSpec& o) -> Json {
     j["standard"] = o.isStandard();
     j["help"] = o.helpText();
     j["deprecated"] = deprecationJson(o.deprecation());
+    j["requires"] = list(o.requiredOptions());
+    j["conflicts"] = list(o.conflictingOptions());
+    j["infinite"] = o.infiniteAllowed();
     return j;
 }
 

@@ -13,6 +13,7 @@
 #include <optional>
 
 #include "rp-cli/json.h"
+#include "rp-cli/units.h"
 
 namespace rp::cli {
 
@@ -128,6 +129,8 @@ struct Target {
     Type type;
     const std::vector<std::string>* choices;
     const std::optional<Range>* range;
+    std::string unit;       // may follow the number: "1MHz"
+    bool infinite = false;  // Duration: "inf"
 };
 
 [[noreturn]] auto badValue(const Target& t, const std::string& text, const std::string& why, Json extra = Json::object(), std::string remedy = {}) -> void {
@@ -198,9 +201,11 @@ auto checkRange(const Target& t, const std::string& text, double number) -> void
             Json d = Json::object();
             d[t.key] = t.name;
             d["value"] = text;
+            d["parsed"] = number;
             d["range"]["min"] = r.min;
             d["range"]["max"] = r.max;
-            fail(Exit::Range, "Value " + text + " of " + t.label + " is out of range [" + valueToString(r.min) + ".." + valueToString(r.max) + "]", d);
+            const auto show = [&](double v) { return t.type == Type::Duration ? formatDuration(v) : valueToString(v); };
+            fail(Exit::Range, "Value " + text + " of " + t.label + " is out of range [" + show(r.min) + ".." + show(r.max) + "]", d);
         }
     }
 }
@@ -222,7 +227,12 @@ auto convert(const Target& t, const std::string& text) -> Value {
         case Type::Int: {
             int64_t v = 0;
             if (!parseInteger(text, v)) {
-                badValue(t, text, "expected an integer");
+                // "2k", "1M": whole after the prefix
+                const auto si = hasDoubleSign(text) ? std::nullopt : parseSi(text, t.unit);
+                if (!si || *si != std::floor(*si) || *si < -9.2e18 || *si > 9.2e18) {
+                    badValue(t, text, "expected an integer (SI prefixes allowed: 2k, 1M)");
+                }
+                v = static_cast<int64_t>(*si);
             }
             checkRange(t, text, static_cast<double>(v));
             return v;
@@ -230,7 +240,11 @@ auto convert(const Target& t, const std::string& text) -> Value {
         case Type::UInt: {
             uint64_t v = 0;
             if (!parseInteger(text, v)) {
-                badValue(t, text, "expected a non-negative integer");
+                const auto si = hasDoubleSign(text) ? std::nullopt : parseSi(text, t.unit);
+                if (!si || *si != std::floor(*si) || *si < 0 || *si > 1.8e19) {
+                    badValue(t, text, "expected a non-negative integer (SI prefixes allowed: 2k, 1M)");
+                }
+                v = static_cast<uint64_t>(*si);
             }
             checkRange(t, text, static_cast<double>(v));
             return v;
@@ -246,10 +260,59 @@ auto convert(const Target& t, const std::string& text) -> Value {
             double v = 0;
             const auto r = std::from_chars(s.data(), s.data() + s.size(), v);
             if (s.empty() || r.ec != std::errc() || r.ptr != s.data() + s.size() || !std::isfinite(v)) {
-                badValue(t, text, "expected a number");
+                const auto si = parseSi(text, t.unit);  // "1M", "500m", "1MHz"
+                if (!si) {
+                    badValue(t, text, "expected a number (SI prefixes allowed: 1M, 2.5k, 500m" + (t.unit.empty() ? std::string(")") : ", 1M" + t.unit + ")"));
+                }
+                v = *si;
             }
             checkRange(t, text, v);
             return v;
+        }
+        case Type::Duration: {
+            const auto sec = parseDuration(text, t.infinite);
+            if (!sec) {
+                badValue(t, text, std::string("expected a duration: 500ms, 10s, 2min, 1h; a number is seconds") + (t.infinite ? "; inf for no limit" : ""));
+            }
+            if (!std::isinf(*sec)) {
+                checkRange(t, text, *sec);
+            }
+            return *sec;
+        }
+        case Type::Size: {
+            const auto n = parseSize(text, t.unit);
+            if (!n) {
+                badValue(t, text, "expected a whole size: 16k, 1M, 1G (k = 1024), 16KiB");
+            }
+            checkRange(t, text, static_cast<double>(*n));
+            return *n;
+        }
+        case Type::KeyValue: {
+            const auto eq = text.find('=');
+            if (eq == std::string::npos || eq == 0) {
+                badValue(t, text, "expected KEY=VALUE");
+            }
+            std::string key = text.substr(0, eq);
+            if (t.choices != nullptr && !t.choices->empty()) {
+                bool found = false;
+                for (const auto& c : *t.choices) {
+                    if (lower(c) == lower(key)) {
+                        key = c;  // the canonical spelling
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    Json extra = Json::object();
+                    extra["choices"] = toJsonList(*t.choices);
+                    const std::string close = suggest(key, *t.choices);
+                    if (!close.empty()) {
+                        extra["suggestion"] = close;
+                    }
+                    badValue(t, text, "'" + key + "' is not one of the keys" + (close.empty() ? std::string() : " (did you mean '" + close + "'?)"), extra);
+                }
+            }
+            return key + "=" + text.substr(eq + 1);
         }
         case Type::Enum: {
             for (const auto& c : *t.choices) {
@@ -283,7 +346,7 @@ auto convert(const Target& t, const std::string& text) -> Value {
 }
 
 auto optionTarget(const OptionSpec& o, const std::string& form) -> Target {
-    return Target{form, "option", o.name(), o.valueType(), &o.choiceList(), &o.valueRange()};
+    return Target{form, "option", o.name(), o.valueType(), &o.choiceList(), &o.valueRange(), o.unitName(), o.infiniteAllowed()};
 }
 
 class Parser {
@@ -469,7 +532,7 @@ class Parser {
             m_values.setAction(m_action->name(), m_actionForm);
             const std::string label = m_actionForm.empty() ? m_action->name() : m_actionForm;
             for (const auto& arg : m_action->args()) {
-                const Target t{"argument " + arg.name + " of " + label, "argument", arg.name, arg.type, &arg.choices, &arg.range};
+                const Target t{"argument " + arg.name + " of " + label, "argument", arg.name, arg.type, &arg.choices, &arg.range, "", false};
                 if (arg.variadic) {
                     for (; next < m_positional.size(); ++next) {
                         m_values.add(arg.name, convert(t, m_positional[next]));
@@ -519,7 +582,28 @@ class Parser {
                 d["option"] = "--" + o.name();
                 fail(Exit::Param, "Missing required option --" + o.name(), d);
             } else if (!std::holds_alternative<std::monostate>(o.defaultValue())) {
-                m_values.setDefault(o.name(), o.defaultValue());
+                m_values.setDefault(o.name(), normalizedDefault(o));
+            }
+        }
+        for (const auto& o : m_spec.options()) {
+            if (!m_values.isExplicit(o.name())) {
+                continue;
+            }
+            for (const auto& r : o.requiredOptions()) {
+                if (!m_values.isExplicit(r)) {
+                    Json d = Json::object();
+                    d["option"] = m_formsUsed[o.name()];
+                    d["requires"] = "--" + r;
+                    fail(Exit::Param, "Option '" + m_formsUsed[o.name()] + "' needs --" + r, d);
+                }
+            }
+            for (const auto& c : o.conflictingOptions()) {
+                if (m_values.isExplicit(c)) {
+                    Json d = Json::object();
+                    d["option"] = m_formsUsed[o.name()];
+                    d["conflicts"] = m_formsUsed[c];
+                    fail(Exit::Param, "Options '" + m_formsUsed[o.name()] + "' and '" + m_formsUsed[c] + "' can not be used together", d);
+                }
             }
         }
     }
@@ -538,6 +622,29 @@ class Parser {
 };
 
 }  // namespace
+
+auto normalizedDefault(const OptionSpec& o) -> Value {
+    const Value& v = o.defaultValue();
+    const auto* text = std::get_if<std::string>(&v);
+    if (text == nullptr) {
+        return v;
+    }
+    switch (o.valueType()) {
+        case Type::Duration:
+            if (const auto sec = parseDuration(*text, o.infiniteAllowed())) {
+                return *sec;
+            }
+            break;
+        case Type::Size:
+            if (const auto n = parseSize(*text, o.unitName())) {
+                return *n;
+            }
+            break;
+        default:
+            break;
+    }
+    return v;
+}
 
 auto requireInRange(std::string_view option, double value, const Range& range, std::string_view why) -> void {
     if (value >= range.min && value <= range.max) {

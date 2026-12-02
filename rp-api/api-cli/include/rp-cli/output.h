@@ -19,9 +19,12 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "rp-cli/error.h"
 #include "rp-cli/json.h"
@@ -73,6 +76,14 @@ class Output {
     // stderr in every mode; in JSON mode also into "warnings" as {"message":..., "details":{...}}.
     auto warn(std::string_view message, Json details = Json::object()) -> void;
 
+    // An action that puts the hardware back (stop the generator, the acquisition): run() runs them
+    // when the body ends in any way - success, error, timeout, the first signal - the last added
+    // first, before the envelope is printed. An exception of one becomes a warning; the next runs.
+    // Not on the second signal (the process ends at once).
+    auto onCleanup(std::string name, std::function<void()> action) -> void;
+    // Runs the actions once (run() calls it); later calls do nothing.
+    auto runCleanup() -> void;
+
     // JSON mode: checks the result against the declared fields of the action (bound table), then
     // prints the success envelope; a mismatch is E_INTERNAL in strict mode, warnings otherwise.
     // Text mode: checks that the tool's own output on the stdout stream was written. Returns 0, or 10 (E_IO) if stdout could not be written; the reason
@@ -110,6 +121,7 @@ class Output {
     const ToolSpec* m_spec = nullptr;
     std::string m_action;
     bool m_checkResult = true;
+    std::vector<std::pair<std::string, std::function<void()>>> m_cleanup;
 };
 
 }  // namespace rp::cli

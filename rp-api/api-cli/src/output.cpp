@@ -174,4 +174,34 @@ auto Output::finishError(const Error& error) -> int {
     return toInt(error.code);
 }
 
+auto Output::onCleanup(std::string name, std::function<void()> action) -> void {
+    std::lock_guard lock(m_mutex);
+    m_cleanup.emplace_back(std::move(name), std::move(action));
+}
+
+auto Output::runCleanup() -> void {
+    std::vector<std::pair<std::string, std::function<void()>>> actions;
+    {
+        std::lock_guard lock(m_mutex);
+        actions.swap(m_cleanup);
+    }
+    for (auto it = actions.rbegin(); it != actions.rend(); ++it) {
+        std::string failure;
+        try {
+            it->second();
+        } catch (const CliError& e) {
+            failure = e.error().message;
+        } catch (const std::exception& e) {
+            failure = e.what();
+        } catch (...) {
+            failure = "unknown exception";
+        }
+        if (!failure.empty()) {
+            Json d = Json::object();
+            d["cleanup"] = it->first;
+            warn("Cleanup '" + it->first + "' failed: " + failure, d);
+        }
+    }
+}
+
 }  // namespace rp::cli

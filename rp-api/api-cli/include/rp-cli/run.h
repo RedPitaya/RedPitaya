@@ -29,6 +29,9 @@ using Body = std::function<int(int argc, char** argv, Output& out)>;
 // 3. Error handling: CliError -> its code; std::exception and anything else -> E_INTERNAL.
 // 4. If the body returns without finishing the output: 0 -> success envelope; nonzero -> in JSON
 //    mode an E_GENERIC error envelope and exit code 1, in text mode the body's code unchanged.
+// 5. The cleanup actions (Output::onCleanup) run before that, on every ending.
+// 6. SIGINT/SIGTERM: the first asks the body to stop (wait.h) and ends in E_INTERRUPTED (130) after
+//    the cleanup; a second one ends the process at once with a prebuilt envelope, no cleanup.
 auto run(std::string_view tool, int argc, char** argv, const Body& body) -> int;
 
 // The tool's body with the parsed values.

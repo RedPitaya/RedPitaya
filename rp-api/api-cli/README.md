@@ -14,7 +14,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 
 | Library | What | Dependencies |
 |---|---|---|
-| `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `lint.h`, `version.h` | the C++20 standard library only |
+| `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `lint.h`, `units.h`, `wait.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
 | `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `fpga.h`: who holds the FPGA; `locks.h`, `lease.h`: subsystem locks and the lease of the board; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
 
@@ -92,6 +92,38 @@ An old tool can move step by step: `run(name, argc, argv, body)` without a table
 - positionals: the arguments of the action first, then the positional options; `--` ends the options;
   a negative number (`-0.5`) is a value, not an option;
 - `--help` and `--version` win over everything else (`acquire --help` without SIZE prints the help).
+
+## Values with units (`rp-cli/units.h`)
+
+- Every `Int`/`UInt`/`Float` option takes SI prefixes, case-sensitive as in SI: `1M`, `2.5k`,
+  `500m`, `100u` (or `µ`), `3n`; the option's unit may follow (`1MHz`, `500mV`). Plain numbers
+  (`1000000`, `1e6`) work as before. The range is checked after the conversion; `E_RANGE` details
+  carry `value` as written and `parsed`.
+- `Type::Duration`: `500ms`, `10s`, `2min`, `1h`; a bare number is seconds; `inf` if
+  `.allowInfinite()`. `values.get<Duration>("timeout")`; ranges and `--describe` in seconds.
+- `Type::Size`: a whole number, `k`/`M`/`G` = powers of 1024 (`16k` = 16384), `KiB`/`MiB`/`GiB`.
+- `Type::KeyValue`: `KEY=VALUE`, keys from `.choices()` (case-insensitive, canonical spelling),
+  usually `.repeatable()`: `values.getAll<KeyValue>("set")`.
+- `.requiresOption("burst")`, `.conflictsWith("freq")`: `E_PARAM` naming both forms; `--help` says
+  "Needs --burst" / "Not with --freq"; `--describe` lists `requires`, `conflicts`.
+- `--help` shows large and tiny bounds with SI prefixes (`[0..62.5M] (Hz)`), durations as `5s`.
+- `parseSi`, `parseDuration`, `parseSize`, `formatSi`, `formatDuration` for a tool's own text.
+
+## Waiting, signals, cleanup (`rp-cli/wait.h`)
+
+```cpp
+spec.addTimeoutOption("10s");                                   // --timeout TIME, inf allowed
+out.onCleanup("stop the generator", [] { rp_GenOutDisable(RP_CH_1); });
+waitUntil([] { return triggered(); }, Deadline::after(values.get<Duration>("timeout")), "the trigger");
+```
+
+- `waitUntil` polls until ready: `E_TIMEOUT` with `waiting_for`, `waited_s`, `timeout_s`, or
+  `E_INTERRUPTED` on a signal. Long loops call `checkInterrupted()`.
+- The first SIGINT/SIGTERM only asks the tool to stop: the stack unwinds, the cleanup actions run
+  (last added first; an exception becomes a warning), the envelope carries the warnings,
+  `details.cleanup` is `"done"`, the exit code 130 - also when the body ended normally after the
+  signal. A second signal ends the process at once without cleanup (`"skipped"`).
+- Cleanup runs before the envelope on every ending: register it, do not finish the output early.
 
 ## Exit codes
 

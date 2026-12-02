@@ -14,6 +14,8 @@
 #include <set>
 #include <utility>
 
+#include "rp-cli/units.h"
+
 namespace rp::cli {
 
 auto typeName(Type type) -> const char* {
@@ -34,6 +36,12 @@ auto typeName(Type type) -> const char* {
             return "enum";
         case Type::Path:
             return "path";
+        case Type::Duration:
+            return "duration";
+        case Type::Size:
+            return "size";
+        case Type::KeyValue:
+            return "key_value";
     }
     return "unknown";
 }
@@ -98,6 +106,18 @@ auto OptionSpec::range(Range range) -> OptionSpec& {
 }
 auto OptionSpec::range(std::optional<Range> range) -> OptionSpec& {
     m_range = range;
+    return *this;
+}
+auto OptionSpec::allowInfinite() -> OptionSpec& {
+    m_infinite = true;
+    return *this;
+}
+auto OptionSpec::requiresOption(std::string option) -> OptionSpec& {
+    m_requires.push_back(std::move(option));
+    return *this;
+}
+auto OptionSpec::conflictsWith(std::string option) -> OptionSpec& {
+    m_conflicts.push_back(std::move(option));
     return *this;
 }
 auto OptionSpec::choices(std::vector<std::string> choices) -> OptionSpec& {
@@ -177,6 +197,12 @@ auto OptionSpec::valueLabel() const -> std::string {
             return "PATH";
         case Type::String:
             return "TEXT";
+        case Type::Duration:
+            return "TIME";
+        case Type::Size:
+            return "SIZE";
+        case Type::KeyValue:
+            return "KEY=VALUE";
     }
     return "VALUE";
 }
@@ -290,6 +316,15 @@ auto ToolSpec::example(Example example) -> ToolSpec& {
     return *this;
 }
 
+auto ToolSpec::addTimeoutOption(std::string def) -> ToolSpec& {
+    option("timeout")
+        .type(Type::Duration)
+        .allowInfinite()
+        .def(std::move(def))
+        .help("How long to wait before giving up with E_TIMEOUT: 500ms, 10s, 2min");
+    return *this;
+}
+
 auto ToolSpec::boardModel(BoardModel model) -> ToolSpec& {
     m_model = std::move(model);
     m_modelProblem.clear();
@@ -382,7 +417,7 @@ auto ToolSpec::addStandardOptions() -> ToolSpec& {
 namespace {
 
 auto isNumeric(Type type) -> bool {
-    return type == Type::Int || type == Type::UInt || type == Type::Float;
+    return type == Type::Int || type == Type::UInt || type == Type::Float || type == Type::Duration || type == Type::Size;
 }
 
 // Names go into JSON (--describe, details) and into "--name": lowercase letters, digits, '_' and '-'.
@@ -445,6 +480,39 @@ auto defaultFits(const OptionSpec& o) -> std::string {
         case Type::String:
         case Type::Path:
             return std::holds_alternative<std::string>(v) ? "" : "default is not a string";
+        case Type::Duration: {
+            // seconds as a number, or a text like "5s"
+            std::optional<double> sec;
+            if (const auto* d = std::get_if<double>(&v)) {
+                sec = *d;
+            } else if (const auto* t = std::get_if<std::string>(&v)) {
+                sec = parseDuration(*t, o.infiniteAllowed());
+            }
+            if (!sec || *sec < 0 || (std::isinf(*sec) && !o.infiniteAllowed())) {
+                return "default is not a duration";
+            }
+            number = *sec;
+            numeric = !std::isinf(*sec);
+            break;
+        }
+        case Type::Size: {
+            std::optional<uint64_t> n;
+            if (const auto* u = std::get_if<uint64_t>(&v)) {
+                n = *u;
+            } else if (const auto* t = std::get_if<std::string>(&v)) {
+                n = parseSize(*t, o.unitName());
+            }
+            if (!n) {
+                return "default is not a size";
+            }
+            number = static_cast<double>(*n);
+            numeric = true;
+            break;
+        }
+        case Type::KeyValue: {
+            const auto* t = std::get_if<std::string>(&v);
+            return t != nullptr && t->find('=') != std::string::npos && t->find('=') > 0 ? "" : "default is not KEY=VALUE";
+        }
     }
     if (numeric && o.valueRange() && (number < o.valueRange()->min || number > o.valueRange()->max)) {
         return "default is out of range";
@@ -492,8 +560,21 @@ auto ToolSpec::validate() const -> std::vector<std::string> {
         if (o.helpText().empty() && !o.isHidden()) {
             problems.push_back(owner + " has no help");
         }
-        if (!o.choiceList().empty() && o.valueType() != Type::Enum) {
-            problems.push_back(owner + " has choices but is not an Enum");
+        if (!o.choiceList().empty() && o.valueType() != Type::Enum && o.valueType() != Type::KeyValue) {
+            problems.push_back(owner + " has choices but is not an Enum or a KeyValue");
+        }
+        if (o.infiniteAllowed() && o.valueType() != Type::Duration) {
+            problems.push_back(owner + " allows infinite but is not a Duration");
+        }
+        for (const auto& r : o.requiredOptions()) {
+            if (findOption(r) == nullptr || r == o.name()) {
+                problems.push_back(owner + " requires an unknown option '" + r + "'");
+            }
+        }
+        for (const auto& c : o.conflictingOptions()) {
+            if (findOption(c) == nullptr || c == o.name()) {
+                problems.push_back(owner + " conflicts with an unknown option '" + c + "'");
+            }
         }
         if (o.valueType() == Type::Enum && o.choiceList().empty()) {
             problems.push_back(owner + " is an Enum without choices");

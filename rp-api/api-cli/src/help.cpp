@@ -8,11 +8,14 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <map>
 #include <sstream>
 #include <vector>
 
+#include "rp-cli/parse.h"
+#include "rp-cli/units.h"
 #include "rp-cli/version.h"
 
 namespace rp::cli {
@@ -88,10 +91,24 @@ auto optionForms(const OptionSpec& o, bool anyShort) -> std::string {
     return s;
 }
 
+// A bound in --help: "62.5M" for a large or tiny number of a numeric option with a unit, "5s" for
+// a duration, as written otherwise ("86400", "16384").
+auto boundText(const OptionSpec& o, double v) -> std::string {
+    if (o.valueType() == Type::Duration) {
+        return formatDuration(v);
+    }
+    const double a = std::fabs(v);
+    const bool si = (o.valueType() == Type::Float || o.valueType() == Type::Int || o.valueType() == Type::UInt) && !o.unitName().empty();
+    if (si && (a >= 1e5 || (a > 0 && a < 1e-2))) {
+        return formatSi(v);
+    }
+    return numberText(v);
+}
+
 auto optionDetails(const OptionSpec& o) -> std::string {
     std::string s = o.helpText();
     if (o.valueRange()) {
-        s += " [" + numberText(o.valueRange()->min) + ".." + numberText(o.valueRange()->max) + "]";
+        s += " [" + boundText(o, o.valueRange()->min) + ".." + boundText(o, o.valueRange()->max) + "]";
     }
     if (!o.unitName().empty()) {
         s += " (" + o.unitName() + ")";
@@ -100,7 +117,17 @@ auto optionDetails(const OptionSpec& o) -> std::string {
         s += ". " + o.valueLabel() + ": " + join(o.choiceList(), ", ");
     }
     if (!std::holds_alternative<std::monostate>(o.defaultValue())) {
-        s += ". Default: " + valueToString(o.defaultValue());
+        const Value d = normalizedDefault(o);
+        s += ". Default: " + (o.valueType() == Type::Duration && std::holds_alternative<double>(d) ? formatDuration(std::get<double>(d)) : valueToString(d));
+    }
+    if (o.valueType() == Type::Duration && o.infiniteAllowed()) {
+        s += ". inf: no limit";
+    }
+    for (const auto& r : o.requiredOptions()) {
+        s += ". Needs --" + r;
+    }
+    for (const auto& c : o.conflictingOptions()) {
+        s += ". Not with --" + c;
     }
     if (o.positionalIndex()) {
         s += ". Also as positional argument " + std::to_string(*o.positionalIndex() + 1);

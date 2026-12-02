@@ -210,7 +210,7 @@ TEST(Help, GoldenText) {
         "  --stop             Stop the generator\n"
         "\n"
         "Options:\n"
-        "  -f, --freq X       Frequency [0..50000000] (Hz). Default: 1000\n"
+        "  -f, --freq X       Frequency [0..50M] (Hz). Default: 1000\n"
         "      --wave CHOICE  Waveform. CHOICE: sine, sqr\n"
         "\n"
         "Output:\n"

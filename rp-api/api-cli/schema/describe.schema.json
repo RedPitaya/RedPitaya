@@ -29,7 +29,7 @@
   "$defs": {
     "name": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
     "form": {"type": "string", "pattern": "^-[^\\s=]+$"},
-    "type": {"enum": ["flag", "bool", "int", "uint", "float", "string", "enum", "path"]},
+    "type": {"description": "duration: seconds (\"500ms\", \"5\"); size: a whole number, k = 1024 (\"16k\"); key_value: \"KEY=VALUE\", enum lists the keys; int, uint, float take SI prefixes (\"1M\", \"500m\")", "enum": ["flag", "bool", "int", "uint", "float", "string", "enum", "path", "duration", "size", "key_value"]},
     "kind": {"enum": ["read", "configure", "destructive"]},
     "numberOrNull": {"type": ["number", "null"]},
     "choices": {"oneOf": [{"type": "null"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}]},
@@ -50,7 +50,7 @@
     },
     "option": {
       "type": "object",
-      "required": ["name", "forms", "type", "unit", "minimum", "maximum", "enum", "default", "required", "repeatable", "positional", "attached_value", "kind", "group", "standard", "help", "deprecated"],
+      "required": ["name", "forms", "type", "unit", "minimum", "maximum", "enum", "default", "required", "repeatable", "positional", "attached_value", "kind", "group", "standard", "help", "deprecated", "requires", "conflicts", "infinite"],
       "additionalProperties": false,
       "properties": {
         "name": {"$ref": "#/$defs/name"},
@@ -69,7 +69,10 @@
         "group": {"type": ["string", "null"]},
         "standard": {"type": "boolean"},
         "help": {"type": "string", "minLength": 1},
-        "deprecated": {"$ref": "#/$defs/deprecation"}
+        "deprecated": {"$ref": "#/$defs/deprecation"},
+        "requires": {"description": "Options it must be given with", "type": "array", "items": {"$ref": "#/$defs/name"}},
+        "conflicts": {"description": "Options it must not be given with", "type": "array", "items": {"$ref": "#/$defs/name"}},
+        "infinite": {"description": "A duration that takes \"inf\" (no limit)", "type": "boolean"}
       }
     },
     "action": {

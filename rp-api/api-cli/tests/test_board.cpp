@@ -413,7 +413,7 @@ TEST(BoardSpec, RangesOfTheModelInParseHelpAndDescribe) {
 
     const std::string help = rp::cli::renderHelp(spec);
     EXPECT_NE(help.find("Ranges and choices for STEMlab 125-14 v1.1."), std::string::npos) << help;
-    EXPECT_NE(help.find("[0..62500000]"), std::string::npos) << help;
+    EXPECT_NE(help.find("[0..62.5M] (Hz)"), std::string::npos) << help;
 
     const auto d = rp::cli::describe(spec);
     EXPECT_EQ(d.at("model").at("id").asInt(), STEM_125_14_v1_1);

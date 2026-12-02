@@ -27,12 +27,14 @@
 
 namespace rp::cli {
 
-enum class Type { Flag, Bool, Int, UInt, Float, String, Enum, Path };
+// Int, UInt, Float take SI prefixes ("1M", "500m", units.h); Duration is seconds ("500ms", "5"),
+// Size a whole number with k = 1024 ("16k"), KeyValue "KEY=VALUE" (choices: the keys).
+enum class Type { Flag, Bool, Int, UInt, Float, String, Enum, Path, Duration, Size, KeyValue };
 // What an option or an action does to the board: only reads, changes the state, or is dangerous
 // (EEPROM, firmware, /etc). An MCP server does not offer Destructive ones.
 enum class Kind { Read, Configure, Destructive };
 
-auto typeName(Type type) -> const char*;  // "flag", "bool", "int", ...
+auto typeName(Type type) -> const char*;  // "flag", "bool", "int", ..., "duration", "size", "key_value"
 auto kindName(Kind kind) -> const char*;  // "read", "configure", "destructive"
 
 // An option or action that still works but should not be used any more. Using it adds a warning
@@ -75,7 +77,8 @@ class OptionSpec {
     auto unit(std::string unit) -> OptionSpec&;                     // "Hz", "V", "s", "samples"
     auto range(Range range) -> OptionSpec&;                         // numeric types
     auto range(std::optional<Range> range) -> OptionSpec&;          // nullopt: no range (model not known)
-    auto choices(std::vector<std::string> choices) -> OptionSpec&;  // Enum
+    auto choices(std::vector<std::string> choices) -> OptionSpec&;  // Enum; the keys of a KeyValue
+    auto allowInfinite() -> OptionSpec&;                            // Duration: "inf" is a value
     auto def(Value value) -> OptionSpec&;                           // default value
     auto required() -> OptionSpec&;
     auto repeatable() -> OptionSpec&;
@@ -89,6 +92,8 @@ class OptionSpec {
     auto hidden() -> OptionSpec&;
     auto standard() -> OptionSpec&;  // set by addStandardOptions()
     auto deprecated(Deprecation info) -> OptionSpec&;
+    auto requiresOption(std::string option) -> OptionSpec&;  // given only together with that option
+    auto conflictsWith(std::string option) -> OptionSpec&;   // never together with that option
 
     auto name() const -> const std::string& { return m_name; }
     auto shortLetter() const -> char { return m_short; }
@@ -110,6 +115,9 @@ class OptionSpec {
     auto isStandard() const -> bool { return m_standard; }
     auto deprecation() const -> const std::optional<Deprecation>& { return m_deprecation; }
     auto takesValue() const -> bool { return m_type != Type::Flag; }
+    auto infiniteAllowed() const -> bool { return m_infinite; }
+    auto requiredOptions() const -> const std::vector<std::string>& { return m_requires; }
+    auto conflictingOptions() const -> const std::vector<std::string>& { return m_conflicts; }
 
    private:
     std::string m_name;
@@ -131,6 +139,9 @@ class OptionSpec {
     bool m_hidden = false;
     bool m_standard = false;
     std::optional<Deprecation> m_deprecation;
+    bool m_infinite = false;
+    std::vector<std::string> m_requires;
+    std::vector<std::string> m_conflicts;
 };
 
 // A positional argument of an action ("-v KEY": key).
@@ -231,6 +242,9 @@ class ToolSpec {
     // use it). An option the tool has already declared under one of these names is kept: the tool
     // gives the name its own meaning, run() does not interpret it then.
     auto addStandardOptions() -> ToolSpec&;
+    // --timeout TIME for a tool that waits (a trigger, the end of a burst): a Duration, "inf" for no
+    // limit, `def` its default ("10s"). values.get<Duration>("timeout"), Deadline::after (wait.h).
+    auto addTimeoutOption(std::string def) -> ToolSpec&;
 
     auto name() const -> const std::string& { return m_name; }
     auto summary() const -> const std::string& { return m_summary; }

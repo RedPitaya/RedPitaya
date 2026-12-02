@@ -9,11 +9,13 @@
 #include <atomic>
 #include <cstring>
 #include <exception>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "rp-cli/describe.h"
 #include "rp-cli/help.h"
+#include "rp-cli/wait.h"
 
 #ifndef _WIN32
 #include <signal.h>
@@ -144,6 +146,12 @@ auto formatElapsed(const timespec& start, char* buffer, size_t size) -> size_t {
 }
 
 auto onTerminatingSignal(int signo) -> void {
+    // the first signal asks the tool to stop (wait.h): it cleans up and prints the envelope itself
+    if (detail::pendingSignal() == 0) {
+        detail::noteSignal(signo);
+        return;
+    }
+    // the second one: at once, without cleanup
     const Output* output = g_signal.output.load();
     if (output != nullptr && !output->finishing()) {
         if (g_signal.json) {
@@ -172,6 +180,7 @@ auto interruptedEnvelopePrefix(const std::string& tool, int signo, const char* n
     e["remedy"] = defaultRemedy(Exit::Interrupted);
     e["details"]["signal"] = signo;
     e["details"]["signal_name"] = name;
+    e["details"]["cleanup"] = "skipped";  // the second signal: the process ends at once
     env["warnings"] = Json::array();
     env["elapsed_s"] = 0;
     std::string text = toString(env);
@@ -191,8 +200,9 @@ class SignalGuard {
         ::clock_gettime(CLOCK_MONOTONIC, &g_signal.start);
         g_signal.jsonPrefixInt = interruptedEnvelopePrefix(output.tool(), SIGINT, "SIGINT");
         g_signal.jsonPrefixTerm = interruptedEnvelopePrefix(output.tool(), SIGTERM, "SIGTERM");
-        g_signal.textInt = output.tool() + ": error: Interrupted by SIGINT\n";
-        g_signal.textTerm = output.tool() + ": error: Interrupted by SIGTERM\n";
+        g_signal.textInt = output.tool() + ": error: Interrupted by SIGINT (a second signal: no cleanup)\n";
+        g_signal.textTerm = output.tool() + ": error: Interrupted by SIGTERM (a second signal: no cleanup)\n";
+        detail::resetSignal();
         g_signal.output.store(&output);
         install(SIGINT, m_oldInt, m_installedInt);
         install(SIGTERM, m_oldTerm, m_installedTerm);
@@ -244,8 +254,26 @@ namespace {
 
 // The body's code and exceptions into the exit code; prints the envelope if the body did not.
 auto complete(Output& output, const std::function<int()>& body) -> int {
+    // the cleanup actions, then: a signal came - E_INTERRUPTED (130), whatever the body ended with
+    const auto afterBody = [&output]() -> std::optional<int> {
+        output.runCleanup();
+        if (const int signo = detail::pendingSignal(); signo != 0) {
+            if (output.finished()) {
+                return toInt(Exit::Interrupted);  // the envelope was out before the signal
+            }
+            try {
+                detail::throwInterrupted(signo);
+            } catch (const CliError& e) {
+                return finishErrorNoThrow(output, e.error());
+            }
+        }
+        return std::nullopt;
+    };
     try {
         const int code = body();
+        if (const auto stopped = afterBody()) {
+            return *stopped;
+        }
         if (output.finished()) {
             return code;
         }
@@ -259,10 +287,21 @@ auto complete(Output& output, const std::function<int()>& body) -> int {
         }
         return code;
     } catch (const CliError& e) {
-        return finishErrorNoThrow(output, e.error());
+        const Error error = e.error();
+        if (const auto stopped = afterBody()) {
+            return *stopped;
+        }
+        return finishErrorNoThrow(output, error);
     } catch (const std::exception& e) {
-        return finishErrorNoThrow(output, Error{Exit::Internal, std::string("Unhandled exception: ") + e.what(), {}, Json::object()});
+        const std::string what = e.what();
+        if (const auto stopped = afterBody()) {
+            return *stopped;
+        }
+        return finishErrorNoThrow(output, Error{Exit::Internal, "Unhandled exception: " + what, {}, Json::object()});
     } catch (...) {
+        if (const auto stopped = afterBody()) {
+            return *stopped;
+        }
         return finishErrorNoThrow(output, Error{Exit::Internal, "Unhandled exception of unknown type", {}, Json::object()});
     }
 }

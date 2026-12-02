@@ -206,7 +206,10 @@ class DescribeChecker {
                     "group",
                     "standard",
                     "help",
-                    "deprecated"});
+                    "deprecated",
+                    "requires",
+                    "conflicts",
+                    "infinite"});
             name(o, p + ".name");
             forms(o, p);
             oneOf(o, p, "type", kTypes);
@@ -246,7 +249,7 @@ class DescribeChecker {
     }
 
    private:
-    inline static const std::vector<std::string> kTypes = {"flag", "bool", "int", "uint", "float", "string", "enum", "path"};
+    inline static const std::vector<std::string> kTypes = {"flag", "bool", "int", "uint", "float", "string", "enum", "path", "duration", "size", "key_value"};
 
     auto problem(const std::string& path, const std::string& what) -> void { m_problems.push_back(path + ": " + what); }
 
