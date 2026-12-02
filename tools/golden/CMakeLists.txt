@@ -37,8 +37,9 @@ add_executable(cli_describe_all
     cli_describe_all.cpp
     tools.cpp
     ${RP_ROOT}/tools/profiles/src/profiles_spec.cpp
-    ${RP_ROOT}/tools/lease/src/lease_spec.cpp)
-target_include_directories(cli_describe_all PRIVATE ${RP_ROOT}/tools/profiles/src ${RP_ROOT}/tools/lease/src)
+    ${RP_ROOT}/tools/lease/src/lease_spec.cpp
+    ${RP_ROOT}/tools/generate/src/gen_spec.cpp)
+target_include_directories(cli_describe_all PRIVATE ${RP_ROOT}/tools/profiles/src ${RP_ROOT}/tools/lease/src ${RP_ROOT}/tools/generate/src)
 target_link_libraries(cli_describe_all PRIVATE rp-cli-board rp-cli-core hw-profiles-host)
 target_compile_options(cli_describe_all PRIVATE -Wall -Wextra -Wpedantic -Werror)
 

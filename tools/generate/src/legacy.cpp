@@ -4,6 +4,11 @@
 #include <string.h>
 
 #include "generate.h"
+#include "gen_state.h"
+#include "legacy.h"
+
+#include <ctime>
+#include <unistd.h>
 
 // /** Maximal signal frequency [Hz] */
 uint32_t g_max_frequency = getMaxSpeed() / 2;
@@ -77,7 +82,67 @@ void usage() {
 }
 
 /** Signal generator main */
-int main(int argc, char* argv[]) {
+namespace {
+
+const char* waveformName(rp_waveform_t t) {
+    switch (t) {
+        case RP_WAVEFORM_SINE:
+            return "sine";
+        case RP_WAVEFORM_SQUARE:
+            return "square";
+        case RP_WAVEFORM_TRIANGLE:
+            return "triangle";
+        case RP_WAVEFORM_RAMP_UP:
+            return "ramp_up";
+        case RP_WAVEFORM_RAMP_DOWN:
+            return "ramp_down";
+        case RP_WAVEFORM_DC:
+            return "dc";
+        case RP_WAVEFORM_DC_NEG:
+            return "dc_neg";
+        case RP_WAVEFORM_NOISE:
+            return "noise";
+        case RP_WAVEFORM_SWEEP:
+            return "sweep";
+        default:
+            return "sine";
+    }
+}
+
+// What gen() set, as the named form records it (gen_state.h).
+void recordLegacyState(const config_t& c) {
+    gentool::ChannelState s;
+    s.channel = static_cast<int>(c.ch) + 1;
+    s.enabled = c.freq != 0;  // gen() leaves the output off at 0 Hz
+    s.waveform = c.arb.empty() ? waveformName(c.type) : "arbitrary";
+    if (!c.arb.empty()) {
+        s.arb = c.arb;
+    }
+    s.frequencyHz = c.freq;
+    if (c.arb.empty() && c.type == RP_WAVEFORM_SWEEP) {
+        s.sweepToHz = c.end_freq;
+        s.sweepMode = "log";
+        s.sweepDir = "up_down";
+    }
+    s.amplitudeVpp = c.amp;
+    s.offsetV = 0.0;
+    if (g_isLoadMode) {
+        s.load = c.load == RP_GEN_50Ohm ? "50ohm" : "hiz";
+    }
+    if (g_isGain) {
+        s.gain = c.gain == RP_GAIN_5X ? "x5" : "x1";
+    }
+    s.trigger = "internal";
+    s.calibration = c.calib;
+    s.setBy = "generate (positional form, pid " + std::to_string(::getpid()) + ")";
+    s.setAt = static_cast<int64_t>(std::time(nullptr));
+    gentool::writeState(s);
+}
+
+}  // namespace
+
+/** The old positional form, unchanged: the production scripts depend on its output and exit codes. */
+int legacyMain(int argc, char* argv[]) {
     loadARBList();
 
     auto channels = getChannels();
@@ -216,5 +281,9 @@ int main(int argc, char* argv[]) {
         return -1;
     }
 
-    return gen(config);
+    const int result = gen(config);
+    if (result == 0) {
+        recordLegacyState(config);  // for generate --status; nothing is printed
+    }
+    return result;
 }
