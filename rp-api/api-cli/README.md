@@ -17,6 +17,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 | `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `lint.h`, `units.h`, `wait.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
 | `rp-cli-files` | `files.h`: `--out`, atomic files, sending to a host over TCP, sha256, the BIN stream file and CSV | `rp-cli-core`, libcrypto (OpenSSL); `bin_lib` of `streaming_manager` (compiled in) |
+| `rp-cli-stats` | `stats.h`: the summary of a capture (levels, RMS, clipping, frequency, duty, period jitter, edges) and a min/max preview | `rp-cli-core` |
 | `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `fpga.h`: who holds the FPGA; `locks.h`, `lease.h`: subsystem locks and the lease of the board; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
 
 ## Using it in a tool
@@ -165,6 +166,26 @@ if (const auto target = files::outputTarget(values, outDecl)) {
 - `--sha256` computes the hash while writing (OpenSSL libcrypto, as `sha256sum`): `files[].sha256`, the
   same as `sha256sum` of the file; null without it. Off by default: it limits the rate to 38 MB/s on
   the A9, and a copy is already checked by `size_bytes`, ssh and TCP.
+
+## The summary of a capture (`rp-cli/stats.h`)
+
+```cpp
+const auto f = stats::declareFields(spec, "channels[]");   // the fields, in the table
+const auto r = stats::summarize(stats::Signal::counts(buf, n, rateHz, voltsPerCount, offsetV, 14));
+stats::write(out, f, channel, r);
+```
+
+- Two passes over the samples where they are (no copy): min, max, mean, RMS with and without the
+  DC part, peak-to-peak, clipped samples (at the smallest or largest code), a preview of 200 bins
+  (the min and the max of each: a single spike is kept); then the crossings.
+- Crossings: the level is the middle of min..max (or `Options::levelV`), the hysteresis 10 % of
+  peak-to-peak, kept inside the signal; the moment of a crossing is interpolated. The frequency is
+  that of the whole periods between the first and the last rising crossing (as the desktop
+  client); fewer than two: `null`. `period_jitter_s` (standard deviation of the periods) tells a
+  signal (small) from noise (as large as the period). `duty_pct`: the time above the level over the
+  whole periods.
+- `edgesOfBit`: the edges of one line of digital words (dio, la_capture), without hysteresis.
+- Speed on the A9: about 15 M samples/s; 16k samples well under 1 ms.
 
 ## Exit codes
 

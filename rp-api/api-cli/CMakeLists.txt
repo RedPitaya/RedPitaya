@@ -91,8 +91,15 @@ target_include_directories(rp-cli-files PUBLIC
     $<INSTALL_INTERFACE:include>)
 set_target_properties(rp-cli-files PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# The summary of a capture (levels, frequency, duty, edges, preview); no hardware, no dependencies.
+add_library(rp-cli-stats STATIC src/stats.cpp)
+target_link_libraries(rp-cli-stats PUBLIC rp-cli-core)
+set_target_properties(rp-cli-stats PROPERTIES POSITION_INDEPENDENT_CODE ON)
+# runs over every sample of a capture: -O2 even in the -Os release build
+set_source_files_properties(src/stats.cpp PROPERTIES COMPILE_OPTIONS "-O2")
+
 if(IS_INSTALL)
-    install(TARGETS rp-cli-core rp-cli-testing rp-cli-board rp-cli-files ARCHIVE DESTINATION ${INSTALL_DIR}/lib)
+    install(TARGETS rp-cli-core rp-cli-testing rp-cli-board rp-cli-files rp-cli-stats ARCHIVE DESTINATION ${INSTALL_DIR}/lib)
     install(DIRECTORY include/rp-cli DESTINATION ${INSTALL_DIR}/include)
     install(FILES ${RP_CLI_BIN_LIB_DIR}/bin_lib/bin_format.h ${RP_CLI_BIN_LIB_DIR}/bin_lib/bin_file.h DESTINATION ${INSTALL_DIR}/include/bin_lib)
 endif()
