@@ -240,6 +240,7 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
     uint32_t axiStart = 0, axiSize = 0;
     if (axi) {
         rp_AcqAxiGetMemoryRegion(&axiStart, &axiSize);
+        // the DMA area is split between the inputs: axiSize / channels bytes each, 2 bytes a sample
         const uint64_t max = axiSize / (2ull * facts.adcChannels);
         if (max == 0) {
             fail(Exit::Unsupported, "No DMA buffer for --axi on this board (rp_AcqAxiGetMemoryRegion)", detail("axi"));
@@ -305,7 +306,7 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         for (int i = 0; i < facts.adcChannels; ++i) {
             const auto c = static_cast<rp_channel_t>(i);
             RP_CLI_TRY(rp_AcqAxiSetTriggerDelay(c, static_cast<int32_t>(after)));
-            RP_CLI_TRY(rp_AcqAxiSetBufferSamples(c, axiStart + axiSize / 2 * static_cast<uint32_t>(i), static_cast<uint32_t>(n)));
+            RP_CLI_TRY(rp_AcqAxiSetBufferSamples(c, axiStart + axiSize / static_cast<uint32_t>(facts.adcChannels) * static_cast<uint32_t>(i), static_cast<uint32_t>(n)));
             RP_CLI_TRY(rp_AcqAxiEnable(c, true));
         }
     }
