@@ -1,0 +1,1060 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "dio",
+  "version": "",
+  "revision": "",
+  "summary": "Digital pins, LEDs and the slow analog inputs and outputs: read, set, pulse, wait, watch.",
+  "description": "The pins keep their state after dio ends. Names as in SCPI: DIO0_P, DIO3_N, LED5 (any case), AIN0, AOUT1. DIO0_P is also the external trigger input of the acquisition. The tool ends with E_BUSY while a web application, the SCPI server, the streaming server, the logic analyzer or another lease holds the board. pulse, wait and watch time in software: about 0.1-1 ms.",
+  "model": {
+    "id": 21,
+    "name": "STEMlab 125-14 Pro v2.0"
+  },
+  "actions": [
+    {
+      "name": "get",
+      "forms": [
+        "--get"
+      ],
+      "kind": "read",
+      "default": true,
+      "help": "Read the level and the direction of digital pins and LEDs",
+      "args": [
+        {
+          "name": "pin",
+          "type": "enum",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "LED0",
+            "LED1",
+            "LED2",
+            "LED3",
+            "LED4",
+            "LED5",
+            "LED6",
+            "LED7",
+            "DIO0_P",
+            "DIO1_P",
+            "DIO2_P",
+            "DIO3_P",
+            "DIO4_P",
+            "DIO5_P",
+            "DIO6_P",
+            "DIO7_P",
+            "DIO0_N",
+            "DIO1_N",
+            "DIO2_N",
+            "DIO3_N",
+            "DIO4_N",
+            "DIO5_N",
+            "DIO6_N",
+            "DIO7_N"
+          ],
+          "help": "Pins to read (all by default)"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "set",
+      "forms": [
+        "--set"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Drive digital pins and LEDs",
+      "args": [
+        {
+          "name": "pin",
+          "type": "key_value",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "LED0",
+            "LED1",
+            "LED2",
+            "LED3",
+            "LED4",
+            "LED5",
+            "LED6",
+            "LED7",
+            "DIO0_P",
+            "DIO1_P",
+            "DIO2_P",
+            "DIO3_P",
+            "DIO4_P",
+            "DIO5_P",
+            "DIO6_P",
+            "DIO7_P",
+            "DIO0_N",
+            "DIO1_N",
+            "DIO2_N",
+            "DIO3_N",
+            "DIO4_N",
+            "DIO5_N",
+            "DIO6_N",
+            "DIO7_N"
+          ],
+          "help": "PIN=0|1: the pin becomes an output"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "dir",
+      "forms": [
+        "--dir"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Set the direction of digital pins",
+      "args": [
+        {
+          "name": "pin",
+          "type": "key_value",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "LED0",
+            "LED1",
+            "LED2",
+            "LED3",
+            "LED4",
+            "LED5",
+            "LED6",
+            "LED7",
+            "DIO0_P",
+            "DIO1_P",
+            "DIO2_P",
+            "DIO3_P",
+            "DIO4_P",
+            "DIO5_P",
+            "DIO6_P",
+            "DIO7_P",
+            "DIO0_N",
+            "DIO1_N",
+            "DIO2_N",
+            "DIO3_N",
+            "DIO4_N",
+            "DIO5_N",
+            "DIO6_N",
+            "DIO7_N"
+          ],
+          "help": "PIN=in|out"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "reset",
+      "forms": [
+        "--reset"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Every digital pin an input, every LED off (rp_DpinReset)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "pulse",
+      "forms": [
+        "--pulse"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Pulse an output: --width at the --active level, --count times every --period; it ends at the idle level",
+      "args": [
+        {
+          "name": "pin",
+          "type": "enum",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "LED0",
+            "LED1",
+            "LED2",
+            "LED3",
+            "LED4",
+            "LED5",
+            "LED6",
+            "LED7",
+            "DIO0_P",
+            "DIO1_P",
+            "DIO2_P",
+            "DIO3_P",
+            "DIO4_P",
+            "DIO5_P",
+            "DIO6_P",
+            "DIO7_P",
+            "DIO0_N",
+            "DIO1_N",
+            "DIO2_N",
+            "DIO3_N",
+            "DIO4_N",
+            "DIO5_N",
+            "DIO6_N",
+            "DIO7_N"
+          ],
+          "help": "The pin to pulse"
+        }
+      ],
+      "options": [
+        "width",
+        "count",
+        "period",
+        "active"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "wait",
+      "forms": [
+        "--wait"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Wait until a pin has the level (E_TIMEOUT after --timeout)",
+      "args": [
+        {
+          "name": "pin",
+          "type": "key_value",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "LED0",
+            "LED1",
+            "LED2",
+            "LED3",
+            "LED4",
+            "LED5",
+            "LED6",
+            "LED7",
+            "DIO0_P",
+            "DIO1_P",
+            "DIO2_P",
+            "DIO3_P",
+            "DIO4_P",
+            "DIO5_P",
+            "DIO6_P",
+            "DIO7_P",
+            "DIO0_N",
+            "DIO1_N",
+            "DIO2_N",
+            "DIO3_N",
+            "DIO4_N",
+            "DIO5_N",
+            "DIO6_N",
+            "DIO7_N"
+          ],
+          "help": "PIN=0|1: the level to wait for on an input"
+        }
+      ],
+      "options": [
+        "timeout"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "watch",
+      "forms": [
+        "--watch"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Record the changes of pins with their time for --duration",
+      "args": [
+        {
+          "name": "pin",
+          "type": "enum",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "LED0",
+            "LED1",
+            "LED2",
+            "LED3",
+            "LED4",
+            "LED5",
+            "LED6",
+            "LED7",
+            "DIO0_P",
+            "DIO1_P",
+            "DIO2_P",
+            "DIO3_P",
+            "DIO4_P",
+            "DIO5_P",
+            "DIO6_P",
+            "DIO7_P",
+            "DIO0_N",
+            "DIO1_N",
+            "DIO2_N",
+            "DIO3_N",
+            "DIO4_N",
+            "DIO5_N",
+            "DIO6_N",
+            "DIO7_N"
+          ],
+          "help": "Pins to watch (every DIO by default)"
+        }
+      ],
+      "options": [
+        "duration"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "ain",
+      "forms": [
+        "--ain"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Read the slow analog inputs",
+      "args": [
+        {
+          "name": "input",
+          "type": "enum",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "AIN0",
+            "AIN1",
+            "AIN2",
+            "AIN3"
+          ],
+          "help": "Inputs to read (all by default)"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "aout",
+      "forms": [
+        "--aout"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Set the slow analog outputs, or read what they are set to",
+      "args": [
+        {
+          "name": "output",
+          "type": "key_value",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "AOUT0",
+            "AOUT1",
+            "AOUT2",
+            "AOUT3"
+          ],
+          "help": "AOUTn=VOLTS; none: read them"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "width",
+      "forms": [
+        "--width"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 0.000001,
+      "maximum": 3600,
+      "enum": null,
+      "default": 0.01,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Length of a pulse",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "count",
+      "forms": [
+        "--count"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 1000000,
+      "enum": null,
+      "default": 1,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Pulses",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "period",
+      "forms": [
+        "--period"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 0.000002,
+      "maximum": 3600,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "From the start of a pulse to the next (default twice --width)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "active",
+      "forms": [
+        "--active"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "high",
+        "low"
+      ],
+      "default": "high",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "The level of a pulse; the pin idles at the other one",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "duration",
+      "forms": [
+        "--duration"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 0.001,
+      "maximum": 3600,
+      "enum": null,
+      "default": 1,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "How long to watch",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "timeout",
+      "forms": [
+        "--timeout"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": 10,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "How long to wait before giving up with E_TIMEOUT: 500ms, 10s, 2min",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": true
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "pins[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "get",
+      "help": "DIO0_P .., DIO0_N .., LED0 .."
+    },
+    {
+      "path": "pins[].direction",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "get",
+      "help": "in or out (a LED is always out)"
+    },
+    {
+      "path": "pins[].level",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "get",
+      "help": "0 or 1: the level on the pin (of an output: the one it drives)"
+    },
+    {
+      "path": "pins[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "set",
+      "help": "DIO0_P .., DIO0_N .., LED0 .."
+    },
+    {
+      "path": "pins[].direction",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "set",
+      "help": "in or out (a LED is always out)"
+    },
+    {
+      "path": "pins[].level",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "set",
+      "help": "0 or 1: the level on the pin (of an output: the one it drives)"
+    },
+    {
+      "path": "pins[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "dir",
+      "help": "DIO0_P .., DIO0_N .., LED0 .."
+    },
+    {
+      "path": "pins[].direction",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "dir",
+      "help": "in or out (a LED is always out)"
+    },
+    {
+      "path": "pins[].level",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "dir",
+      "help": "0 or 1: the level on the pin (of an output: the one it drives)"
+    },
+    {
+      "path": "pins[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "reset",
+      "help": "DIO0_P .., DIO0_N .., LED0 .."
+    },
+    {
+      "path": "pins[].direction",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "reset",
+      "help": "in or out (a LED is always out)"
+    },
+    {
+      "path": "pins[].level",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "reset",
+      "help": "0 or 1: the level on the pin (of an output: the one it drives)"
+    },
+    {
+      "path": "pin",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "pulse",
+      "help": "The pulsed pin"
+    },
+    {
+      "path": "active",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "pulse",
+      "help": "high or low"
+    },
+    {
+      "path": "count",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "pulse",
+      "help": "Pulses given"
+    },
+    {
+      "path": "width_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "pulse",
+      "help": "Length of a pulse"
+    },
+    {
+      "path": "period_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "pulse",
+      "help": "Period of the pulses"
+    },
+    {
+      "path": "took_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "pulse",
+      "help": "From the first edge to the last"
+    },
+    {
+      "path": "pin",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "wait",
+      "help": "The pin"
+    },
+    {
+      "path": "level",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "wait",
+      "help": "The level it reached"
+    },
+    {
+      "path": "waited_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "wait",
+      "help": "How long it took"
+    },
+    {
+      "path": "duration_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "watch",
+      "help": "How long the pins were watched"
+    },
+    {
+      "path": "polls",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "watch",
+      "help": "Readings of the pins"
+    },
+    {
+      "path": "start[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "watch",
+      "help": "A watched pin"
+    },
+    {
+      "path": "start[].level",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "watch",
+      "help": "Its level at the start"
+    },
+    {
+      "path": "changes[].time_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "watch",
+      "help": "When it changed, from the start"
+    },
+    {
+      "path": "changes[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "watch",
+      "help": "The pin"
+    },
+    {
+      "path": "changes[].level",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "watch",
+      "help": "Its new level"
+    },
+    {
+      "path": "truncated",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "watch",
+      "help": "More than 10000 changes: the rest is left out"
+    },
+    {
+      "path": "inputs[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "ain",
+      "help": "AIN0 .."
+    },
+    {
+      "path": "inputs[].value_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "ain",
+      "help": "Voltage"
+    },
+    {
+      "path": "inputs[].raw",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "ain",
+      "help": "Converter code"
+    },
+    {
+      "path": "outputs[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "aout",
+      "help": "AOUT0 .."
+    },
+    {
+      "path": "outputs[].value_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "aout",
+      "help": "Voltage it is set to"
+    },
+    {
+      "path": "outputs[].raw",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "aout",
+      "help": "Converter code"
+    },
+    {
+      "path": "outputs[].min_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "aout",
+      "help": "Lowest voltage of the output"
+    },
+    {
+      "path": "outputs[].max_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "aout",
+      "help": "Highest voltage of the output"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 5,
+      "name": "E_TIMEOUT",
+      "remedy": "The event did not happen in time: increase --timeout or check the signal."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "Every digital pin and LED: level and direction",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--set DIO0_N=1 LED1=1",
+      "help": "Drive DIO0_N high and turn LED1 on",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--pulse DIO2_N --width 5ms --count 3 --period 20ms",
+      "help": "Three 5 ms pulses, 20 ms apart",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--wait DIO0_P=1 --timeout 5s --json",
+      "help": "Wait at most 5 s for DIO0_P to go high",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--watch DIO0_P DIO1_P --duration 2s --json",
+      "help": "The changes of two inputs over 2 s",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--ain --json",
+      "help": "The slow analog inputs",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--aout AOUT0=0.5 AOUT1=1.2",
+      "help": "Set two slow analog outputs",
+      "runnable_on_mock": false
+    }
+  ]
+}
