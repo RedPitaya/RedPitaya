@@ -10,6 +10,7 @@
 
 #include "tools.h"
 
+#include "acq_spec.h"
 #include "gen_spec.h"
 #include "lease_spec.h"
 #include "profiles_spec.h"
@@ -21,6 +22,7 @@ auto tools() -> std::vector<Tool> {
         {"profiles", [](const rp::cli::board::Context&) { return profiles::makeProfiles().spec; }},
         {"lease", [](const rp::cli::board::Context&) { return lease::makeLease().spec; }},
         {"generate", [](const rp::cli::board::Context& ctx) { return gentool::makeGenerate(ctx).spec; }},
+        {"acquire", [](const rp::cli::board::Context& ctx) { return acqtool::makeAcquire(ctx).spec; }},
     };
 }
 

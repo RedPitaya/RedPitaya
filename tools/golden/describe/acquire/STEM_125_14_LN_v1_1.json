@@ -1,0 +1,1099 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "acquire",
+  "version": "",
+  "revision": "",
+  "summary": "Capture the fast ADC inputs: wait for a trigger, return a summary, write the samples to a file.",
+  "description": "The old form (short options, SIZE DEC and the old long options) works as before, by the old code; an option the old tool does not know (--samples, --json, --out, ...) selects the named form. The named form waits for the trigger at most --timeout (E_TIMEOUT), does not reset the generator, and ends with E_BUSY while a web application, the SCPI server, the streaming server or another lease holds the board. Without --json it prints the samples in volts, a column per channel; with --out the samples go to the file and the summary to the terminal.",
+  "model": {
+    "id": 5,
+    "name": "STEMlab 125-14 LN v1.1"
+  },
+  "actions": [],
+  "options": [
+    {
+      "name": "samples",
+      "forms": [
+        "-n",
+        "--samples"
+      ],
+      "type": "size",
+      "unit": "samples",
+      "minimum": 1,
+      "maximum": 67108864,
+      "enum": null,
+      "default": 16384,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Samples per channel: up to 16384, with --axi up to the DMA buffer of the board",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "decimation",
+      "forms": [
+        "--decimation"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 65536,
+      "enum": null,
+      "default": 1,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "1, 2, 4, 8, 16, 17 ... 65536: the sample rate is the ADC rate / decimation",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "channel",
+      "forms": [
+        "--channel"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "1",
+        "2",
+        "all"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": true,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Inputs in the result and the file (all by default); every input is captured",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "gain",
+      "forms": [
+        "--gain"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "lv",
+        "hv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Input range of every input: lv (1:1, about +-1 V) or hv (1:20, about +-20 V)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "gain1",
+      "forms": [
+        "--gain1"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "lv",
+        "hv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Input range of input 1",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "gain"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "gain2",
+      "forms": [
+        "--gain2"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "lv",
+        "hv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Input range of input 2",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "gain"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "trigger",
+      "forms": [
+        "-t",
+        "--trigger"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "now",
+        "ch1_pe",
+        "ch1_ne",
+        "ch1_ae",
+        "ch2_pe",
+        "ch2_ne",
+        "ch2_ae",
+        "ext_pe",
+        "ext_ne",
+        "ext_ae"
+      ],
+      "default": "now",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "What starts the capture: now, an input crossing --level (pe rising, ne falling, ae either) or the external trigger (DIO0_P)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "level",
+      "forms": [
+        "-l",
+        "--level"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": 0,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "Trigger level of the input (or of the external trigger)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "hysteresis",
+      "forms": [
+        "--hysteresis"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": 0,
+      "maximum": 20,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "Trigger hysteresis (librp default if not given)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "pre_trigger",
+      "forms": [
+        "--pre_trigger",
+        "--pre-trigger"
+      ],
+      "type": "size",
+      "unit": "samples",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": 0,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "Samples before the trigger in the capture (0: the capture starts at the trigger, as the old form)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "calibration",
+      "forms": [
+        "--calibration"
+      ],
+      "type": "bool",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": true,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Use the calibration of the board",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "equalization",
+      "forms": [
+        "--equalization"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Equalization filter in the FPGA (models with the filter)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "shaping",
+      "forms": [
+        "--shaping"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Shaping filter in the FPGA (models with the filter)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "bypass",
+      "forms": [
+        "--bypass"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Bypass the filters in the FPGA",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "bits16",
+      "forms": [
+        "--bits16",
+        "--16bit"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "16 bit samples (models that have the mode)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "axi",
+      "forms": [
+        "--axi"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Capture into the DMA buffer: more than 16384 samples",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "int",
+      "forms": [
+        "--int"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Wait for the trigger and the end by the interrupt instead of polling",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "timeout",
+      "forms": [
+        "--timeout"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": 10,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "How long to wait before giving up with E_TIMEOUT: 500ms, 10s, 2min",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": true
+    },
+    {
+      "name": "out",
+      "forms": [
+        "--out"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Write the data to this file on the board (whole or not at all), or send it to a host: tcp://HOST:PORT. Without it the result has only the summary",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "format",
+      "forms": [
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "bin",
+        "csv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Format of --out (bin, csv); by default from the extension, else bin",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "force",
+      "forms": [
+        "--force"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Replace a file that is there",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "sha256",
+      "forms": [
+        "--sha256"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Compute the SHA-256 of the data (files[].sha256; slower: 38 MB/s on the board)",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
+    },
+    {
+      "path": "files[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "bin (the BIN stream file of rpsa_client) or csv"
+    },
+    {
+      "path": "files[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": null,
+      "help": "Bytes written or sent"
+    },
+    {
+      "path": "files[].sha256",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
+    },
+    {
+      "path": "capture.samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples per channel"
+    },
+    {
+      "path": "capture.decimation",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Decimation"
+    },
+    {
+      "path": "capture.rate_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": null,
+      "help": "Sample rate: ADC rate / decimation"
+    },
+    {
+      "path": "capture.trigger",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Trigger source"
+    },
+    {
+      "path": "capture.level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Trigger level"
+    },
+    {
+      "path": "capture.pre_trigger_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples before the trigger"
+    },
+    {
+      "path": "capture.waited_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": null,
+      "help": "From the start of the acquisition to the end of the capture"
+    },
+    {
+      "path": "capture.axi",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Captured into the DMA buffer"
+    },
+    {
+      "path": "capture.bits16",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "16 bit samples"
+    },
+    {
+      "path": "capture.calibration",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The calibration of the board was used"
+    },
+    {
+      "path": "channels[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Input"
+    },
+    {
+      "path": "channels[].gain",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "lv or hv; null on a model without the setting"
+    },
+    {
+      "path": "channels[].coupling",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "ac or dc; null on a model without the setting"
+    },
+    {
+      "path": "channels[].samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples of the capture"
+    },
+    {
+      "path": "channels[].min_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Minimum"
+    },
+    {
+      "path": "channels[].max_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Maximum"
+    },
+    {
+      "path": "channels[].mean_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Mean (the DC part)"
+    },
+    {
+      "path": "channels[].rms_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "RMS with the DC part"
+    },
+    {
+      "path": "channels[].ac_rms_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "RMS without the DC part (standard deviation)"
+    },
+    {
+      "path": "channels[].peak_to_peak_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Maximum - minimum"
+    },
+    {
+      "path": "channels[].clipped_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples at the end of the input range: the input is overloaded"
+    },
+    {
+      "path": "channels[].level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "The level of the crossings (the middle of min..max unless given)"
+    },
+    {
+      "path": "channels[].hysteresis_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Hysteresis of the crossings (10 % of peak-to-peak)"
+    },
+    {
+      "path": "channels[].rising_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Rising crossings of the level"
+    },
+    {
+      "path": "channels[].falling_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Falling crossings of the level"
+    },
+    {
+      "path": "channels[].frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": null,
+      "help": "From the whole periods between the rising crossings; null under two crossings"
+    },
+    {
+      "path": "channels[].periods",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Whole periods of the frequency estimate"
+    },
+    {
+      "path": "channels[].period_jitter_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": null,
+      "help": "Standard deviation of the periods: small for a signal, large for noise; null under three crossings"
+    },
+    {
+      "path": "channels[].duty_pct",
+      "type": "float",
+      "unit": "%",
+      "nullable": true,
+      "action": null,
+      "help": "The time above the level over the whole periods; null under two crossings"
+    },
+    {
+      "path": "channels[].preview.min_v[]",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Preview: the minimum of each of up to 200 equal bins of the capture"
+    },
+    {
+      "path": "channels[].preview.max_v[]",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Preview: the maximum of each bin"
+    },
+    {
+      "path": "channels[].preview.bin_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": null,
+      "help": "The length of a preview bin; null if the rate is not known"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 5,
+      "name": "E_TIMEOUT",
+      "remedy": "The event did not happen in time: increase --timeout or check the signal."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 7,
+      "name": "E_UNSUPPORTED",
+      "remedy": "This board model does not have the function: see 'profiles --json'."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "16384 samples of every input now: levels, frequency, preview",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-n 16384 --decimation 8 -t ch1_pe -l 0.1 --timeout 2s --json",
+      "help": "Wait at most 2 s for a rising edge of input 1 at 0.1 V",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--decimation 64 --out /root/cap.bin --json",
+      "help": "Write the samples to a BIN file (rpsa_client -c converts it)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--axi --samples 1M --out tcp://192.168.1.10:9000 --json",
+      "help": "A million samples per input into the DMA buffer, sent to a host",
+      "runnable_on_mock": false
+    }
+  ]
+}

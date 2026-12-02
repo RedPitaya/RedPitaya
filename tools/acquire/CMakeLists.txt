@@ -10,6 +10,20 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
 
 project(acquire)
 
+option(BUILD_UNIT_TESTS "Build and run the unit tests (host only)" OFF)
+
+## On the board (ARM) the tool itself is built. On the build host only the unit tests of the parts
+## without librp (the option table, the choice of the form).
+if(NOT ${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm")
+    if(BUILD_UNIT_TESTS AND NOT CMAKE_CROSSCOMPILING)
+        enable_testing()
+        add_subdirectory(tests)
+    else()
+        message(STATUS "acquire: nothing to build on ${CMAKE_SYSTEM_PROCESSOR} without BUILD_UNIT_TESTS")
+    endif()
+    return()
+endif()
+
 if(NOT DEFINED INSTALL_DIR)
     message(FATAL_ERROR,"Installation path not set.")
 endif()
@@ -57,6 +71,8 @@ file(GLOB RP_HEADERS "src/*.h")
 add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC)
 add_compile_definitions(ARCH_ARM)
 add_compile_options($<$<CONFIG:Debug>:-DTRACE_ENABLE>)
+# -Wno-psabi: GCC notes about the ARM ABI change of GCC 7.1 (rp-cli JSON templates)
+add_compile_options(-Wno-psabi)
 add_compile_options(-Wall -Wpedantic -Wextra -DVERSION=${VERSION} -DREVISION=${REVISION} $<$<CONFIG:Debug>:-g3> $<$<CONFIG:Release>:-Os>  -ffunction-sections -fdata-sections)
 
 
@@ -64,6 +80,9 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_directories(${PROJECT_NAME} PRIVATE ${INSTALL_DIR}/lib)
 
+# the named form (rp-api/api-cli): option table, board, files (libcrypto), summary; the old form
+# needs none of them
+target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-board rp-cli-files rp-cli-stats rp-cli-core crypto)
 target_link_libraries(${PROJECT_NAME} PRIVATE rp rp-hw-calib rp-hw-profiles)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE rp-hw rp-i2c rp-spi rp-gpio)

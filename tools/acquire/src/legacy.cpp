@@ -16,6 +16,7 @@
 
 #include "api250-12/rp-spi.h"
 #include "common/version.h"
+#include "legacy.h"
 #include "options.h"
 #include "rp.h"
 #include "rp_hw_calib.h"
@@ -66,8 +67,8 @@ typedef struct {
     uint32_t kk;
 } ecu_shape_filter_t;
 
-/** Acquire utility main */
-int main(int argc, char* argv[]) {
+/** The old acquire, unchanged: the forms of the production scripts (main.cpp chooses it) */
+int legacyMain(int argc, char* argv[]) {
 
     g_argv0 = argv[0];
     auto option = parse(argc, argv);
