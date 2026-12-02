@@ -244,8 +244,9 @@ auto fpgaHolders(const FpgaState& st, std::string_view needed, std::string_view 
         holders.push_back(leaseAsHolder(*st.lease, st.now));
     }
     if (st.webApp) {
-        Holder h{"web_app", "The FPGA is used by " + webAppName(*st.webApp),
-                 "Close the application in the web interface, or stop it: curl http://localhost/bazaar?stop=", Json::object()};
+        // the id names the application to stop; a bazaar that does not say it: the id of its folder
+        const std::string stop = "curl http://localhost/bazaar?stop=" + st.webApp->id.value_or("<id of the application>");
+        Holder h{"web_app", "The FPGA is used by " + webAppName(*st.webApp), "Close the application in the web interface, or stop it: " + stop, Json::object()};
         h.details["holder"] = h.kind;
         h.details["app"] = orNull(st.webApp->id);
         h.details["title"] = orNull(st.webApp->title);

@@ -96,7 +96,7 @@ TEST(Fpga, WebApplicationWithItsName) {
     const auto e = busy(b);
     EXPECT_EQ(e.code, Exit::Busy);
     EXPECT_EQ(e.message, "The FPGA is used by the web application 'Oscilloscope' (scopegenpro)");
-    EXPECT_NE(e.remedy.find("bazaar?stop="), std::string::npos);
+    EXPECT_NE(e.remedy.find("bazaar?stop=scopegenpro"), std::string::npos) << e.remedy;
     EXPECT_EQ(e.details.at("holder").asString(), "web_app");
     EXPECT_EQ(e.details.at("app").asString(), "scopegenpro");
     EXPECT_EQ(e.details.at("since").asInt(), 1764570000);
