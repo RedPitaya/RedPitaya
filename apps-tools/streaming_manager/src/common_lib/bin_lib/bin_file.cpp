@@ -27,6 +27,9 @@ auto bin_lib::fileHeader(const FileInfo& info) -> std::vector<uint8_t> {
         c.sampleType = static_cast<uint8_t>(info.channels[i].type);
         c.flags = info.channels[i].flags;
         c.adcBits = info.channels[i].adcBits;
+        c.gain = static_cast<uint8_t>(info.channels[i].gain);
+        c.voltsPerCount = info.channels[i].voltsPerCount;
+        c.offsetV = info.channels[i].offsetV;
         std::memcpy(out.data() + sizeof(FileHeader) + i * sizeof(ChannelEntry), &c, sizeof(c));
     }
     return out;
@@ -112,6 +115,9 @@ auto FileReader::open(const std::string& path) -> bool {
         ci.type = static_cast<SampleType>(c.sampleType);
         ci.flags = c.flags;
         ci.adcBits = c.adcBits;
+        ci.gain = static_cast<InputGain>(c.gain);
+        ci.voltsPerCount = c.voltsPerCount;
+        ci.offsetV = c.offsetV;
         m_info.channels.push_back(ci);
     }
     m_firstBlock = h.headerSize;

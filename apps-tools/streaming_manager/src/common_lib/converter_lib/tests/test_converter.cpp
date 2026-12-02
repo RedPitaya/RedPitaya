@@ -67,6 +67,27 @@ TEST(ConvertToCSV, ARowPerSampleWithTheIndexAndTheLostSamples) {
     EXPECT_EQ(ReadText(Path("rec.csv")), "1,1,-1\n2,2,-2\n3,-,-\n4,11,-11\n5,12,-12\n") << "the lost sample where it was lost, before its pack";
 }
 
+TEST(ConvertToCSV, AChannelWithAScaleIsInVolts) {
+    const auto bin = Path("scaled.bin");
+    bin_lib::FileInfo info;
+    info.clock = 125000000;
+    info.channels = {{1, bin_lib::SampleType::INT16, bin_lib::CHANNEL_FLAG_SCALE, 14, bin_lib::InputGain::LV, 0.5f, 0.25f},
+                     {2, bin_lib::SampleType::INT16, 0, 14}};
+    auto out = bin_lib::fileHeader(info);
+    for (uint8_t c = 0; c < 2; c++) {
+        const int16_t s[2] = {2, -4};
+        bin_lib::BlockInfo b;
+        b.channel = c;
+        b.samples = 2;
+        bin_lib::appendBlock(out, b, s, sizeof(s));
+    }
+    std::ofstream(bin, std::ios::binary | std::ios::trunc).write(reinterpret_cast<const char*>(out.data()), static_cast<std::streamsize>(out.size()));
+    converter_lib::CConverter c;
+    c.setCSVHeader(true);
+    ASSERT_TRUE(c.convertToCSV(bin, "", FH_CSV_NONE));
+    EXPECT_EQ(ReadText(Path("scaled.csv")), "ch1_v,ch2\n1.25,2\n-1.75,-4\n") << "volts = counts * scale + offset; channel 2 stays in counts";
+}
+
 TEST(ConvertToCSV, TheTimeComesFromTheStartAndThePosition) {
     const auto bin = Path("time.bin");
     WriteRecording(bin, 1000000000);

@@ -158,7 +158,14 @@ auto nextPack(bin_lib::FileReader& reader, Pack& pack, bin_lib::BlockInfo& held,
     return !pack.blocks.empty();
 }
 
-auto printSample(std::ostream& out, const uint8_t* data, uint64_t i, bin_lib::SampleType type) -> void {
+auto printSample(std::ostream& out, const uint8_t* data, uint64_t i, const bin_lib::ChannelInfo& channel) -> void {
+    const auto type = channel.type;
+    if ((channel.flags & bin_lib::CHANNEL_FLAG_SCALE) != 0 && (type == bin_lib::SampleType::INT8 || type == bin_lib::SampleType::INT16)) {
+        // a file of the console tools: the counts with their scale, written as volts
+        const double raw = type == bin_lib::SampleType::INT8 ? reinterpret_cast<const int8_t*>(data)[i] : reinterpret_cast<const int16_t*>(data)[i];
+        out << raw * channel.voltsPerCount + channel.offsetV;
+        return;
+    }
     switch (type) {
         case bin_lib::SampleType::INT8:
             out << static_cast<int>(reinterpret_cast<const int8_t*>(data)[i]);
@@ -222,7 +229,7 @@ auto packToCSV(std::ostream& out, const bin_lib::FileInfo& info, const Pack& pac
             comma = true;
             const uint64_t skip = block[c]->lost + block[c]->wait;
             if (i >= skip && i - skip < block[c]->samples)
-                printSample(out, data[c], i - skip, info.channels[c].type);
+                printSample(out, data[c], i - skip, info.channels[c]);
             else
                 out << "-";
         }
@@ -246,7 +253,7 @@ auto csvHead(const bin_lib::FileInfo& info, FH_CSVMode mode, const std::vector<b
     }
     for (size_t c = 0; c < info.channels.size(); c++)
         if (keep[c])
-            add("ch" + std::to_string(info.channels[c].id));
+            add("ch" + std::to_string(info.channels[c].id) + ((info.channels[c].flags & bin_lib::CHANNEL_FLAG_SCALE) != 0 ? "_v" : ""));
     return h + "\n";
 }
 

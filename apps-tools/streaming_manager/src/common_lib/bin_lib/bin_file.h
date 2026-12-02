@@ -16,6 +16,10 @@ struct ChannelInfo {
     SampleType type = SampleType::INT16;
     uint16_t flags = 0;
     uint8_t adcBits = 0;
+    InputGain gain = InputGain::UNKNOWN;
+    // with CHANNEL_FLAG_SCALE in flags: volts = sample * voltsPerCount + offsetV
+    float voltsPerCount = 0;
+    float offsetV = 0;
 };
 
 struct FileInfo {

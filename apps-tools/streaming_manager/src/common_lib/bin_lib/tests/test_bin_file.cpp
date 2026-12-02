@@ -83,6 +83,22 @@ TEST_F(BinFile, TheHeaderIsReadBack) {
     EXPECT_EQ(info.channels[1].adcBits, 14);
 }
 
+TEST_F(BinFile, TheScaleOfAChannelIsReadBack) {
+    FileInfo info;
+    info.channels = {{1, SampleType::INT16, CHANNEL_FLAG_SCALE | CHANNEL_FLAG_CALIBRATED, 14, InputGain::HV, 0.00125f, -0.0375f}, {2, SampleType::INT16, 0, 14}};
+    write(fileHeader(info));
+    FileReader r;
+    ASSERT_TRUE(r.openHeader(m_path)) << r.error();
+    const auto& c = r.info().channels;
+    ASSERT_EQ(c.size(), 2u);
+    EXPECT_EQ(c[0].flags, CHANNEL_FLAG_SCALE | CHANNEL_FLAG_CALIBRATED);
+    EXPECT_EQ(c[0].gain, InputGain::HV);
+    EXPECT_FLOAT_EQ(c[0].voltsPerCount, 0.00125f);
+    EXPECT_FLOAT_EQ(c[0].offsetV, -0.0375f);
+    EXPECT_EQ(c[1].gain, InputGain::UNKNOWN) << "a stream recording leaves the bytes zero";
+    EXPECT_EQ(c[1].voltsPerCount, 0.0f);
+}
+
 TEST_F(BinFile, TheBlocksComeBackInOrderWithTheirTimeline) {
     write(twoChannels());
     FileReader r;

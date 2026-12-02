@@ -46,6 +46,17 @@ constexpr uint16_t FILE_FLAG_WAIT_COUNTER = 0x0002;  // the FPGA counted the wai
 
 // ChannelEntry::flags
 constexpr uint16_t CHANNEL_FLAG_RLE = 0x0001;  // the words carry run lengths
+// voltsPerCount and offsetV hold the scale of the samples (written by the console tools; a stream
+// recording of version 1 leaves it out: the samples are counts of the converter)
+constexpr uint16_t CHANNEL_FLAG_SCALE = 0x0002;
+constexpr uint16_t CHANNEL_FLAG_CALIBRATED = 0x0004;  // the scale includes the calibration of the board
+
+// ChannelEntry::gain: the input range of an ADC channel
+enum class InputGain : uint8_t {
+    UNKNOWN = 0,
+    LV = 1,  // 1:1 (+-1 V on the 125-14)
+    HV = 2,  // 1:20 (+-20 V)
+};
 
 struct __attribute__((packed)) FileHeader {
     char magic[8];
@@ -66,7 +77,13 @@ struct __attribute__((packed)) ChannelEntry {
     uint8_t sampleType;  // SampleType
     uint16_t flags;
     uint8_t adcBits;     // of the converter (14, 16, 12, ...), 0 - not an ADC
-    uint8_t reserved[27];
+    uint8_t gain;        // InputGain
+    uint16_t reserved0;
+    // with CHANNEL_FLAG_SCALE: volts = sample * voltsPerCount + offsetV (an older reader sees zeros
+    // here: the bytes were reserved and written as zero)
+    float voltsPerCount;
+    float offsetV;
+    uint8_t reserved[16];
 };
 
 struct __attribute__((packed)) BlockHeader {
