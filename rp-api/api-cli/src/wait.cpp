@@ -6,7 +6,11 @@
 
 #include "rp-cli/wait.h"
 
+#include <unistd.h>
+
+#include <atomic>
 #include <csignal>
+#include <cstring>
 #include <string>
 #include <thread>
 
@@ -36,6 +40,43 @@ auto noteSignal(int signo) -> void {
 
 auto resetSignal() -> void {
     g_pending = 0;
+}
+
+namespace {
+constexpr size_t kTempSlots = 8;
+constexpr size_t kTempPathMax = 1024;
+char g_tempPath[kTempSlots][kTempPathMax];
+std::atomic<bool> g_tempUsed[kTempSlots];   // the slot is taken
+std::atomic<bool> g_tempReady[kTempSlots];  // its path is complete: the handler may unlink it
+}  // namespace
+
+auto registerTempPath(const std::string& path) -> int {
+    if (path.size() >= kTempPathMax) {
+        return -1;
+    }
+    for (size_t i = 0; i < kTempSlots; ++i) {
+        if (!g_tempUsed[i].load() && !g_tempUsed[i].exchange(true)) {
+            std::memcpy(g_tempPath[i], path.c_str(), path.size() + 1);
+            g_tempReady[i].store(true);
+            return static_cast<int>(i);
+        }
+    }
+    return -1;
+}
+
+auto unregisterTempPath(int slot) -> void {
+    if (slot >= 0 && static_cast<size_t>(slot) < kTempSlots) {
+        g_tempReady[slot].store(false);
+        g_tempUsed[slot].store(false);
+    }
+}
+
+auto removeTempPaths() -> void {
+    for (size_t i = 0; i < kTempSlots; ++i) {
+        if (g_tempReady[i].load()) {
+            ::unlink(g_tempPath[i]);
+        }
+    }
 }
 
 auto signalName(int signo) -> const char* {

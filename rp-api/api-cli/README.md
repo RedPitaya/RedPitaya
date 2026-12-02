@@ -16,6 +16,7 @@ The text output of a tool does not change: the OS scripts and the users parse it
 |---|---|---|
 | `rp-cli-core` | `json.h`, `error.h`, `output.h`, `run.h`, `spec.h`, `parse.h`, `help.h`, `describe.h`, `result.h`, `lint.h`, `units.h`, `wait.h`, `version.h` | the C++20 standard library only |
 | `rp-cli-testing` | `testing.h`: run a tool body inside a unit test | `rp-cli-core` |
+| `rp-cli-files` | `files.h`: `--out`, atomic files, sending to a host over TCP, sha256, the BIN stream file and CSV | `rp-cli-core`, libcrypto (OpenSSL); `bin_lib` of `streaming_manager` (compiled in) |
 | `rp-cli-board` | `board.h`: the board model, versions, ranges and choices by model, features; `fpga.h`: who holds the FPGA; `locks.h`, `lease.h`: subsystem locks and the lease of the board; `rp_codes.h`: librp and hw-profiles codes as exit codes | `rp-cli-core`; the tool links `rp-hw-profiles` |
 
 ## Using it in a tool
@@ -124,6 +125,46 @@ waitUntil([] { return triggered(); }, Deadline::after(values.get<Duration>("time
   `details.cleanup` is `"done"`, the exit code 130 - also when the body ended normally after the
   signal. A second signal ends the process at once without cleanup (`"skipped"`).
 - Cleanup runs before the envelope on every ending: register it, do not finish the output early.
+- A file being written by `files::Sink` is removed on the second signal too.
+
+## Data files (`rp-cli/files.h`)
+
+Samples never go into the JSON result: a tool writes them in pieces to a file on the board or sends
+them to a host; the result lists them in `files[]` (`path`, `format`, `size_bytes`, `sha256`).
+
+
+```cpp
+const auto outDecl = files::addOutputOptions(spec, {Format::Bin, Format::Csv});  // --out, --format, --force, --sha256
+...
+files::FileList list(out, outDecl);                     // "files": [] without --out
+if (const auto target = files::outputTarget(values, outDecl)) {
+    auto sink = files::Sink::open(*target, expectedBytes);  // every check before the capture
+    files::BinWriter bin(*sink, info);                    // or files::CsvWriter
+    bin.append(0, samples, count);
+    list.add(sink->commit());
+}
+```
+
+- `--out PATH` (no short form, `-o` is taken by `acquire`): the file is written as
+  `.<name>.part.<pid>` next to it and appears only at `commit()` (fsync, rename). An error, a
+  signal or a missing `commit()` removes it.
+- Without `--force` an existing file is `E_PARAM`, also one that appears during the write.
+  Directories are not created; a directory, a device, a missing directory: `E_PARAM`.
+- Free space is checked first (`expectedBytes` + 1 MiB): `E_IO` names the mount point;
+  `/opt/redpitaya` is read-only, the remedy says so. A full disk during the write: `E_IO`.
+- `--out tcp://HOST:PORT` sends the same bytes to a receiver on the host; `commit()` closes the
+  sending side and waits up to 10 s for the receiver to close: then it has every byte.
+- `--format` comes from the extension (`.bin`, `.csv`) unless given; they must agree.
+- BIN is the stream file of the streaming server (`bin_lib`, version 1): `rpsa_client -c` converts
+  it, the desktop client shows it. A capture is one block per channel (longer ones split). The
+  channel table carries the scale (`CHANNEL_FLAG_SCALE`: volts = counts * `voltsPerCount` +
+  `offsetV`, `CHANNEL_FLAG_CALIBRATED`) and the input gain; the converter writes such channels to
+  CSV in volts (`ch1_v`).
+- CSV: the head is the column names with the unit suffixes of the result fields (`time_s,ch1_v`),
+  9 significant digits, a dot whatever the locale.
+- `--sha256` computes the hash while writing (OpenSSL libcrypto, as `sha256sum`): `files[].sha256`, the
+  same as `sha256sum` of the file; null without it. Off by default: it limits the rate to 38 MB/s on
+  the A9, and a copy is already checked by `size_bytes`, ssh and TCP.
 
 ## Exit codes
 

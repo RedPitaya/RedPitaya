@@ -36,9 +36,11 @@ add_executable(rp_cli_tests
     test_lease.cpp
     test_units.cpp
     test_wait.cpp
+    test_files.cpp
     fakes/hw_profiles_fake.cpp)
 target_link_libraries(rp_cli_tests PRIVATE
     rp-cli-board
+    rp-cli-files
     rp-cli-testing
     GTest::gtest_main
     pthread)

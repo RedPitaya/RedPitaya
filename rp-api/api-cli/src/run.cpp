@@ -165,6 +165,7 @@ auto onTerminatingSignal(int signo) -> void {
             writeAll(g_signal.errFd, text.data(), text.size());
         }
     }
+    detail::removeTempPaths();  // a file being written is not left half done
     ::_exit(toInt(Exit::Interrupted));
 }
 

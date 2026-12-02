@@ -18,6 +18,7 @@
 
 #include <chrono>
 #include <functional>
+#include <string>
 #include <string_view>
 
 #include "rp-cli/units.h"
@@ -59,6 +60,12 @@ auto resetSignal() -> void;
 // E_INTERRUPTED for `signo` after a cooperative stop.
 [[noreturn]] auto throwInterrupted(int signo) -> void;
 auto signalName(int signo) -> const char*;
+// Files to remove if the process ends at once (the second signal): the temporary files of
+// files::Sink. A slot number, -1 if all slots are taken (the file then may stay behind).
+auto registerTempPath(const std::string& path) -> int;
+auto unregisterTempPath(int slot) -> void;
+// Async-signal-safe: unlink of every registered path.
+auto removeTempPaths() -> void;
 }  // namespace detail
 
 }  // namespace rp::cli

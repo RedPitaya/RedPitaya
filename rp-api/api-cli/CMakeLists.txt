@@ -79,9 +79,22 @@ target_link_libraries(rp-cli-board PUBLIC rp-cli-core)
 target_include_directories(rp-cli-board PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../api-hw-profiles/include)
 set_target_properties(rp-cli-board PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+# Data files of the tools (--out): atomic files, TCP, sha256, CSV, and the BIN stream file of the
+# streaming server (bin_lib, compiled from its sources: one format for both).
+set(RP_CLI_BIN_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../apps-tools/streaming_manager/src/common_lib)
+add_library(rp-cli-files STATIC src/files.cpp ${RP_CLI_BIN_LIB_DIR}/bin_lib/bin_file.cpp)
+# libcrypto: SHA-256 (the OS image has it; the updater links it too)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+target_link_libraries(rp-cli-files PUBLIC rp-cli-core OpenSSL::Crypto)
+target_include_directories(rp-cli-files PUBLIC
+    $<BUILD_INTERFACE:${RP_CLI_BIN_LIB_DIR}>
+    $<INSTALL_INTERFACE:include>)
+set_target_properties(rp-cli-files PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 if(IS_INSTALL)
-    install(TARGETS rp-cli-core rp-cli-testing rp-cli-board ARCHIVE DESTINATION ${INSTALL_DIR}/lib)
+    install(TARGETS rp-cli-core rp-cli-testing rp-cli-board rp-cli-files ARCHIVE DESTINATION ${INSTALL_DIR}/lib)
     install(DIRECTORY include/rp-cli DESTINATION ${INSTALL_DIR}/include)
+    install(FILES ${RP_CLI_BIN_LIB_DIR}/bin_lib/bin_format.h ${RP_CLI_BIN_LIB_DIR}/bin_lib/bin_file.h DESTINATION ${INSTALL_DIR}/include/bin_lib)
 endif()
 
 ## The tests run on the build host only: the ecosystem build on the board image does not fetch
