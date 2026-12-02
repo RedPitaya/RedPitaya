@@ -8,6 +8,7 @@
 
 #include <unistd.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -49,9 +50,9 @@ auto requireTtl(const rp::cli::Values& values, const char* form) -> int64_t {
     if (!values.has("ttl")) {
         Json d = Json::object();
         d["option"] = "ttl";
-        fail(Exit::Param, std::string("--ttl is needed with ") + form, d, "Give the length of the lease in seconds, e.g. --ttl 600.");
+        fail(Exit::Param, std::string("--ttl is needed with ") + form, d, "Give the length of the lease, e.g. --ttl 10min (a bare number is seconds).");
     }
-    return values.get<int64_t>("ttl");
+    return static_cast<int64_t>(std::llround(values.get<rp::cli::Duration>("ttl").seconds()));
 }
 
 auto setState(rp::cli::Output& out, const LeaseFields::State& s, const std::optional<board::LeaseInfo>& lease, int64_t now) -> void {

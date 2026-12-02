@@ -55,7 +55,7 @@ auto makeLease() -> LeaseTool {
     spec.option("owner").type(Type::String).valueName("NAME").help("Who takes the lease; default: the user and the host the ssh session comes from");
     spec.option("client").type(Type::String).valueName("NAME").help("The MCP client of the owner");
     spec.option("purpose").type(Type::String).valueName("TEXT").help("What the board is leased for");
-    spec.option("ttl").type(Type::UInt).unit("s").range({1, static_cast<double>(rp::cli::board::kLeaseMaxTtl)}).help("How long the lease lasts (needed by --take and --renew)");
+    spec.option("ttl").type(Type::Duration).range({1, static_cast<double>(rp::cli::board::kLeaseMaxTtl)}).help("How long the lease lasts: 600, 10min, 2h (needed by --take and --renew)");
     spec.option("reason").type(Type::String).valueName("TEXT").help("Why the lease is broken (needed by --break)");
 
     f.showLeased = spec.field("leased", FieldType::Bool, "There is a lease on file (active or expired)").action("show");
@@ -71,8 +71,8 @@ auto makeLease() -> LeaseTool {
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Hw});
     spec.example({"--json", "Who holds the board, until when, for what", true});
-    spec.example({"--take --owner agent@host --client claude --purpose loop_test --ttl 600 --json", "Take the lease for 10 minutes; keep the token", false});
-    spec.example({"--renew --ttl 600", "Another 10 minutes (RP_LEASE_TOKEN set)", false});
+    spec.example({"--take --owner agent@host --client claude --purpose loop_test --ttl 10min --json", "Take the lease for 10 minutes; keep the token", false});
+    spec.example({"--renew --ttl 600", "Another 10 minutes from now (RP_LEASE_TOKEN set; a bare number is seconds)", false});
     spec.example({"--release", "End the lease (RP_LEASE_TOKEN set)", false});
     spec.example({"--break --reason agent_hung", "End someone else's lease", false});
     spec.addStandardOptions();

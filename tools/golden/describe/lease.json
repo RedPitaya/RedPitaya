@@ -98,7 +98,10 @@
       "group": null,
       "standard": false,
       "help": "Who takes the lease; default: the user and the host the ssh session comes from",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "client",
@@ -119,7 +122,10 @@
       "group": null,
       "standard": false,
       "help": "The MCP client of the owner",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "purpose",
@@ -140,14 +146,17 @@
       "group": null,
       "standard": false,
       "help": "What the board is leased for",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "ttl",
       "forms": [
         "--ttl"
       ],
-      "type": "uint",
+      "type": "duration",
       "unit": "s",
       "minimum": 1,
       "maximum": 86400,
@@ -160,8 +169,11 @@
       "kind": "read",
       "group": null,
       "standard": false,
-      "help": "How long the lease lasts (needed by --take and --renew)",
-      "deprecated": null
+      "help": "How long the lease lasts: 600, 10min, 2h (needed by --take and --renew)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "reason",
@@ -182,7 +194,10 @@
       "group": null,
       "standard": false,
       "help": "Why the lease is broken (needed by --break)",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "help",
@@ -204,7 +219,10 @@
       "group": "Output",
       "standard": true,
       "help": "Show this help and exit",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "version",
@@ -225,7 +243,10 @@
       "group": "Output",
       "standard": true,
       "help": "Show the version and exit",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "describe",
@@ -246,7 +267,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print the description of the tool as JSON and exit",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "json",
@@ -267,7 +291,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print the result as one JSON line (rp-cli/1 envelope)",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "quiet",
@@ -288,7 +315,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print no informational messages on stderr",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     },
     {
       "name": "verbose",
@@ -309,7 +339,10 @@
       "group": "Output",
       "standard": true,
       "help": "Print debug messages on stderr",
-      "deprecated": null
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
     }
   ],
   "result_fields": [
@@ -544,13 +577,13 @@
       "runnable_on_mock": true
     },
     {
-      "args": "--take --owner agent@host --client claude --purpose loop_test --ttl 600 --json",
+      "args": "--take --owner agent@host --client claude --purpose loop_test --ttl 10min --json",
       "help": "Take the lease for 10 minutes; keep the token",
       "runnable_on_mock": false
     },
     {
       "args": "--renew --ttl 600",
-      "help": "Another 10 minutes (RP_LEASE_TOKEN set)",
+      "help": "Another 10 minutes from now (RP_LEASE_TOKEN set; a bare number is seconds)",
       "runnable_on_mock": false
     },
     {

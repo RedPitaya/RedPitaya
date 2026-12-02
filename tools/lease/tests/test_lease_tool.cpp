@@ -76,7 +76,7 @@ TEST_F(LeaseTool, TheWholeCycleInJson) {
 
     // the owner renews and releases with the token in the environment
     ::setenv(rp::cli::board::kLeaseTokenEnv, token.c_str(), 1);
-    r = run({"--renew", "--ttl", "900", "--json"});
+    r = run({"--renew", "--ttl", "15min", "--json"});
     EXPECT_EQ(r.exitCode, 0) << r.out;
     EXPECT_TRUE(has(r.out, R"("remaining_s":900)")) << r.out;
     r = run({"--show"});
@@ -101,6 +101,10 @@ TEST_F(LeaseTool, NeededOptions) {
     EXPECT_TRUE(has(r.out, "--ttl is needed with --take")) << r.out;
     r = run({"--ttl", "99999999", "--take"});
     EXPECT_EQ(r.exitCode, 3) << r.err;
+    r = run({"--ttl", "25h", "--take"});
+    EXPECT_EQ(r.exitCode, 3) << r.err;
+    r = run({"--ttl", "10 min", "--take"});
+    EXPECT_EQ(r.exitCode, 2) << r.err;
     r = run({"--renew", "--json"});
     EXPECT_EQ(r.exitCode, 2);
     r = run({"--break", "--json"});
