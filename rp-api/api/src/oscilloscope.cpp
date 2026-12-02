@@ -1041,10 +1041,18 @@ int osc_SetSplitTriggerMode(bool enable) {
 
     config_u_t config;
     config.reg_full = osc_reg->config;
-    config.reg.config_ch[0].enable_split_trigger = enable ? 0x1 : 0x0;
-    config.reg.config_ch[1].enable_split_trigger = enable ? 0x1 : 0x0;
-    config.reg.config_ch[2].enable_split_trigger = enable ? 0x1 : 0x0;
-    config.reg.config_ch[3].enable_split_trigger = enable ? 0x1 : 0x0;
+    for (int ch = 0; ch < 4; ch++) {
+        config.reg.config_ch[ch].enable_split_trigger = enable ? 0x1 : 0x0;
+        if (!enable) {
+            // The FPGA takes the bit of a channel when its write state machine is reset. A channel
+            // that still waits for its trigger reads the bit back as set, so every later
+            // read-modify-write of this register would set it again and the channel stays
+            // independent (its own decimation and delay in the common mode). Turning the mode off
+            // therefore resets every write state machine in the same write.
+            config.reg.config_ch[ch].start_write = 0x0;
+            config.reg.config_ch[ch].reset_state_machine = 0x1;
+        }
+    }
     osc_reg->config = config.reg_full;
     cmn_Debug("[Write] osc_reg->config <- 0x%X", config.reg_full);
     return RP_OK;
