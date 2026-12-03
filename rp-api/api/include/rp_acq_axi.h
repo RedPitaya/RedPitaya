@@ -135,6 +135,27 @@ int rp_AcqAxiGetMemoryRegion(uint32_t* _start, uint32_t* _size);
 int rp_AcqAxiEnable(rp_channel_t channel, bool enable);
 
 /**
+ * Returns the AXI enable bit of the channel as the FPGA has it, whichever program set it: true while
+ * the FPGA may write the buffer of the channel to the memory (rp_AcqAxiGetBufferAddress).
+ * @param channel Channel index
+ * @param enable Returns the state
+ * @return If the function is successful, the return value is RP_OK.
+ * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
+ */
+int rp_AcqAxiGetEnable(rp_channel_t channel, bool* enable);
+
+/**
+ * Returns the buffer of the channel in the memory as the FPGA registers have it, whichever program set
+ * it (rp_AcqAxiSetBufferSamples, rp_AcqAxiSetBufferBytes).
+ * @param channel Channel index
+ * @param start Returns the first byte address
+ * @param end Returns the address after the last byte
+ * @return If the function is successful, the return value is RP_OK.
+ * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
+ */
+int rp_AcqAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end);
+
+/**
  * Returns the AXI ADC buffer in raw units from specified position and desired size.
  * Output buffer must be at least 'size' long.
  * @param channel Channel A or B for which we want to retrieve the ADC buffer.

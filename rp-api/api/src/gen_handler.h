@@ -118,6 +118,7 @@ int gen_GetExtTriggerDebouncerUs(double* value);
 
 int gen_axi_SetEnable(rp_channel_t channel, bool enable);
 int gen_axi_GetEnable(rp_channel_t channel, bool* enable);
+int gen_axi_GetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end);
 int gen_axi_ReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end);
 int gen_axi_ReleaseMemory(rp_channel_t channel);
 int gen_axi_SetDecimation(rp_channel_t channel, uint32_t decimation);

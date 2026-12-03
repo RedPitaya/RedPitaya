@@ -2359,6 +2359,20 @@ int osc_axi_EnableChD(bool enable) {
     return cmn_SetValue(&osc_reg_4ch->chb_axi_enable, 0, AXI_ENABLE_MASK, &tmp);
 }
 
+int osc_axi_GetEnableCh(rp_channel_t channel, bool* enable) {
+    if (!osc_IsMapped()) {
+        return RP_EMMD;
+    }
+    volatile osc_control_t* reg = channel <= RP_CH_2 ? osc_reg : osc_reg_4ch;
+    if (!reg || channel > RP_CH_4) {
+        return RP_NOTS;
+    }
+    uint32_t value = 0;
+    ECHECK(cmn_GetValue(channel == RP_CH_1 || channel == RP_CH_3 ? &reg->cha_axi_enable : &reg->chb_axi_enable, &value, AXI_ENABLE_MASK))
+    *enable = value != 0;
+    return RP_OK;
+}
+
 int osc_axi_SetAddressStartChA(uint32_t address) {
     if (!osc_IsMapped()) {
         return RP_EMMD;

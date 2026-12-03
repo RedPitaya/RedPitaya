@@ -958,6 +958,20 @@ int generate_axi_SetEndAddress(rp_channel_t channel, uint32_t address) {
     return RP_OK;
 }
 
+int generate_axi_GetStartAddress(rp_channel_t channel, uint32_t* address) {
+    uint32_t value = 0;
+    CHANNEL_ACTION(channel, value = generate->axi_start_address_Ch1, value = generate->axi_start_address_Ch2)
+    *address = value;
+    return RP_OK;
+}
+
+int generate_axi_GetEndAddress(rp_channel_t channel, uint32_t* address) {
+    uint32_t value = 0;
+    CHANNEL_ACTION(channel, value = generate->axi_end_address_Ch1, value = generate->axi_end_address_Ch2)
+    *address = value;
+    return RP_OK;
+}
+
 int generate_axi_SetDecimation(rp_channel_t channel, uint32_t decimation) {
     cmn_Debug("[Ch%d] generate->axi_decimation_Ch <- 0x%X", channel, decimation);
     CHANNEL_ACTION(channel, generate->axi_decimation_Ch1 = decimation, generate->axi_decimation_Ch2 = decimation)

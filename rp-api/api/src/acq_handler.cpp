@@ -2360,6 +2360,35 @@ int acq_axi_SetBufferBytes(rp_channel_t channel, uint32_t address, uint32_t _siz
     return acq_axi_SetBufferSamples(channel, address, _size / 2);
 }
 
+int acq_axi_GetEnable(rp_channel_t channel, bool* enable) {
+
+    CHECK_CHANNEL
+
+    return osc_axi_GetEnableCh(channel, enable);
+}
+
+int acq_axi_GetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) {
+
+    CHECK_CHANNEL
+
+    switch (channel) {
+        case RP_CH_1:
+            ECHECK(osc_axi_GetAddressStartChA(start))
+            return osc_axi_GetAddressEndChA(end);
+        case RP_CH_2:
+            ECHECK(osc_axi_GetAddressStartChB(start))
+            return osc_axi_GetAddressEndChB(end);
+        case RP_CH_3:
+            ECHECK(osc_axi_GetAddressStartChC(start))
+            return osc_axi_GetAddressEndChC(end);
+        case RP_CH_4:
+            ECHECK(osc_axi_GetAddressStartChD(start))
+            return osc_axi_GetAddressEndChD(end);
+        default:
+            return RP_EIPV;
+    }
+}
+
 int acq_axi_GetMemoryRegion(uint32_t* _start, uint32_t* _size) {
     return axi_getOSReservedRegion(_start, _size);
 }

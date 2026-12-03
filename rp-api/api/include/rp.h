@@ -159,6 +159,36 @@ const char* rp_GetVersion();
  */
 const char* rp_GetError(int errorCode);
 
+/** Who uses a part of the reserved DMA memory: an input (AXI acquisition) or an output (AXI generator) */
+typedef enum {
+    RP_AXI_USER_ACQ = 0,  //!< rp_AcqAxi*: the FPGA writes the buffer of an input
+    RP_AXI_USER_GEN = 1   //!< rp_GenAxi*: the FPGA reads the waveform of an output
+} rp_axi_user_t;
+
+/** A part of the reserved DMA memory the FPGA uses */
+typedef struct {
+    rp_axi_user_t user;
+    rp_channel_t channel;
+    uint32_t start;  //!< the first byte address
+    uint32_t end;    //!< the address after the last byte
+} rp_axi_range_t;
+
+/** The most parts rp_AxiGetUsedRanges() returns: 4 inputs and 2 outputs */
+#define RP_AXI_MAX_RANGES 6
+
+/**
+ * The parts of the reserved DMA memory (rp_AcqAxiGetMemoryRegion) the FPGA uses now, read from the FPGA
+ * registers, so whichever program set them, in this process or another: the inputs with the AXI enable
+ * bit set (rp_AcqAxiGetEnable) and the outputs with the AXI mode on (rp_GenAxiGetEnable). An output keeps
+ * playing from the memory after the program that set it ended. An input bit stays set when a program
+ * ended without rp_AcqAxiEnable(false); the caller may check that the program is still there.
+ * @param ranges Room for *count parts (may be NULL when *count is 0)
+ * @param count In: the room; out: the parts in use
+ * @return RP_OK; RP_EOOR when there are more parts than the room (the first ones are written);
+ * RP_NOTS when the FPGA image has no AXI mode.
+ */
+int rp_AxiGetUsedRanges(rp_axi_range_t* ranges, uint32_t* count);
+
 /**
  * Prints a set of registers for Housekeeping.
 * @return If the function is successful, the return value is RP_OK.

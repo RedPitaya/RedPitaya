@@ -2234,6 +2234,22 @@ int rp_AcqAxiGetMemoryRegion(uint32_t* _start, uint32_t* _size) {
     return acq_axi_GetMemoryRegion(_start, _size);
 }
 
+int rp_AcqAxiGetEnable(rp_channel_t channel, bool* enable) {
+    if (!rp_HPGetIsDMAinv0_94OrDefault())
+        return RP_NOTS;
+    std::shared_lock lock(g_initMutex);
+    std::lock_guard lockACQ(g_acqMutex);
+    return acq_axi_GetEnable(channel, enable);
+}
+
+int rp_AcqAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) {
+    if (!rp_HPGetIsDMAinv0_94OrDefault())
+        return RP_NOTS;
+    std::shared_lock lock(g_initMutex);
+    std::lock_guard lockACQ(g_acqMutex);
+    return acq_axi_GetBufferAddress(channel, start, end);
+}
+
 int rp_AcqAxiEnable(rp_channel_t channel, bool enable) {
     if (!rp_HPGetIsDMAinv0_94OrDefault())
         return RP_NOTS;
@@ -3201,6 +3217,56 @@ int rp_GenAxiGetEnable(rp_channel_t channel, bool* state) {
     std::shared_lock lock(g_initMutex);
     std::lock_guard lockGEN(g_genMutex);
     return gen_axi_GetEnable(channel, state);
+}
+
+int rp_GenAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) {
+    if (!rp_HPGetIsDMAinv0_94OrDefault())
+        return RP_NOTS;
+    std::shared_lock lock(g_initMutex);
+    std::lock_guard lockGEN(g_genMutex);
+    return gen_axi_GetBufferAddress(channel, start, end);
+}
+
+int rp_AxiGetUsedRanges(rp_axi_range_t* ranges, uint32_t* count) {
+    if (!rp_HPGetIsDMAinv0_94OrDefault())
+        return RP_NOTS;
+    if (count == NULL)
+        return RP_EOOR;
+    const uint32_t room = *count;
+    uint32_t used = 0;
+    auto add = [&](rp_axi_user_t user, int channel, uint32_t start, uint32_t end) {
+        if (ranges != NULL && used < room) {
+            ranges[used] = {user, (rp_channel_t)channel, start, end};
+        }
+        ++used;
+    };
+    std::shared_lock lock(g_initMutex);
+    {
+        std::lock_guard lockACQ(g_acqMutex);
+        for (int ch = 0; ch < rp_HPGetFastADCChannelsCountOrDefault(); ++ch) {
+            bool on = false;
+            ECHECK(acq_axi_GetEnable((rp_channel_t)ch, &on))
+            if (on) {
+                uint32_t start = 0, end = 0;
+                ECHECK(acq_axi_GetBufferAddress((rp_channel_t)ch, &start, &end))
+                add(RP_AXI_USER_ACQ, ch, start, end);
+            }
+        }
+    }
+    if (rp_HPIsFastDAC_PresentOrDefault()) {
+        std::lock_guard lockGEN(g_genMutex);
+        for (int ch = 0; ch < rp_HPGetFastDACChannelsCountOrDefault(); ++ch) {
+            bool on = false;
+            ECHECK(gen_axi_GetEnable((rp_channel_t)ch, &on))
+            if (on) {
+                uint32_t start = 0, end = 0;
+                ECHECK(gen_axi_GetBufferAddress((rp_channel_t)ch, &start, &end))
+                add(RP_AXI_USER_GEN, ch, start, end);
+            }
+        }
+    }
+    *count = used;
+    return used > room ? RP_EOOR : RP_OK;
 }
 
 int rp_GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) {

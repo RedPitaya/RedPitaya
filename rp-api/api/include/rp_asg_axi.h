@@ -48,6 +48,17 @@ int rp_GenAxiSetEnable(rp_channel_t channel, bool state);
 int rp_GenAxiGetEnable(rp_channel_t channel, bool* state);
 
 /**
+ * Returns the memory the generator of the channel plays in the AXI mode as the FPGA registers have it,
+ * whichever program set it (rp_GenAxiReserveMemory).
+ * @param channel Channel index
+ * @param start Returns the first byte address
+ * @param end Returns the address after the last byte (the end given to rp_GenAxiReserveMemory)
+ * @return If the function is successful, the return value is RP_OK.
+ * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
+ */
+int rp_GenAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end);
+
+/**
  * Reserves address space for the generator. Must be done before enabling the mode. Memory size must be a multiple of 0x80
  * @param channel Channel index
  * @param start Starting address

@@ -929,6 +929,8 @@ int osc_axi_EnableChA(bool enable);
 int osc_axi_EnableChB(bool enable);
 int osc_axi_EnableChC(bool enable);
 int osc_axi_EnableChD(bool enable);
+// the AXI enable bit of an input as the FPGA has it (whoever set it)
+int osc_axi_GetEnableCh(rp_channel_t channel, bool* enable);
 
 int osc_axi_SetAddressStartChA(uint32_t address);
 int osc_axi_SetAddressStartChB(uint32_t address);

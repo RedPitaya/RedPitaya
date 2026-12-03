@@ -1379,6 +1379,16 @@ int gen_axi_GetEnable(rp_channel_t channel, bool* enable) {
     return generate_axi_GetEnable(channel, enable);
 }
 
+int gen_axi_GetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) {
+
+    CHECK_CHANNEL
+
+    ECHECK(generate_axi_GetStartAddress(channel, start))
+    ECHECK(generate_axi_GetEndAddress(channel, end))
+    *end += 8;  // gen_axi_ReserveMemory writes the end address - 8
+    return RP_OK;
+}
+
 int gen_axi_ReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) {
 
     CHECK_CHANNEL

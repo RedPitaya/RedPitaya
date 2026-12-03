@@ -268,6 +268,8 @@ int generate_getEnableRandom(rp_channel_t channel, bool* enable);
 
 int generate_axi_SetEnable(rp_channel_t channel, bool enable);
 int generate_axi_GetEnable(rp_channel_t channel, bool* enable);
+int generate_axi_GetStartAddress(rp_channel_t channel, uint32_t* address);
+int generate_axi_GetEndAddress(rp_channel_t channel, uint32_t* address);
 int generate_axi_SetStartAddress(rp_channel_t channel, uint32_t address);
 int generate_axi_SetEndAddress(rp_channel_t channel, uint32_t address);
 int generate_axi_SetDecimation(rp_channel_t channel, uint32_t decimation);

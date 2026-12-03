@@ -133,6 +133,8 @@ int acq_IntClearAllCh(rp_channel_t channel);
 
 int acq_axi_Enable(rp_channel_t channel, bool enable);
 int acq_axi_GetMemoryRegion(uint32_t* _start, uint32_t* _size);
+int acq_axi_GetEnable(rp_channel_t channel, bool* enable);
+int acq_axi_GetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end);
 int acq_axi_GetBufferFillState(rp_channel_t channel, bool* state);
 int acq_axi_SetOffset(rp_channel_t channel, float voltage);
 int acq_axi_GetOffset(rp_channel_t channel, float* voltage);
