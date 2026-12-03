@@ -4,7 +4,7 @@
   "version": "",
   "revision": "",
   "summary": "Generate a signal on the fast DAC outputs, show and stop them.",
-  "description": "The generator keeps running after rp-generate ends; --stop turns it off. It ends with E_BUSY while a web application, the SCPI server, the streaming server or another lease holds the board. The old generate (the positional form of the production scripts) is a separate tool.",
+  "description": "The generator keeps running after rp-generate ends; --stop turns it off (amplitude and offset 0). Two outputs with different settings start together: set each with --no-start, then '--start --channel all --sync'. It ends with E_BUSY while a web application, the SCPI server, the streaming server or another lease holds the board. The old generate (the positional form of the production scripts) is a separate tool.",
   "model": {
     "id": 3,
     "name": "SDRlab 122-16 v1.0"
@@ -43,10 +43,42 @@
       ],
       "kind": "configure",
       "default": false,
-      "help": "Turn the outputs off (all channels by default)",
+      "help": "Turn the outputs off: amplitude and offset 0 (all channels by default)",
       "args": [],
       "options": [
-        "channel"
+        "channel",
+        "debug_registers"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "start",
+      "forms": [
+        "--start"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Turn on the outputs set with --no-start (all such channels by default)",
+      "args": [],
+      "options": [
+        "channel",
+        "sync",
+        "debug_registers"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "trigger_now",
+      "forms": [
+        "--trigger-now"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Trigger the outputs once more from the program: the bursts of an internal trigger start again (all channels by default)",
+      "args": [],
+      "options": [
+        "channel",
+        "debug_registers"
       ],
       "deprecated": null
     }
@@ -137,6 +169,31 @@
       "group": "Signal",
       "standard": false,
       "help": "A signal of the ARB manager, for --wave arbitrary",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "arb_file",
+      "forms": [
+        "--arb_file",
+        "--arb-file"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "An arbitrary waveform in volts: CSV with one value per line, or BIN v1 (its first channel in volts); up to 16384 samples, played --freq times a second; the amplitude comes from the file",
       "deprecated": null,
       "requires": [],
       "conflicts": [],
@@ -533,6 +590,111 @@
       "infinite": false
     },
     {
+      "name": "axi",
+      "forms": [
+        "--axi"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "Play --arb-file from the DMA memory: longer than 16384 samples, continuously; --freq is the repetition rate of the file (the nearest the decimation of the DAC rate gives); the memory stays taken until --stop",
+      "deprecated": null,
+      "requires": [
+        "arb_file"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "init_level",
+      "forms": [
+        "--init_level",
+        "--init-level"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": -1,
+      "maximum": 1,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "The level of the output before the signal starts, e.g. while it waits for an external trigger (default: the offset)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "last_level",
+      "forms": [
+        "--last_level",
+        "--last-level"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": -1,
+      "maximum": 1,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "The level after the bursts (default: the offset)",
+      "deprecated": null,
+      "requires": [
+        "burst_count"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "hold_last",
+      "forms": [
+        "--hold_last",
+        "--hold-last"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "After the bursts hold the last sample of the waveform",
+      "deprecated": null,
+      "requires": [
+        "burst_count"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
       "name": "trigger",
       "forms": [
         "--trigger"
@@ -554,7 +716,136 @@
       "kind": "read",
       "group": "Signal",
       "standard": false,
-      "help": "What starts the signal",
+      "help": "What starts the signal; internal: at once and on --trigger-now",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "debounce",
+      "forms": [
+        "--debounce"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 8e-09,
+      "maximum": 0.008338,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "Debouncer of the external trigger (both outputs; librp default 500 us)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "trigger_out",
+      "forms": [
+        "--trigger_out",
+        "--trigger-out"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "dac",
+        "off"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "dac: DIO0_N gives the trigger of the generator to another instrument or board; off: DIO0_N is a GPIO again",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "temp_protection",
+      "forms": [
+        "--temp_protection",
+        "--temp-protection"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "on",
+        "off"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "Turn the output off when the DAC overheats (250-12)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "no_start",
+      "forms": [
+        "--no_start",
+        "--no-start"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "Set the output and leave it off: --start turns it on",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "sync",
+      "forms": [
+        "--sync"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Signal",
+      "standard": false,
+      "help": "--start: turn both outputs on with one register write and restart them in phase",
       "deprecated": null,
       "requires": [],
       "conflicts": [],
@@ -753,7 +1044,7 @@
       "unit": null,
       "nullable": false,
       "action": "set",
-      "help": "on, off; changed_elsewhere: the registers do not match what generate set (the SCPI server or a web application changed it); unknown: not set by generate since the boot, or the image is not v0.94"
+      "help": "on, off; ready: set with --no-start, waits for rp-generate --start; changed_elsewhere: the registers do not match what rp-generate set (the SCPI server or a web application changed it); unknown: not set by rp-generate since the boot, or the image is not v0.94"
     },
     {
       "path": "channels[].waveform",
@@ -769,7 +1060,7 @@
       "unit": null,
       "nullable": true,
       "action": "set",
-      "help": "The ARB signal of an arbitrary waveform"
+      "help": "The ARB signal or the file (--arb-file) of an arbitrary waveform"
     },
     {
       "path": "channels[].frequency_hz",
@@ -898,6 +1189,62 @@
       "nullable": true,
       "action": "set",
       "help": "From the start of one burst to the next"
+    },
+    {
+      "path": "channels[].init_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "set",
+      "help": "The level before the signal starts"
+    },
+    {
+      "path": "channels[].last_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "set",
+      "help": "The level after the bursts"
+    },
+    {
+      "path": "channels[].hold_last",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "set",
+      "help": "After the bursts the output holds the last sample of the waveform"
+    },
+    {
+      "path": "channels[].debounce_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "set",
+      "help": "The debouncer of the external trigger (both outputs)"
+    },
+    {
+      "path": "channels[].temp_protection",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "set",
+      "help": "The output turns off when the DAC overheats (250-12)"
+    },
+    {
+      "path": "channels[].temp_alarm",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "set",
+      "help": "The DAC has overheated since the alarm was reset (250-12; status only)"
+    },
+    {
+      "path": "channels[].axi",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "set",
+      "help": "The waveform plays from the DMA memory (--axi)"
     },
     {
       "path": "channels[].calibration",
@@ -945,7 +1292,7 @@
       "unit": null,
       "nullable": false,
       "action": "status",
-      "help": "on, off; changed_elsewhere: the registers do not match what generate set (the SCPI server or a web application changed it); unknown: not set by generate since the boot, or the image is not v0.94"
+      "help": "on, off; ready: set with --no-start, waits for rp-generate --start; changed_elsewhere: the registers do not match what rp-generate set (the SCPI server or a web application changed it); unknown: not set by rp-generate since the boot, or the image is not v0.94"
     },
     {
       "path": "channels[].waveform",
@@ -961,7 +1308,7 @@
       "unit": null,
       "nullable": true,
       "action": "status",
-      "help": "The ARB signal of an arbitrary waveform"
+      "help": "The ARB signal or the file (--arb-file) of an arbitrary waveform"
     },
     {
       "path": "channels[].frequency_hz",
@@ -1090,6 +1437,62 @@
       "nullable": true,
       "action": "status",
       "help": "From the start of one burst to the next"
+    },
+    {
+      "path": "channels[].init_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "status",
+      "help": "The level before the signal starts"
+    },
+    {
+      "path": "channels[].last_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "status",
+      "help": "The level after the bursts"
+    },
+    {
+      "path": "channels[].hold_last",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "After the bursts the output holds the last sample of the waveform"
+    },
+    {
+      "path": "channels[].debounce_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "status",
+      "help": "The debouncer of the external trigger (both outputs)"
+    },
+    {
+      "path": "channels[].temp_protection",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The output turns off when the DAC overheats (250-12)"
+    },
+    {
+      "path": "channels[].temp_alarm",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The DAC has overheated since the alarm was reset (250-12; status only)"
+    },
+    {
+      "path": "channels[].axi",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The waveform plays from the DMA memory (--axi)"
     },
     {
       "path": "channels[].calibration",
@@ -1137,7 +1540,7 @@
       "unit": null,
       "nullable": false,
       "action": "stop",
-      "help": "on, off; changed_elsewhere: the registers do not match what generate set (the SCPI server or a web application changed it); unknown: not set by generate since the boot, or the image is not v0.94"
+      "help": "on, off; ready: set with --no-start, waits for rp-generate --start; changed_elsewhere: the registers do not match what rp-generate set (the SCPI server or a web application changed it); unknown: not set by rp-generate since the boot, or the image is not v0.94"
     },
     {
       "path": "channels[].waveform",
@@ -1153,7 +1556,7 @@
       "unit": null,
       "nullable": true,
       "action": "stop",
-      "help": "The ARB signal of an arbitrary waveform"
+      "help": "The ARB signal or the file (--arb-file) of an arbitrary waveform"
     },
     {
       "path": "channels[].frequency_hz",
@@ -1284,6 +1687,62 @@
       "help": "From the start of one burst to the next"
     },
     {
+      "path": "channels[].init_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "stop",
+      "help": "The level before the signal starts"
+    },
+    {
+      "path": "channels[].last_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "stop",
+      "help": "The level after the bursts"
+    },
+    {
+      "path": "channels[].hold_last",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "stop",
+      "help": "After the bursts the output holds the last sample of the waveform"
+    },
+    {
+      "path": "channels[].debounce_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "stop",
+      "help": "The debouncer of the external trigger (both outputs)"
+    },
+    {
+      "path": "channels[].temp_protection",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "stop",
+      "help": "The output turns off when the DAC overheats (250-12)"
+    },
+    {
+      "path": "channels[].temp_alarm",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "stop",
+      "help": "The DAC has overheated since the alarm was reset (250-12; status only)"
+    },
+    {
+      "path": "channels[].axi",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "stop",
+      "help": "The waveform plays from the DMA memory (--axi)"
+    },
+    {
       "path": "channels[].calibration",
       "type": "bool",
       "unit": null,
@@ -1306,6 +1765,518 @@
       "nullable": true,
       "action": "stop",
       "help": "When it was set (unix time)"
+    },
+    {
+      "path": "channels[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "start",
+      "help": "Output 1 or 2"
+    },
+    {
+      "path": "channels[].enabled",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "The output is on (the FPGA register); null if the v0.94 image is not loaded"
+    },
+    {
+      "path": "channels[].state",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "start",
+      "help": "on, off; ready: set with --no-start, waits for rp-generate --start; changed_elsewhere: the registers do not match what rp-generate set (the SCPI server or a web application changed it); unknown: not set by rp-generate since the boot, or the image is not v0.94"
+    },
+    {
+      "path": "channels[].waveform",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "sine, square, triangle, ramp_up, ramp_down, dc, dc_neg, pwm, sweep, noise, arbitrary"
+    },
+    {
+      "path": "channels[].arb",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "The ARB signal or the file (--arb-file) of an arbitrary waveform"
+    },
+    {
+      "path": "channels[].frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "start",
+      "help": "Frequency (the start of a sweep)"
+    },
+    {
+      "path": "channels[].sweep_to_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "start",
+      "help": "The end frequency of a sweep"
+    },
+    {
+      "path": "channels[].sweep_mode",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "linear or log"
+    },
+    {
+      "path": "channels[].sweep_dir",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "normal or up_down"
+    },
+    {
+      "path": "channels[].amplitude_vpp",
+      "type": "float",
+      "unit": "Vpp",
+      "nullable": true,
+      "action": "start",
+      "help": "Peak-to-peak amplitude"
+    },
+    {
+      "path": "channels[].offset_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "start",
+      "help": "DC offset"
+    },
+    {
+      "path": "channels[].phase_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": true,
+      "action": "start",
+      "help": "Phase"
+    },
+    {
+      "path": "channels[].duty_pct",
+      "type": "float",
+      "unit": "%",
+      "nullable": true,
+      "action": "start",
+      "help": "Duty cycle of pwm"
+    },
+    {
+      "path": "channels[].rise_time_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "start",
+      "help": "Rise time of the edges"
+    },
+    {
+      "path": "channels[].fall_time_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "start",
+      "help": "Fall time of the edges"
+    },
+    {
+      "path": "channels[].load",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "hiz or 50ohm (models with the load setting)"
+    },
+    {
+      "path": "channels[].gain",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "x1 or x5 (models with the x5 gain)"
+    },
+    {
+      "path": "channels[].trigger",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "internal, ext_pe, ext_ne"
+    },
+    {
+      "path": "channels[].burst_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "Periods in a burst; null: continuous"
+    },
+    {
+      "path": "channels[].burst_repetitions",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "Bursts; 65536: endless"
+    },
+    {
+      "path": "channels[].burst_period_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "start",
+      "help": "From the start of one burst to the next"
+    },
+    {
+      "path": "channels[].init_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "start",
+      "help": "The level before the signal starts"
+    },
+    {
+      "path": "channels[].last_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "start",
+      "help": "The level after the bursts"
+    },
+    {
+      "path": "channels[].hold_last",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "After the bursts the output holds the last sample of the waveform"
+    },
+    {
+      "path": "channels[].debounce_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "start",
+      "help": "The debouncer of the external trigger (both outputs)"
+    },
+    {
+      "path": "channels[].temp_protection",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "The output turns off when the DAC overheats (250-12)"
+    },
+    {
+      "path": "channels[].temp_alarm",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "The DAC has overheated since the alarm was reset (250-12; status only)"
+    },
+    {
+      "path": "channels[].axi",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "The waveform plays from the DMA memory (--axi)"
+    },
+    {
+      "path": "channels[].calibration",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "The calibration of the board was used"
+    },
+    {
+      "path": "channels[].set_by",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "Who set it last: rp-generate and its pid"
+    },
+    {
+      "path": "channels[].set_at",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "start",
+      "help": "When it was set (unix time)"
+    },
+    {
+      "path": "channels[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "trigger_now",
+      "help": "Output 1 or 2"
+    },
+    {
+      "path": "channels[].enabled",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The output is on (the FPGA register); null if the v0.94 image is not loaded"
+    },
+    {
+      "path": "channels[].state",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "trigger_now",
+      "help": "on, off; ready: set with --no-start, waits for rp-generate --start; changed_elsewhere: the registers do not match what rp-generate set (the SCPI server or a web application changed it); unknown: not set by rp-generate since the boot, or the image is not v0.94"
+    },
+    {
+      "path": "channels[].waveform",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "sine, square, triangle, ramp_up, ramp_down, dc, dc_neg, pwm, sweep, noise, arbitrary"
+    },
+    {
+      "path": "channels[].arb",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The ARB signal or the file (--arb-file) of an arbitrary waveform"
+    },
+    {
+      "path": "channels[].frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Frequency (the start of a sweep)"
+    },
+    {
+      "path": "channels[].sweep_to_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The end frequency of a sweep"
+    },
+    {
+      "path": "channels[].sweep_mode",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "linear or log"
+    },
+    {
+      "path": "channels[].sweep_dir",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "normal or up_down"
+    },
+    {
+      "path": "channels[].amplitude_vpp",
+      "type": "float",
+      "unit": "Vpp",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Peak-to-peak amplitude"
+    },
+    {
+      "path": "channels[].offset_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "DC offset"
+    },
+    {
+      "path": "channels[].phase_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Phase"
+    },
+    {
+      "path": "channels[].duty_pct",
+      "type": "float",
+      "unit": "%",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Duty cycle of pwm"
+    },
+    {
+      "path": "channels[].rise_time_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Rise time of the edges"
+    },
+    {
+      "path": "channels[].fall_time_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Fall time of the edges"
+    },
+    {
+      "path": "channels[].load",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "hiz or 50ohm (models with the load setting)"
+    },
+    {
+      "path": "channels[].gain",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "x1 or x5 (models with the x5 gain)"
+    },
+    {
+      "path": "channels[].trigger",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "internal, ext_pe, ext_ne"
+    },
+    {
+      "path": "channels[].burst_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Periods in a burst; null: continuous"
+    },
+    {
+      "path": "channels[].burst_repetitions",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Bursts; 65536: endless"
+    },
+    {
+      "path": "channels[].burst_period_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "From the start of one burst to the next"
+    },
+    {
+      "path": "channels[].init_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The level before the signal starts"
+    },
+    {
+      "path": "channels[].last_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The level after the bursts"
+    },
+    {
+      "path": "channels[].hold_last",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "After the bursts the output holds the last sample of the waveform"
+    },
+    {
+      "path": "channels[].debounce_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The debouncer of the external trigger (both outputs)"
+    },
+    {
+      "path": "channels[].temp_protection",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The output turns off when the DAC overheats (250-12)"
+    },
+    {
+      "path": "channels[].temp_alarm",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The DAC has overheated since the alarm was reset (250-12; status only)"
+    },
+    {
+      "path": "channels[].axi",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The waveform plays from the DMA memory (--axi)"
+    },
+    {
+      "path": "channels[].calibration",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "The calibration of the board was used"
+    },
+    {
+      "path": "channels[].set_by",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "Who set it last: rp-generate and its pid"
+    },
+    {
+      "path": "channels[].set_at",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "trigger_now",
+      "help": "When it was set (unix time)"
+    },
+    {
+      "path": "trigger_out",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "set",
+      "help": "What DIO0_N gives: dac (the trigger of the generator), adc (of the acquisition), off (a GPIO)"
+    },
+    {
+      "path": "trigger_out",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "What DIO0_N gives: dac (the trigger of the generator), adc (of the acquisition), off (a GPIO)"
     }
   ],
   "exit_codes": [
@@ -1379,6 +2350,31 @@
     {
       "args": "-c 1 -f 1M -a 1 --burst-count 3 --burst-period 1ms",
       "help": "Bursts of 3 periods every millisecond",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-c 1 -f 10k -a 1 --burst-count 1 --trigger ext_pe --debounce 1us --init-level 0 --last-level 0",
+      "help": "One period on every rising edge of the external trigger",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-c 1 --arb-file pulse.csv -f 1k --trigger-out dac",
+      "help": "A waveform from a file, its trigger on DIO0_N",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-c 1 -f 1k -a 1 --no-start",
+      "help": "Set output 1 and leave it off (output 2 the same way)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--start -c all --sync",
+      "help": "Then turn both on together",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--trigger-now -c 1",
+      "help": "Repeat the bursts of output 1",
       "runnable_on_mock": false
     },
     {
