@@ -331,6 +331,7 @@ LEASE_DIR          = tools/lease
 DIO_DIR            = tools/dio
 RP_GENERATE_DIR    = tools/rp-generate
 RP_ACQUIRE_DIR     = tools/rp-acquire
+RP_MEASURE_DIR     = tools/rp-measure
 ACQUIRE_DIR        = tools/acquire
 ACQUIRE_P_DIR      = tools/acquire_p
 CALIB_DIR          = tools/calib
@@ -346,9 +347,9 @@ PTCC_CONTROL_DIR   = tools/ptcc_control
 STARTUPSH          = $(INSTALL_DIR)/sbin/startup.sh
 
 .PHONY: examples fpgautils
-.PHONY: lcr bode monitor profiles lease dio rp_generate rp_acquire generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+.PHONY: lcr bode monitor profiles lease dio rp_generate rp_acquire rp_measure generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
-examples: lcr bode monitor profiles lease dio rp_generate rp_acquire calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+examples: lcr bode monitor profiles lease dio rp_generate rp_acquire rp_measure calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
 
 lcr: api
@@ -386,6 +387,10 @@ rp_generate: api
 rp_acquire: api
 	cmake -B$(abspath $(RP_ACQUIRE_DIR)/build) -S$(abspath $(RP_ACQUIRE_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(RP_ACQUIRE_DIR)/build install -j$(CPU_CORES)
+
+rp_measure: api
+	cmake -B$(abspath $(RP_MEASURE_DIR)/build) -S$(abspath $(RP_MEASURE_DIR)) $(CMAKEVAR)
+	$(MAKE) -C $(RP_MEASURE_DIR)/build install -j$(CPU_CORES)
 
 generator: api
 	cmake -B$(abspath $(GENERATOR_DIR)/build) -S$(abspath $(GENERATOR_DIR)) $(CMAKEVAR)
