@@ -1,5 +1,5 @@
 ##
-## Unit tests of rp-generate on the build host: the option table, the state file, the choice of the form.
+## Unit tests of rp-generate on the build host: the option table, the state file, the body against the fake board, --arb-file.
 ## Offline builds can point FETCHCONTENT_SOURCE_DIR_GOOGLETEST to a local googletest checkout.
 ##
 set(RP_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
@@ -31,11 +31,13 @@ add_executable(rp_generate_tests
     ../src/gen_spec.cpp
     ../src/gen_state.cpp
     ../src/gen_body.cpp
+    ../src/arb_file.cpp
     ${RP_SCOPE_COMMON}/hw_fake.cpp
+    ${RP_SCOPE_COMMON}/axi_mem.cpp
     test_generate.cpp
     test_gen_body.cpp)
 target_include_directories(rp_generate_tests PRIVATE ../src ${RP_SCOPE_COMMON} ${RP_ROOT}/rp-api/api/include)
-target_link_libraries(rp_generate_tests PRIVATE rp-cli-board rp-cli-testing GTest::gtest_main pthread)
+target_link_libraries(rp_generate_tests PRIVATE rp-cli-board rp-cli-files rp-cli-testing GTest::gtest_main pthread)
 target_compile_options(rp_generate_tests PRIVATE -Wall -Wextra)
 
 include(GoogleTest)

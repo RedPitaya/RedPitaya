@@ -25,6 +25,23 @@ auto LibrpHw::GenSweepStartFreq(rp_channel_t channel, float frequency) -> int { 
 auto LibrpHw::GenSweepEndFreq(rp_channel_t channel, float frequency) -> int { return rp_GenSweepEndFreq(channel, frequency); }
 auto LibrpHw::GenSweepMode(rp_channel_t channel, rp_gen_sweep_mode_t mode) -> int { return rp_GenSweepMode(channel, mode); }
 auto LibrpHw::GenSweepDir(rp_channel_t channel, rp_gen_sweep_dir_t mode) -> int { return rp_GenSweepDir(channel, mode); }
+auto LibrpHw::GenTriggerOnly(rp_channel_t channel) -> int { return rp_GenTriggerOnly(channel); }
+auto LibrpHw::GenTriggerOnlyBoth() -> int { return rp_GenTriggerOnlyBoth(); }
+auto LibrpHw::GenOutEnableSync(bool enable) -> int { return rp_GenOutEnableSync(enable); }
+auto LibrpHw::GenSetInitGenValue(rp_channel_t channel, float amplitude) -> int { return rp_GenSetInitGenValue(channel, amplitude); }
+auto LibrpHw::GenBurstLastValue(rp_channel_t channel, float amplitude) -> int { return rp_GenBurstLastValue(channel, amplitude); }
+auto LibrpHw::GenSetUseLastSample(rp_channel_t channel, bool enable) -> int { return rp_GenSetUseLastSample(channel, enable); }
+auto LibrpHw::GenBurstPeriodD(rp_channel_t channel, double period) -> int { return rp_GenBurstPeriodD(channel, period); }
+auto LibrpHw::GenSetExtTriggerDebouncerUs(double value) -> int { return rp_GenSetExtTriggerDebouncerUs(value); }
+auto LibrpHw::GenAxiSetEnable(rp_channel_t channel, bool state) -> int { return rp_GenAxiSetEnable(channel, state); }
+auto LibrpHw::SetSourceTrigOutput(rp_outTiggerMode_t mode) -> int { return rp_SetSourceTrigOutput(mode); }
+auto LibrpHw::SetDpinEnableTrigOutput(bool enable) -> int { return rp_SetDpinEnableTrigOutput(enable); }
+auto LibrpHw::SetEnableTempProtection(rp_channel_t channel, bool enable) -> int { return rp_SetEnableTempProtection(channel, enable); }
+auto LibrpHw::GetEnableTempProtection(rp_channel_t channel, bool* enable) -> int { return rp_GetEnableTempProtection(channel, enable); }
+auto LibrpHw::GetLatchTempAlarm(rp_channel_t channel, bool* status) -> int { return rp_GetLatchTempAlarm(channel, status); }
+auto LibrpHw::GetRuntimeTempAlarm(rp_channel_t channel, bool* status) -> int { return rp_GetRuntimeTempAlarm(channel, status); }
+auto LibrpHw::GetSourceTrigOutput(rp_outTiggerMode_t* mode) -> int { return rp_GetSourceTrigOutput(mode); }
+auto LibrpHw::GetDpinEnableTrigOutput(bool* state) -> int { return rp_GetDpinEnableTrigOutput(state); }
 auto LibrpHw::AcqReset() -> int { return rp_AcqReset(); }
 auto LibrpHw::AcqResetFpga() -> int { return rp_AcqResetFpga(); }
 auto LibrpHw::AcqStart() -> int { return rp_AcqStart(); }
@@ -72,3 +89,13 @@ auto LibrpHw::AcqAxiSetBufferSamples(rp_channel_t channel, uint32_t address, uin
 auto LibrpHw::AcqAxiSetDecimationFactor(uint32_t decimation) -> int { return rp_AcqAxiSetDecimationFactor(decimation); }
 auto LibrpHw::AcqAxiSetTriggerDelay(rp_channel_t channel, int32_t decimated_data_num) -> int { return rp_AcqAxiSetTriggerDelay(channel, decimated_data_num); }
 auto LibrpHw::SetExternalTriggerLevel(float value) -> int { return rp_SetExternalTriggerLevel(value); }
+auto LibrpHw::AcqAxiGetEnable(rp_channel_t channel, bool* enable) -> int { return rp_AcqAxiGetEnable(channel, enable); }
+auto LibrpHw::AcqAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) -> int { return rp_AcqAxiGetBufferAddress(channel, start, end); }
+auto LibrpHw::AxiGetUsedRanges(rp_axi_range_t* ranges, uint32_t* count) -> int { return rp_AxiGetUsedRanges(ranges, count); }
+auto LibrpHw::GenAxiGetEnable(rp_channel_t channel, bool* state) -> int { return rp_GenAxiGetEnable(channel, state); }
+auto LibrpHw::GenAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) -> int { return rp_GenAxiGetBufferAddress(channel, start, end); }
+auto LibrpHw::GenAxiGetMemoryRegion(uint32_t* _start, uint32_t* _size) -> int { return rp_GenAxiGetMemoryRegion(_start, _size); }
+auto LibrpHw::GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) -> int { return rp_GenAxiReserveMemory(channel, start, end); }
+auto LibrpHw::GenAxiReleaseMemory(rp_channel_t channel) -> int { return rp_GenAxiReleaseMemory(channel); }
+auto LibrpHw::GenAxiSetDecimationFactor(rp_channel_t channel, uint32_t decimation) -> int { return rp_GenAxiSetDecimationFactor(channel, decimation); }
+auto LibrpHw::GenAxiWriteWaveform(rp_channel_t channel, float* np_buffer, int size) -> int { return rp_GenAxiWriteWaveform(channel, np_buffer, size); }

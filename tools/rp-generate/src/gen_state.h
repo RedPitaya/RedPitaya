@@ -21,10 +21,13 @@ namespace gentool {
 struct ChannelState {
     int channel = 1;
     bool enabled = false;
-    std::optional<std::string> waveform, arb, sweepMode, sweepDir, load, gain, trigger, setBy;
+    // configured with --no-start: the output waits for rp-generate --start
+    bool ready = false;
+    std::optional<std::string> waveform, arb, arbFile, sweepMode, sweepDir, load, gain, trigger, triggerOut, setBy;
     std::optional<double> frequencyHz, sweepToHz, amplitudeVpp, offsetV, phaseDeg, dutyPct, riseTimeS, fallTimeS, burstPeriodS;
+    std::optional<double> initLevelV, lastLevelV, debounceS;
     std::optional<uint64_t> burstCount, burstRepetitions;
-    std::optional<bool> calibration;
+    std::optional<bool> calibration, holdLast, tempProtection, axi;
     std::optional<int64_t> setAt;
 };
 

@@ -67,7 +67,7 @@ include_directories(${INSTALL_DIR}/include)
 file(GLOB SOURCES "src/*.cpp")
 # the librp layer shared with rp-generate, rp-acquire and rp-measure
 set(RP_SCOPE_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/../rp-scope-common/src)
-list(APPEND SOURCES ${RP_SCOPE_COMMON}/hw_librp.cpp)
+list(APPEND SOURCES ${RP_SCOPE_COMMON}/hw_librp.cpp ${RP_SCOPE_COMMON}/axi_mem.cpp)
 include_directories(${RP_SCOPE_COMMON})
 file(GLOB RP_HEADERS "src/*.h")
 
@@ -83,8 +83,8 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_directories(${PROJECT_NAME} PRIVATE ${INSTALL_DIR}/lib)
 
-# rp-api/api-cli: option table, JSON, board, locks
-target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-board rp-cli-core)
+# rp-api/api-cli: option table, JSON, board, locks, files (BIN of --arb-file; libcrypto)
+target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-board rp-cli-files rp-cli-core crypto)
 target_link_libraries(${PROJECT_NAME} PRIVATE rp-arb rp rp-hw rp-hw-calib rp-hw-profiles)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE rp-i2c rp-spi rp-gpio)

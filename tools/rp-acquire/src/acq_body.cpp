@@ -13,8 +13,10 @@
 #include <cstdio>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
+#include "axi_mem.h"
 #include "hw.h"
 #include "rp-cli/fpga.h"
 #include "rp-cli/locks.h"
@@ -280,17 +282,35 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
     RP_CLI_TRY(api.AcqReset());
     step("the acquisition reset");
 
-    uint32_t axiStart = 0, axiSize = 0;
+    rp::scope::AxiRegion region;
+    std::vector<uint32_t> axiAt;  // the buffer of every input
+    std::optional<rp::scope::AxiMemLock> axiLock;
     if (axi) {
-        api.AcqAxiGetMemoryRegion(&axiStart, &axiSize);
-        // the DMA area is split between the inputs: axiSize / channels bytes each, 2 bytes a sample
-        const uint64_t max = axiSize / (2ull * facts.adcChannels);
+        api.AcqAxiGetMemoryRegion(&region.start, &region.size);
+        const uint64_t max = region.size / (2ull * facts.adcChannels);
         if (max == 0) {
             fail(Exit::Unsupported, "No DMA buffer for --axi on this board (rp_AcqAxiGetMemoryRegion)", detail("axi"));
         }
         if (n > max) {
             fail(Exit::Range, "--samples " + std::to_string(n) + " is more than the " + std::to_string(max) + " the DMA buffer holds per input",
                  detail("samples", n), "Give at most " + std::to_string(max) + " samples.");
+        }
+        // the buffers go where no output plays from (rp-generate --axi keeps its waveform there after
+        // it ended): the FPGA registers say where; the lock is held until the inputs are enabled
+        axiLock.emplace(api.root());
+        const auto others = rp::scope::axiInUse(api, api.root(), 0, true);
+        auto used = others;
+        for (int i = 0; i < facts.adcChannels; ++i) {
+            const auto at = rp::scope::axiPlace(region, used, n * 2, rp::scope::kAxiAlign, false);
+            if (!at) {
+                rp::scope::axiNoRoom(n * 2 * static_cast<uint64_t>(facts.adcChannels), region, others, "samples");
+            }
+            axiAt.push_back(*at);
+            rp::scope::AxiUse mine;
+            mine.channel = i + 1;
+            mine.start = *at;
+            mine.end = static_cast<uint32_t>(*at + n * 2);
+            used.push_back(mine);
         }
         RP_CLI_TRY(api.AcqResetFpga());
     }
@@ -326,9 +346,10 @@ auto run(const Acquire& a, const board::Context& ctx, const Values& v, rp::cli::
         for (int i = 0; i < facts.adcChannels; ++i) {
             const auto c = static_cast<rp_channel_t>(i);
             RP_CLI_TRY(api.AcqAxiSetTriggerDelay(c, static_cast<int32_t>(after)));
-            RP_CLI_TRY(api.AcqAxiSetBufferSamples(c, axiStart + axiSize / static_cast<uint32_t>(facts.adcChannels) * static_cast<uint32_t>(i), static_cast<uint32_t>(n)));
+            RP_CLI_TRY(api.AcqAxiSetBufferSamples(c, axiAt[static_cast<size_t>(i)], static_cast<uint32_t>(n)));
             RP_CLI_TRY(api.AcqAxiEnable(c, true));
         }
+        axiLock.reset();  // the registers show the buffers now
     }
     if (split) {
         // as acquire_p: the split mode, then per input its decimation, delay and level

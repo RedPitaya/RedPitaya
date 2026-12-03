@@ -68,7 +68,7 @@ include_directories(${INSTALL_DIR}/include)
 file(GLOB SOURCES "src/*.cpp")
 # the librp layer shared with rp-generate, rp-acquire and rp-measure
 set(RP_SCOPE_COMMON ${CMAKE_CURRENT_SOURCE_DIR}/../rp-scope-common/src)
-list(APPEND SOURCES ${RP_SCOPE_COMMON}/hw_librp.cpp)
+list(APPEND SOURCES ${RP_SCOPE_COMMON}/hw_librp.cpp ${RP_SCOPE_COMMON}/axi_mem.cpp)
 include_directories(${RP_SCOPE_COMMON})
 file(GLOB RP_HEADERS "src/*.h")
 

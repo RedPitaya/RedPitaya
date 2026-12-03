@@ -137,8 +137,8 @@ auto FakeHw::AcqAxiGetWritePointerAtTrig(rp_channel_t channel, uint32_t* pos) ->
 }
 
 auto FakeHw::AcqAxiGetMemoryRegion(uint32_t* start, uint32_t* size) -> int {
-    *start = 0x1000000;
-    *size = 64u << 20;
+    *start = kAxiStart;
+    *size = kAxiSize;
     return FakeHwBase::AcqAxiGetMemoryRegion(start, size);
 }
 
@@ -190,6 +190,64 @@ auto FakeHw::GenOutDisable(rp_channel_t channel) -> int {
 auto FakeHw::GenOutIsEnabled(rp_channel_t channel, bool* value) -> int {
     *value = enabled[static_cast<int>(channel) + 1];
     return FakeHwBase::GenOutIsEnabled(channel, value);
+}
+
+auto FakeHw::GenOutEnableSync(bool enable) -> int {
+    enabled[1] = enable;
+    enabled[2] = enable;
+    return FakeHwBase::GenOutEnableSync(enable);
+}
+
+auto FakeHw::GenAxiGetMemoryRegion(uint32_t* start, uint32_t* size) -> int {
+    *start = kAxiStart;
+    *size = kAxiSize;
+    return FakeHwBase::GenAxiGetMemoryRegion(start, size);
+}
+
+auto FakeHw::GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) -> int {
+    const int rc = FakeHwBase::GenAxiReserveMemory(channel, start, end);
+    if (rc == 0) {
+        axiGen[static_cast<int>(channel)].start = start;
+        axiGen[static_cast<int>(channel)].end = end;
+    }
+    return rc;
+}
+
+auto FakeHw::GenAxiSetEnable(rp_channel_t channel, bool state) -> int {
+    axiGen[static_cast<int>(channel)].enabled = state;
+    return FakeHwBase::GenAxiSetEnable(channel, state);
+}
+
+auto FakeHw::AcqAxiSetBufferSamples(rp_channel_t channel, uint32_t address, uint32_t samples) -> int {
+    axiAcq[static_cast<int>(channel)].start = address;
+    axiAcq[static_cast<int>(channel)].end = address + samples * 2;
+    return FakeHwBase::AcqAxiSetBufferSamples(channel, address, samples);
+}
+
+auto FakeHw::AcqAxiEnable(rp_channel_t channel, bool enable) -> int {
+    axiAcq[static_cast<int>(channel)].enabled = enable;
+    return FakeHwBase::AcqAxiEnable(channel, enable);
+}
+
+auto FakeHw::AxiGetUsedRanges(rp_axi_range_t* ranges, uint32_t* count) -> int {
+    std::vector<rp_axi_range_t> used = axiOther;
+    for (const auto& [ch, b] : axiAcq) {
+        if (b.enabled) {
+            used.push_back({RP_AXI_USER_ACQ, static_cast<rp_channel_t>(ch), b.start, b.end});
+        }
+    }
+    for (const auto& [ch, b] : axiGen) {
+        if (b.enabled) {
+            used.push_back({RP_AXI_USER_GEN, static_cast<rp_channel_t>(ch), b.start, b.end});
+        }
+    }
+    const uint32_t room = *count;
+    for (uint32_t i = 0; i < used.size() && i < room; ++i) {
+        ranges[i] = used[i];
+    }
+    *count = static_cast<uint32_t>(used.size());
+    const int rc = FakeHwBase::AxiGetUsedRanges(ranges, count);
+    return rc != 0 ? rc : (used.size() > room ? RP_EOOR : 0);
 }
 
 auto FakeHw::GenTriggerSource(rp_channel_t channel, rp_trig_src_t src) -> int {

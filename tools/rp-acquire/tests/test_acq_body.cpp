@@ -97,3 +97,21 @@ TEST(AcqBody, BusyUnderAnotherImage) {
     EXPECT_EQ(r.exitCode, 4) << r.out;
     EXPECT_EQ(hw.index("init("), -1);
 }
+
+TEST(AcqBody, AxiBuffersAvoidAPlayingOutput) {
+    FakeHw hw;
+    // rp-generate --axi left output 1 playing from the lowest 48 MiB
+    hw.axiGen[0] = {FakeHw::kAxiStart, FakeHw::kAxiStart + (48u << 20), true};
+    auto r = runAcq(hw, {"-n", "1M", "--axi", "--json"});
+    ASSERT_EQ(r.exitCode, 0) << r.out;
+    const uint32_t first = FakeHw::kAxiStart + (48u << 20);
+    EXPECT_GE(hw.index("AcqAxiSetBufferSamples(0, " + std::to_string(first) + ", 1048576)"), 0) << "above the waveform";
+    EXPECT_GE(hw.index("AcqAxiSetBufferSamples(1, " + std::to_string(first + (2u << 20)) + ", 1048576)"), 0);
+    EXPECT_TRUE(hw.axiGen[0].enabled) << "the output plays on";
+
+    // 12 MiB per input: one fits into the 16 MiB left, two do not
+    r = runAcq(hw, {"-n", "6M", "--axi", "--json"});
+    EXPECT_EQ(r.exitCode, 4) << r.out;
+    EXPECT_NE(r.out.find("rp-generate --stop --channel 1"), std::string::npos) << r.out;
+    EXPECT_EQ(runAcq(hw, {"-n", "20M", "--axi", "--json"}).exitCode, 3) << "more than the region holds per input";
+}

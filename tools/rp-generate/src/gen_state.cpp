@@ -46,9 +46,15 @@ auto writeState(const ChannelState& s, const std::string& root) -> bool {
             o << k << "=" << number(*v) << "\n";
         }
     };
-    o << "channel=" << s.channel << "\nenabled=" << (s.enabled ? 1 : 0) << "\n";
+    const auto flag = [&](const char* k, const std::optional<bool>& v) {
+        if (v) {
+            o << k << "=" << (*v ? 1 : 0) << "\n";
+        }
+    };
+    o << "channel=" << s.channel << "\nenabled=" << (s.enabled ? 1 : 0) << "\nready=" << (s.ready ? 1 : 0) << "\n";
     str("waveform", s.waveform);
     str("arb", s.arb);
+    str("arb_file", s.arbFile);
     num("frequency_hz", s.frequencyHz);
     num("sweep_to_hz", s.sweepToHz);
     str("sweep_mode", s.sweepMode);
@@ -69,9 +75,14 @@ auto writeState(const ChannelState& s, const std::string& root) -> bool {
         o << "burst_repetitions=" << *s.burstRepetitions << "\n";
     }
     num("burst_period_s", s.burstPeriodS);
-    if (s.calibration) {
-        o << "calibration=" << (*s.calibration ? 1 : 0) << "\n";
-    }
+    num("init_level_v", s.initLevelV);
+    num("last_level_v", s.lastLevelV);
+    flag("hold_last", s.holdLast);
+    num("debounce_s", s.debounceS);
+    str("trigger_out", s.triggerOut);
+    flag("temp_protection", s.tempProtection);
+    flag("axi", s.axi);
+    flag("calibration", s.calibration);
     str("set_by", s.setBy);
     if (s.setAt) {
         o << "set_at=" << *s.setAt << "\n";
@@ -130,9 +141,15 @@ auto readState(int channel, const std::string& root) -> std::optional<ChannelSta
         const auto v = num(k);
         return v && *v >= 0 ? std::optional<uint64_t>(static_cast<uint64_t>(*v)) : std::nullopt;
     };
+    const auto flag = [&](const char* k) -> std::optional<bool> {
+        const auto v = str(k);
+        return v ? std::optional<bool>(*v == "1") : std::nullopt;
+    };
     s.enabled = str("enabled").value_or("0") == "1";
+    s.ready = str("ready").value_or("0") == "1";
     s.waveform = str("waveform");
     s.arb = str("arb");
+    s.arbFile = str("arb_file");
     s.frequencyHz = num("frequency_hz");
     s.sweepToHz = num("sweep_to_hz");
     s.sweepMode = str("sweep_mode");
@@ -149,9 +166,14 @@ auto readState(int channel, const std::string& root) -> std::optional<ChannelSta
     s.burstCount = whole("burst_count");
     s.burstRepetitions = whole("burst_repetitions");
     s.burstPeriodS = num("burst_period_s");
-    if (const auto c = str("calibration")) {
-        s.calibration = *c == "1";
-    }
+    s.initLevelV = num("init_level_v");
+    s.lastLevelV = num("last_level_v");
+    s.holdLast = flag("hold_last");
+    s.debounceS = num("debounce_s");
+    s.triggerOut = str("trigger_out");
+    s.tempProtection = flag("temp_protection");
+    s.axi = flag("axi");
+    s.calibration = flag("calibration");
     s.setBy = str("set_by");
     if (const auto t = num("set_at")) {
         s.setAt = static_cast<int64_t>(*t);

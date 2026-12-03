@@ -97,6 +97,17 @@ class FakeHw : public FakeHwBase {
     uint32_t writePointer = 0;
     bool triggers = true;  // false: a trigger never comes (the state stays WAITING)
 
+    // the AXI registers: what the tools set (they persist between runs on one FakeHw) and what
+    // another program set (axiOther); AxiGetUsedRanges() answers from them
+    struct AxiBuffer {
+        uint32_t start = 0, end = 0;
+        bool enabled = false;
+    };
+    std::map<int, AxiBuffer> axiGen, axiAcq;  // 0-based channel
+    std::vector<rp_axi_range_t> axiOther;
+    static constexpr uint32_t kAxiStart = 0x1000000;
+    static constexpr uint32_t kAxiSize = 64u << 20;
+
     auto AcqGetTriggerState(rp_acq_trig_state_t* state) -> int override;
     auto AcqGetTriggerStateCh(rp_channel_t channel, rp_acq_trig_state_t* state) -> int override;
     auto AcqGetBufferFillState(bool* state) -> int override;
@@ -118,6 +129,13 @@ class FakeHw : public FakeHwBase {
     auto GenOutEnable(rp_channel_t channel) -> int override;
     auto GenOutDisable(rp_channel_t channel) -> int override;
     auto GenOutIsEnabled(rp_channel_t channel, bool* value) -> int override;
+    auto GenOutEnableSync(bool enable) -> int override;
+    auto GenAxiGetMemoryRegion(uint32_t* start, uint32_t* size) -> int override;
+    auto GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) -> int override;
+    auto GenAxiSetEnable(rp_channel_t channel, bool state) -> int override;
+    auto AcqAxiSetBufferSamples(rp_channel_t channel, uint32_t address, uint32_t samples) -> int override;
+    auto AcqAxiEnable(rp_channel_t channel, bool enable) -> int override;
+    auto AxiGetUsedRanges(rp_axi_range_t* ranges, uint32_t* count) -> int override;
     auto GenTriggerSource(rp_channel_t channel, rp_trig_src_t src) -> int override;
     auto GenGetTriggerSource(rp_channel_t channel, rp_trig_src_t* src) -> int override;
 

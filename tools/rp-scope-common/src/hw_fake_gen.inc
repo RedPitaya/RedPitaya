@@ -25,6 +25,23 @@ auto FakeHwBase::GenSweepStartFreq(rp_channel_t channel, float frequency) -> int
 auto FakeHwBase::GenSweepEndFreq(rp_channel_t channel, float frequency) -> int { return record(std::string("GenSweepEndFreq(") + arg(channel) + ", " + arg(frequency) + ")"); }
 auto FakeHwBase::GenSweepMode(rp_channel_t channel, rp_gen_sweep_mode_t mode) -> int { return record(std::string("GenSweepMode(") + arg(channel) + ", " + arg(mode) + ")"); }
 auto FakeHwBase::GenSweepDir(rp_channel_t channel, rp_gen_sweep_dir_t mode) -> int { return record(std::string("GenSweepDir(") + arg(channel) + ", " + arg(mode) + ")"); }
+auto FakeHwBase::GenTriggerOnly(rp_channel_t channel) -> int { return record(std::string("GenTriggerOnly(") + arg(channel) + ")"); }
+auto FakeHwBase::GenTriggerOnlyBoth() -> int { return record(std::string("GenTriggerOnlyBoth(") + std::string() + ")"); }
+auto FakeHwBase::GenOutEnableSync(bool enable) -> int { return record(std::string("GenOutEnableSync(") + arg(enable) + ")"); }
+auto FakeHwBase::GenSetInitGenValue(rp_channel_t channel, float amplitude) -> int { return record(std::string("GenSetInitGenValue(") + arg(channel) + ", " + arg(amplitude) + ")"); }
+auto FakeHwBase::GenBurstLastValue(rp_channel_t channel, float amplitude) -> int { return record(std::string("GenBurstLastValue(") + arg(channel) + ", " + arg(amplitude) + ")"); }
+auto FakeHwBase::GenSetUseLastSample(rp_channel_t channel, bool enable) -> int { return record(std::string("GenSetUseLastSample(") + arg(channel) + ", " + arg(enable) + ")"); }
+auto FakeHwBase::GenBurstPeriodD(rp_channel_t channel, double period) -> int { return record(std::string("GenBurstPeriodD(") + arg(channel) + ", " + arg(period) + ")"); }
+auto FakeHwBase::GenSetExtTriggerDebouncerUs(double value) -> int { return record(std::string("GenSetExtTriggerDebouncerUs(") + arg(value) + ")"); }
+auto FakeHwBase::GenAxiSetEnable(rp_channel_t channel, bool state) -> int { return record(std::string("GenAxiSetEnable(") + arg(channel) + ", " + arg(state) + ")"); }
+auto FakeHwBase::SetSourceTrigOutput(rp_outTiggerMode_t mode) -> int { return record(std::string("SetSourceTrigOutput(") + arg(mode) + ")"); }
+auto FakeHwBase::SetDpinEnableTrigOutput(bool enable) -> int { return record(std::string("SetDpinEnableTrigOutput(") + arg(enable) + ")"); }
+auto FakeHwBase::SetEnableTempProtection(rp_channel_t channel, bool enable) -> int { return record(std::string("SetEnableTempProtection(") + arg(channel) + ", " + arg(enable) + ")"); }
+auto FakeHwBase::GetEnableTempProtection(rp_channel_t channel, bool* enable) -> int { (void)enable; return record(std::string("GetEnableTempProtection(") + arg(channel) + ", " + "*" + ")"); }
+auto FakeHwBase::GetLatchTempAlarm(rp_channel_t channel, bool* status) -> int { (void)status; return record(std::string("GetLatchTempAlarm(") + arg(channel) + ", " + "*" + ")"); }
+auto FakeHwBase::GetRuntimeTempAlarm(rp_channel_t channel, bool* status) -> int { (void)status; return record(std::string("GetRuntimeTempAlarm(") + arg(channel) + ", " + "*" + ")"); }
+auto FakeHwBase::GetSourceTrigOutput(rp_outTiggerMode_t* mode) -> int { (void)mode; return record(std::string("GetSourceTrigOutput(") + "*" + ")"); }
+auto FakeHwBase::GetDpinEnableTrigOutput(bool* state) -> int { (void)state; return record(std::string("GetDpinEnableTrigOutput(") + "*" + ")"); }
 auto FakeHwBase::AcqReset() -> int { return record(std::string("AcqReset(") + std::string() + ")"); }
 auto FakeHwBase::AcqResetFpga() -> int { return record(std::string("AcqResetFpga(") + std::string() + ")"); }
 auto FakeHwBase::AcqStart() -> int { return record(std::string("AcqStart(") + std::string() + ")"); }
@@ -72,3 +89,13 @@ auto FakeHwBase::AcqAxiSetBufferSamples(rp_channel_t channel, uint32_t address, 
 auto FakeHwBase::AcqAxiSetDecimationFactor(uint32_t decimation) -> int { return record(std::string("AcqAxiSetDecimationFactor(") + arg(decimation) + ")"); }
 auto FakeHwBase::AcqAxiSetTriggerDelay(rp_channel_t channel, int32_t decimated_data_num) -> int { return record(std::string("AcqAxiSetTriggerDelay(") + arg(channel) + ", " + arg(decimated_data_num) + ")"); }
 auto FakeHwBase::SetExternalTriggerLevel(float value) -> int { return record(std::string("SetExternalTriggerLevel(") + arg(value) + ")"); }
+auto FakeHwBase::AcqAxiGetEnable(rp_channel_t channel, bool* enable) -> int { (void)enable; return record(std::string("AcqAxiGetEnable(") + arg(channel) + ", " + "*" + ")"); }
+auto FakeHwBase::AcqAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) -> int { (void)start; (void)end; return record(std::string("AcqAxiGetBufferAddress(") + arg(channel) + ", " + "*" + ", " + "*" + ")"); }
+auto FakeHwBase::AxiGetUsedRanges(rp_axi_range_t* ranges, uint32_t* count) -> int { (void)ranges; (void)count; return record(std::string("AxiGetUsedRanges(") + "*" + ", " + "*" + ")"); }
+auto FakeHwBase::GenAxiGetEnable(rp_channel_t channel, bool* state) -> int { (void)state; return record(std::string("GenAxiGetEnable(") + arg(channel) + ", " + "*" + ")"); }
+auto FakeHwBase::GenAxiGetBufferAddress(rp_channel_t channel, uint32_t* start, uint32_t* end) -> int { (void)start; (void)end; return record(std::string("GenAxiGetBufferAddress(") + arg(channel) + ", " + "*" + ", " + "*" + ")"); }
+auto FakeHwBase::GenAxiGetMemoryRegion(uint32_t* _start, uint32_t* _size) -> int { (void)_start; (void)_size; return record(std::string("GenAxiGetMemoryRegion(") + "*" + ", " + "*" + ")"); }
+auto FakeHwBase::GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) -> int { return record(std::string("GenAxiReserveMemory(") + arg(channel) + ", " + arg(start) + ", " + arg(end) + ")"); }
+auto FakeHwBase::GenAxiReleaseMemory(rp_channel_t channel) -> int { return record(std::string("GenAxiReleaseMemory(") + arg(channel) + ")"); }
+auto FakeHwBase::GenAxiSetDecimationFactor(rp_channel_t channel, uint32_t decimation) -> int { return record(std::string("GenAxiSetDecimationFactor(") + arg(channel) + ", " + arg(decimation) + ")"); }
+auto FakeHwBase::GenAxiWriteWaveform(rp_channel_t channel, float* np_buffer, int size) -> int { (void)np_buffer; return record(std::string("GenAxiWriteWaveform(") + arg(channel) + ", " + "*" + ", " + arg(size) + ")"); }
