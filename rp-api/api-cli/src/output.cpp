@@ -33,6 +33,13 @@ auto Output::set(FieldRef field, std::initializer_list<size_t> indices, Json val
     setField(m_result, m_spec->fieldAt(field), indices, std::move(value));
 }
 
+auto Output::set(FieldRef field, const std::vector<size_t>& indices, Json value) -> void {
+    if (m_spec == nullptr) {
+        throw CliError(Error{Exit::Internal, "Output::set without a bound option table", {}, Json::object()});
+    }
+    setField(m_result, m_spec->fieldAt(field), indices, std::move(value));
+}
+
 auto Output::text() -> std::FILE* {
     return m_out;
 }

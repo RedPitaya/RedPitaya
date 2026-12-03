@@ -63,10 +63,12 @@ auto fieldValueFits(const ResultField& field, const Json& value) -> bool;
 // an array grows with nulls up to the index. std::logic_error if the number of indices does not
 // match the path, or a part of the path is already something else.
 auto setAtPath(Json& root, const ResultField& field, std::initializer_list<size_t> indices, Json value) -> void;
+auto setAtPath(Json& root, const ResultField& field, const std::vector<size_t>& indices, Json value) -> void;
 
 // setAtPath with the type check: a value that does not fit the field is E_INTERNAL in strict mode;
 // otherwise it is written and the check before the envelope reports it as a warning.
 auto setField(Json& root, const ResultField& field, std::initializer_list<size_t> indices, Json value) -> void;
+auto setField(Json& root, const ResultField& field, const std::vector<size_t>& indices, Json value) -> void;
 
 // The result against the declared fields of the action (fields with action == "" or == action):
 // returns one line per problem: a value at a path that is not declared, a declared path that is

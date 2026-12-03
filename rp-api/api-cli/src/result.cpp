@@ -143,7 +143,7 @@ auto fieldValueFits(const ResultField& field, const Json& value) -> bool {
     return false;
 }
 
-auto setAtPath(Json& root, const ResultField& field, std::initializer_list<size_t> indices, Json value) -> void {
+auto setAtPath(Json& root, const ResultField& field, const std::vector<size_t>& indices, Json value) -> void {
     const auto parts = segments(field.path);
     const size_t arrays = static_cast<size_t>(std::count_if(parts.begin(), parts.end(), [](const Segment& s) { return s.array; }));
     if (arrays != indices.size()) {
@@ -172,7 +172,15 @@ auto setAtPath(Json& root, const ResultField& field, std::initializer_list<size_
     *node = std::move(value);
 }
 
+auto setAtPath(Json& root, const ResultField& field, std::initializer_list<size_t> indices, Json value) -> void {
+    setAtPath(root, field, std::vector<size_t>(indices), std::move(value));
+}
+
 auto setField(Json& root, const ResultField& field, std::initializer_list<size_t> indices, Json value) -> void {
+    setField(root, field, std::vector<size_t>(indices), std::move(value));
+}
+
+auto setField(Json& root, const ResultField& field, const std::vector<size_t>& indices, Json value) -> void {
     if (!fieldValueFits(field, value) && strictResults()) {
         Json details = Json::object();
         details["field"] = field.path;

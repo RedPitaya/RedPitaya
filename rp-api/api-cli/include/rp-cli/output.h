@@ -64,6 +64,7 @@ class Output {
     // Writes a declared field (setField): one index per "[]" of its path.
     auto set(FieldRef field, Json value) -> void;
     auto set(FieldRef field, std::initializer_list<size_t> indices, Json value) -> void;
+    auto set(FieldRef field, const std::vector<size_t>& indices, Json value) -> void;
     // The result was made by the library itself (--help, --version in JSON mode): not checked.
     auto skipResultCheck() -> void { m_checkResult = false; }
     // The stream for the tool's own text output (stdout unless redirected in tests).

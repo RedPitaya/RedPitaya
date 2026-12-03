@@ -79,6 +79,8 @@ struct OutputDecl {
 // hash (null without it): it costs CPU (38 MB/s on the A9), the copy is checked by size_bytes,
 // ssh and TCP already.
 auto addOutputOptions(ToolSpec& spec, std::vector<Format> formats, const std::string& action = {}) -> OutputDecl;
+// The files[] fields once more for another action that writes data with the same options.
+auto addOutputFields(ToolSpec& spec, const OutputDecl& options, const std::string& action) -> OutputDecl;
 
 // Where the data goes.
 struct Target {
@@ -146,8 +148,9 @@ class BinWriter {
    public:
     BinWriter(Sink& sink, const bin_lib::FileInfo& info, uint32_t maxBlockBytes = 16u << 20);
     // `samples` samples of the channel (index in info.channels) of its sample type; lost: missed
-    // right before them.
-    auto append(uint8_t channel, const void* data, uint64_t samples, uint64_t lost = 0, uint32_t triggerCount = 0) -> void;
+    // right before them; wait: not recorded before them on purpose (between the captures of a
+    // series), both on the time line of the file.
+    auto append(uint8_t channel, const void* data, uint64_t samples, uint64_t lost = 0, uint32_t triggerCount = 0, uint64_t wait = 0) -> void;
 
    private:
     Sink& m_sink;

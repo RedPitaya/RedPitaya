@@ -300,35 +300,41 @@ auto declareFields(ToolSpec& spec, const std::string& prefix, const std::string&
     return x;
 }
 
-auto write(Output& out, const Fields& x, size_t i, const Summary& s) -> void {
+auto write(Output& out, const Fields& x, const std::vector<size_t>& i, const Summary& s) -> void {
     const auto opt = [](const std::optional<double>& v) { return v ? Json(*v) : Json(); };
-    out.set(x.samples, {i}, s.samples);
-    out.set(x.minV, {i}, s.minV);
-    out.set(x.maxV, {i}, s.maxV);
-    out.set(x.meanV, {i}, s.meanV);
-    out.set(x.rmsV, {i}, s.rmsV);
-    out.set(x.acRmsV, {i}, s.acRmsV);
-    out.set(x.peakToPeakV, {i}, s.peakToPeakV);
-    out.set(x.clippedSamples, {i}, s.clippedSamples);
-    out.set(x.levelV, {i}, s.levelV);
-    out.set(x.hysteresisV, {i}, s.hysteresisV);
-    out.set(x.risingEdges, {i}, s.risingEdges);
-    out.set(x.fallingEdges, {i}, s.fallingEdges);
-    out.set(x.frequencyHz, {i}, opt(s.frequencyHz));
-    out.set(x.periods, {i}, s.periods);
-    out.set(x.periodJitterS, {i}, opt(s.periodJitterS));
-    out.set(x.dutyPct, {i}, opt(s.dutyPct));
-    if (s.previewMinV.empty() && out.isJson()) {
-        // no samples: the arrays are there, empty
-        Json& el = out.result()[x.array].element(i)["preview"];
+    out.set(x.samples, i, s.samples);
+    out.set(x.minV, i, s.minV);
+    out.set(x.maxV, i, s.maxV);
+    out.set(x.meanV, i, s.meanV);
+    out.set(x.rmsV, i, s.rmsV);
+    out.set(x.acRmsV, i, s.acRmsV);
+    out.set(x.peakToPeakV, i, s.peakToPeakV);
+    out.set(x.clippedSamples, i, s.clippedSamples);
+    out.set(x.levelV, i, s.levelV);
+    out.set(x.hysteresisV, i, s.hysteresisV);
+    out.set(x.risingEdges, i, s.risingEdges);
+    out.set(x.fallingEdges, i, s.fallingEdges);
+    out.set(x.frequencyHz, i, opt(s.frequencyHz));
+    out.set(x.periods, i, s.periods);
+    out.set(x.periodJitterS, i, opt(s.periodJitterS));
+    out.set(x.dutyPct, i, opt(s.dutyPct));
+    if (s.previewMinV.empty() && out.isJson() && i.size() == 1) {
+        // no samples: the arrays are there, empty (a top-level array; the nested ones have samples)
+        Json& el = out.result()[x.array].element(i[0])["preview"];
         el["min_v"] = Json::array();
         el["max_v"] = Json::array();
     }
     for (size_t b = 0; b < s.previewMinV.size(); ++b) {
-        out.set(x.previewMinV, {i, b}, floatToDouble(s.previewMinV[b]));
-        out.set(x.previewMaxV, {i, b}, floatToDouble(s.previewMaxV[b]));
+        std::vector<size_t> at = i;
+        at.push_back(b);
+        out.set(x.previewMinV, at, floatToDouble(s.previewMinV[b]));
+        out.set(x.previewMaxV, at, floatToDouble(s.previewMaxV[b]));
     }
-    out.set(x.previewBinS, {i}, opt(s.previewBinS));
+    out.set(x.previewBinS, i, opt(s.previewBinS));
+}
+
+auto write(Output& out, const Fields& x, size_t i, const Summary& s) -> void {
+    write(out, x, std::vector<size_t>{i}, s);
 }
 
 }  // namespace rp::cli::stats

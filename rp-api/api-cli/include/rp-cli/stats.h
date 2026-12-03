@@ -97,6 +97,8 @@ struct Fields {
 auto declareFields(ToolSpec& spec, const std::string& prefix, const std::string& action = {}) -> Fields;
 // Writes the summary of element `index` of that array.
 auto write(Output& out, const Fields& fields, size_t index, const Summary& summary) -> void;
+// The same in a nested array ("series[].channels[]"): one index per "[]" of the prefix.
+auto write(Output& out, const Fields& fields, const std::vector<size_t>& indices, const Summary& summary) -> void;
 
 }  // namespace rp::cli::stats
 

@@ -120,6 +120,24 @@ auto formatName(Format format) -> const char* {
     return "?";
 }
 
+namespace {
+
+auto declareFields(ToolSpec& spec, const std::string& action, OutputDecl& d) -> void {
+    const auto f = [&](const char* name, FieldType type, const char* help) {
+        auto decl = spec.field(std::string("files[].") + name, type, help);
+        if (!action.empty()) {
+            decl.action(action);
+        }
+        return decl;
+    };
+    d.path = f("path", FieldType::String, "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out");
+    d.format = f("format", FieldType::String, "bin (the BIN stream file of rpsa_client) or csv");
+    d.sizeBytes = f("size_bytes", FieldType::UInt, "Bytes written or sent").unit("B");
+    d.sha256 = f("sha256", FieldType::String, "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256").nullable();
+}
+
+}  // namespace
+
 auto addOutputOptions(ToolSpec& spec, std::vector<Format> formats, const std::string& action) -> OutputDecl {
     if (formats.empty()) {
         formats = {Format::Bin};
@@ -150,17 +168,14 @@ auto addOutputOptions(ToolSpec& spec, std::vector<Format> formats, const std::st
 
     OutputDecl d;
     d.formats = std::move(formats);
-    const auto f = [&](const char* name, FieldType type, const char* help) {
-        auto decl = spec.field(std::string("files[].") + name, type, help);
-        if (!action.empty()) {
-            decl.action(action);
-        }
-        return decl;
-    };
-    d.path = f("path", FieldType::String, "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out");
-    d.format = f("format", FieldType::String, "bin (the BIN stream file of rpsa_client) or csv");
-    d.sizeBytes = f("size_bytes", FieldType::UInt, "Bytes written or sent").unit("B");
-    d.sha256 = f("sha256", FieldType::String, "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256").nullable();
+    declareFields(spec, action, d);
+    return d;
+}
+
+auto addOutputFields(ToolSpec& spec, const OutputDecl& options, const std::string& action) -> OutputDecl {
+    OutputDecl d;
+    d.formats = options.formats;
+    declareFields(spec, action, d);
     return d;
 }
 
@@ -548,7 +563,7 @@ BinWriter::BinWriter(Sink& sink, const bin_lib::FileInfo& info, uint32_t maxBloc
     m_sink.write(header.data(), header.size());
 }
 
-auto BinWriter::append(uint8_t channel, const void* data, uint64_t samples, uint64_t lost, uint32_t triggerCount) -> void {
+auto BinWriter::append(uint8_t channel, const void* data, uint64_t samples, uint64_t lost, uint32_t triggerCount, uint64_t wait) -> void {
     if (channel >= m_info.channels.size()) {
         fail(Exit::Internal, "BIN: channel index " + std::to_string(channel) + " of " + std::to_string(m_info.channels.size()));
     }
@@ -570,13 +585,15 @@ auto BinWriter::append(uint8_t channel, const void* data, uint64_t samples, uint
         h.triggerCount = triggerCount;
         h.samples = n;
         h.lost = lost;
-        h.position = m_line.next(channel, lost, 0, n);
+        h.wait = wait;
+        h.position = m_line.next(channel, lost, wait, n);
         m_sink.write(&h, sizeof(h));
         m_sink.write(p, size);
         m_sink.write(pad, bin_lib::padded(size) - size);
         p += size;
         samples -= n;
         lost = 0;
+        wait = 0;
     } while (samples > 0);
 }
 
