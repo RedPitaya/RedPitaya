@@ -4,12 +4,49 @@
   "version": "",
   "revision": "",
   "summary": "Capture the fast ADC inputs: wait for a trigger, return a summary, write the samples to a file.",
-  "description": "Waits for the trigger at most --timeout (E_TIMEOUT), does not reset the generator, and ends with E_BUSY while a web application, the SCPI server, the streaming server or another lease holds the board. Without --json it prints the samples in volts, a column per channel; with --out the samples go to the file and the summary to the terminal. --triggerN arms every input by its own trigger (the split trigger of the old acquire_p). The old acquire and acquire_p are separate tools.",
+  "description": "Waits for the trigger at most --timeout (E_TIMEOUT), does not reset the generator, and ends with E_BUSY while a web application, the SCPI server, the streaming server or another lease holds the board. Without --json it prints the samples in volts, a column per channel; with --out the samples go to the file and the summary to the terminal. --triggerN arms every input by its own trigger (the split trigger of the old acquire_p). --series captures --count times, every capture with the time of its trigger. The old acquire and acquire_p are separate tools.",
   "model": {
     "id": 3,
     "name": "SDRlab 122-16 v1.0"
   },
-  "actions": [],
+  "actions": [
+    {
+      "name": "capture",
+      "forms": [
+        "--capture"
+      ],
+      "kind": "configure",
+      "default": true,
+      "help": "One capture (the default action)",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "series",
+      "forms": [
+        "--series"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "--count captures one after the other, each with the time of its trigger and a summary",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "status",
+      "forms": [
+        "--status"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "What the acquisition does now, from the FPGA registers; takes nothing",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    }
+  ],
   "options": [
     {
       "name": "samples",
@@ -108,7 +145,10 @@
         "ch2_ae",
         "ext_pe",
         "ext_ne",
-        "ext_ae"
+        "ext_ae",
+        "awg_pe",
+        "awg_ne",
+        "awg_ae"
       ],
       "default": "now",
       "required": false,
@@ -118,7 +158,7 @@
       "kind": "read",
       "group": "Trigger",
       "standard": false,
-      "help": "What starts the capture: now, an input crossing --level (pe rising, ne falling, ae either) or the external trigger (DIO0_P)",
+      "help": "What starts the capture: now, an input crossing --level (pe rising, ne falling, ae either), the external trigger (DIO0_P) or the start of the generator (awg)",
       "deprecated": null,
       "requires": [],
       "conflicts": [],
@@ -168,7 +208,10 @@
         "ch2_ae",
         "ext_pe",
         "ext_ne",
-        "ext_ae"
+        "ext_ae",
+        "awg_pe",
+        "awg_ne",
+        "awg_ae"
       ],
       "default": null,
       "required": false,
@@ -234,7 +277,10 @@
         "ch2_ae",
         "ext_pe",
         "ext_ne",
-        "ext_ae"
+        "ext_ae",
+        "awg_pe",
+        "awg_ne",
+        "awg_ae"
       ],
       "default": null,
       "required": false,
@@ -325,6 +371,160 @@
       "group": "Trigger",
       "standard": false,
       "help": "Samples before the trigger in the capture (0: the capture starts at the trigger)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "pre_trigger_time",
+      "forms": [
+        "--pre_trigger_time",
+        "--pre-trigger-time"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "The same as a time before the trigger (rounded to samples)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "pre_trigger"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "debounce",
+      "forms": [
+        "--debounce"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 8e-09,
+      "maximum": 0.008338,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "Debouncer of the external trigger (librp default 500 us; the generator uses the same one)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "trigger_out",
+      "forms": [
+        "--trigger_out",
+        "--trigger-out"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "adc",
+        "off"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "adc: DIO0_N gives the trigger of the acquisition to another instrument or board; off: DIO0_N is a GPIO again",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "averaging",
+      "forms": [
+        "--averaging"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "on: the decimation averages the samples; off: it takes every Nth (spikes stay visible)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "count",
+      "forms": [
+        "--count"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 1000000,
+      "enum": null,
+      "default": 10,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Series",
+      "standard": false,
+      "help": "Captures of --series",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "interval",
+      "forms": [
+        "--interval"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 0,
+      "maximum": 3600,
+      "enum": null,
+      "default": 0,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Series",
+      "standard": false,
+      "help": "The least time from the start of one capture of --series to the next (0: at once)",
       "deprecated": null,
       "requires": [],
       "conflicts": [],
@@ -755,7 +955,7 @@
       "type": "string",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
     },
     {
@@ -763,7 +963,7 @@
       "type": "string",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "bin (the BIN stream file of rpsa_client) or csv"
     },
     {
@@ -771,7 +971,7 @@
       "type": "uint",
       "unit": "B",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Bytes written or sent"
     },
     {
@@ -779,7 +979,39 @@
       "type": "string",
       "unit": null,
       "nullable": true,
-      "action": null,
+      "action": "capture",
+      "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
+    },
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
+    },
+    {
+      "path": "files[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "bin (the BIN stream file of rpsa_client) or csv"
+    },
+    {
+      "path": "files[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "series",
+      "help": "Bytes written or sent"
+    },
+    {
+      "path": "files[].sha256",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "series",
       "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
     },
     {
@@ -787,7 +1019,7 @@
       "type": "uint",
       "unit": "samples",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Samples per channel"
     },
     {
@@ -795,7 +1027,7 @@
       "type": "uint",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Decimation"
     },
     {
@@ -803,7 +1035,7 @@
       "type": "float",
       "unit": "Hz",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Sample rate: ADC rate / decimation"
     },
     {
@@ -811,7 +1043,7 @@
       "type": "string",
       "unit": null,
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "Trigger source; null with split triggers (channels[].trigger)"
     },
     {
@@ -819,31 +1051,23 @@
       "type": "float",
       "unit": "V",
       "nullable": true,
-      "action": null,
-      "help": "Trigger level; null with split triggers"
+      "action": "capture",
+      "help": "Trigger level; null with split triggers or without a level (now, awg)"
     },
     {
       "path": "capture.pre_trigger_samples",
       "type": "uint",
       "unit": "samples",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Samples before the trigger"
-    },
-    {
-      "path": "capture.waited_s",
-      "type": "float",
-      "unit": "s",
-      "nullable": false,
-      "action": null,
-      "help": "From the start of the acquisition to the end of the capture"
     },
     {
       "path": "capture.axi",
       "type": "bool",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Captured into the DMA buffer"
     },
     {
@@ -851,7 +1075,7 @@
       "type": "bool",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "16 bit samples"
     },
     {
@@ -859,7 +1083,7 @@
       "type": "bool",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "The calibration of the board was used"
     },
     {
@@ -867,15 +1091,23 @@
       "type": "bool",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Split trigger: every input by its own --triggerN"
+    },
+    {
+      "path": "capture.averaging",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "The decimation averages the samples (else it takes every Nth)"
     },
     {
       "path": "channels[].channel",
       "type": "uint",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Input"
     },
     {
@@ -883,7 +1115,7 @@
       "type": "string",
       "unit": null,
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "lv or hv; null on a model without the setting"
     },
     {
@@ -891,7 +1123,7 @@
       "type": "string",
       "unit": null,
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "ac or dc; null on a model without the setting"
     },
     {
@@ -899,7 +1131,7 @@
       "type": "string",
       "unit": null,
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "Its own trigger (split); null otherwise"
     },
     {
@@ -907,23 +1139,47 @@
       "type": "float",
       "unit": "V",
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "Its trigger level (split); null otherwise"
+    },
+    {
+      "path": "capture.waited_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "capture",
+      "help": "From the start of the acquisition to the end of the capture"
+    },
+    {
+      "path": "capture.trigger_time_ns",
+      "type": "uint",
+      "unit": "ns",
+      "nullable": true,
+      "action": "capture",
+      "help": "The FPGA clock at the trigger (since its start); null with split triggers"
     },
     {
       "path": "channels[].waited_s",
       "type": "float",
       "unit": "s",
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "From the start to the end of its capture (split); null otherwise"
+    },
+    {
+      "path": "channels[].trigger_time_ns",
+      "type": "uint",
+      "unit": "ns",
+      "nullable": true,
+      "action": "capture",
+      "help": "The FPGA clock at its trigger (split); null otherwise"
     },
     {
       "path": "channels[].samples",
       "type": "uint",
       "unit": "samples",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Samples of the capture"
     },
     {
@@ -931,7 +1187,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Minimum"
     },
     {
@@ -939,7 +1195,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Maximum"
     },
     {
@@ -947,7 +1203,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Mean (the DC part)"
     },
     {
@@ -955,7 +1211,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "RMS with the DC part"
     },
     {
@@ -963,7 +1219,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "RMS without the DC part (standard deviation)"
     },
     {
@@ -971,7 +1227,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Maximum - minimum"
     },
     {
@@ -979,7 +1235,7 @@
       "type": "uint",
       "unit": "samples",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Samples at the end of the input range: the input is overloaded"
     },
     {
@@ -987,7 +1243,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "The level of the crossings (the middle of min..max unless given)"
     },
     {
@@ -995,7 +1251,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Hysteresis of the crossings (10 % of peak-to-peak)"
     },
     {
@@ -1003,7 +1259,7 @@
       "type": "uint",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Rising crossings of the level"
     },
     {
@@ -1011,7 +1267,7 @@
       "type": "uint",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Falling crossings of the level"
     },
     {
@@ -1019,7 +1275,7 @@
       "type": "float",
       "unit": "Hz",
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "From the whole periods between the rising crossings; null under two crossings"
     },
     {
@@ -1027,7 +1283,7 @@
       "type": "uint",
       "unit": null,
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Whole periods of the frequency estimate"
     },
     {
@@ -1035,7 +1291,7 @@
       "type": "float",
       "unit": "s",
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "Standard deviation of the periods: small for a signal, large for noise; null under three crossings"
     },
     {
@@ -1043,7 +1299,7 @@
       "type": "float",
       "unit": "%",
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "The time above the level over the whole periods; null under two crossings"
     },
     {
@@ -1051,7 +1307,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Preview: the minimum of each of up to 200 equal bins of the capture"
     },
     {
@@ -1059,7 +1315,7 @@
       "type": "float",
       "unit": "V",
       "nullable": false,
-      "action": null,
+      "action": "capture",
       "help": "Preview: the maximum of each bin"
     },
     {
@@ -1067,8 +1323,448 @@
       "type": "float",
       "unit": "s",
       "nullable": true,
-      "action": null,
+      "action": "capture",
       "help": "The length of a preview bin; null if the rate is not known"
+    },
+    {
+      "path": "capture.samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "series",
+      "help": "Samples per channel"
+    },
+    {
+      "path": "capture.decimation",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Decimation"
+    },
+    {
+      "path": "capture.rate_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": "series",
+      "help": "Sample rate: ADC rate / decimation"
+    },
+    {
+      "path": "capture.trigger",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "series",
+      "help": "Trigger source; null with split triggers (channels[].trigger)"
+    },
+    {
+      "path": "capture.level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "series",
+      "help": "Trigger level; null with split triggers or without a level (now, awg)"
+    },
+    {
+      "path": "capture.pre_trigger_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "series",
+      "help": "Samples before the trigger"
+    },
+    {
+      "path": "capture.axi",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Captured into the DMA buffer"
+    },
+    {
+      "path": "capture.bits16",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "16 bit samples"
+    },
+    {
+      "path": "capture.calibration",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "The calibration of the board was used"
+    },
+    {
+      "path": "capture.split",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Split trigger: every input by its own --triggerN"
+    },
+    {
+      "path": "capture.averaging",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "The decimation averages the samples (else it takes every Nth)"
+    },
+    {
+      "path": "channels[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Input"
+    },
+    {
+      "path": "channels[].gain",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "series",
+      "help": "lv or hv; null on a model without the setting"
+    },
+    {
+      "path": "channels[].coupling",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "series",
+      "help": "ac or dc; null on a model without the setting"
+    },
+    {
+      "path": "channels[].trigger",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "series",
+      "help": "Its own trigger (split); null otherwise"
+    },
+    {
+      "path": "channels[].trigger_level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": true,
+      "action": "series",
+      "help": "Its trigger level (split); null otherwise"
+    },
+    {
+      "path": "capture.count",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Captures"
+    },
+    {
+      "path": "capture.interval_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "series",
+      "help": "The least time from the start of one capture to the next"
+    },
+    {
+      "path": "series[].index",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "0, 1, ..."
+    },
+    {
+      "path": "series[].trigger_time_ns",
+      "type": "uint",
+      "unit": "ns",
+      "nullable": false,
+      "action": "series",
+      "help": "The FPGA clock at its trigger"
+    },
+    {
+      "path": "series[].trigger_offset_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "series",
+      "help": "Its trigger after the trigger of the first capture"
+    },
+    {
+      "path": "series[].waited_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "series",
+      "help": "From its start to its end"
+    },
+    {
+      "path": "series[].channels[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Input"
+    },
+    {
+      "path": "series[].channels[].samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "series",
+      "help": "Samples of the capture"
+    },
+    {
+      "path": "series[].channels[].min_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "Minimum"
+    },
+    {
+      "path": "series[].channels[].max_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "Maximum"
+    },
+    {
+      "path": "series[].channels[].mean_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "Mean (the DC part)"
+    },
+    {
+      "path": "series[].channels[].rms_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "RMS with the DC part"
+    },
+    {
+      "path": "series[].channels[].ac_rms_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "RMS without the DC part (standard deviation)"
+    },
+    {
+      "path": "series[].channels[].peak_to_peak_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "Maximum - minimum"
+    },
+    {
+      "path": "series[].channels[].clipped_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "series",
+      "help": "Samples at the end of the input range: the input is overloaded"
+    },
+    {
+      "path": "series[].channels[].level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "The level of the crossings (the middle of min..max unless given)"
+    },
+    {
+      "path": "series[].channels[].hysteresis_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "Hysteresis of the crossings (10 % of peak-to-peak)"
+    },
+    {
+      "path": "series[].channels[].rising_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Rising crossings of the level"
+    },
+    {
+      "path": "series[].channels[].falling_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Falling crossings of the level"
+    },
+    {
+      "path": "series[].channels[].frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "series",
+      "help": "From the whole periods between the rising crossings; null under two crossings"
+    },
+    {
+      "path": "series[].channels[].periods",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "series",
+      "help": "Whole periods of the frequency estimate"
+    },
+    {
+      "path": "series[].channels[].period_jitter_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "series",
+      "help": "Standard deviation of the periods: small for a signal, large for noise; null under three crossings"
+    },
+    {
+      "path": "series[].channels[].duty_pct",
+      "type": "float",
+      "unit": "%",
+      "nullable": true,
+      "action": "series",
+      "help": "The time above the level over the whole periods; null under two crossings"
+    },
+    {
+      "path": "series[].channels[].preview.min_v[]",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "Preview: the minimum of each of up to 200 equal bins of the capture"
+    },
+    {
+      "path": "series[].channels[].preview.max_v[]",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "series",
+      "help": "Preview: the maximum of each bin"
+    },
+    {
+      "path": "series[].channels[].preview.bin_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "series",
+      "help": "The length of a preview bin; null if the rate is not known"
+    },
+    {
+      "path": "image",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The FPGA image (loaded_fpga.inf); null if none"
+    },
+    {
+      "path": "busy_by",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "Who holds the acquisition: a web application, a server, a tool, a lease; null if free"
+    },
+    {
+      "path": "acquisition.trigger_source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The armed trigger source of input 1: disabled, now, ch1_pe, ...; null without v0.94"
+    },
+    {
+      "path": "acquisition.trigger_state",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "waiting or triggered; null without v0.94"
+    },
+    {
+      "path": "acquisition.split",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The split trigger mode is on; null without v0.94"
+    },
+    {
+      "path": "acquisition.decimation",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "Decimation of input 1; null without v0.94"
+    },
+    {
+      "path": "acquisition.averaging",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "Averaging of the decimation; null without v0.94"
+    },
+    {
+      "path": "acquisition.buffer_full",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The buffer holds a whole capture after the trigger; null without v0.94"
+    },
+    {
+      "path": "acquisition.trigger_out",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "What DIO0_N gives: adc, dac or off; null without v0.94"
+    },
+    {
+      "path": "dma[].user",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "input (an AXI capture) or output (rp-generate --axi)"
+    },
+    {
+      "path": "dma[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "Its input or output"
+    },
+    {
+      "path": "dma[].start",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "The first byte address"
+    },
+    {
+      "path": "dma[].end",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "The address after the last byte"
     }
   ],
   "exit_codes": [
@@ -1152,6 +1848,21 @@
     {
       "args": "--axi --samples 1M --out tcp://192.168.1.10:9000 --json",
       "help": "A million samples per input into the DMA buffer, sent to a host",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--series --count 20 -t ext_pe -n 2048 --out /root/series.bin --json",
+      "help": "20 captures on the external trigger into one file",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-t ch1_pe -l 0.2 --pre-trigger-time 10us --averaging off --json",
+      "help": "10 us before the trigger, without averaging",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--status --json",
+      "help": "What the acquisition does now",
       "runnable_on_mock": false
     }
   ]
