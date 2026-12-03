@@ -1,0 +1,1211 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "rp-measure",
+  "version": "",
+  "revision": "",
+  "summary": "Stimulus -> response: generate on an output, capture the inputs from the start of the stimulus, return gain, phase and delay.",
+  "description": "The capture starts with the stimulus: the inputs wait for the trigger of the generator, then the output is turned on. Every input gets the amplitude and phase of the stimulus frequency (a DFT over whole periods), the gain and phase shift against the reference (the given sine, or a measured input with --reference N) and the delay (a sine: from the phase; another waveform: the 50 % point of its first move). The output is off afterwards unless --keep. The trigger of the generator comes from output 1: with --channel 2 output 1 is restarted with it. E_BUSY while a web application, a server or another lease holds the board.",
+  "model": {
+    "id": 1,
+    "name": "STEMlab 125-14 v1.0"
+  },
+  "actions": [],
+  "options": [
+    {
+      "name": "channel",
+      "forms": [
+        "-c",
+        "--channel"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "1",
+        "2"
+      ],
+      "default": "1",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "The output of the stimulus",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "wave",
+      "forms": [
+        "-w",
+        "--wave"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "sine",
+        "square",
+        "triangle",
+        "ramp_up",
+        "ramp_down"
+      ],
+      "default": "sine",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "Waveform",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "freq",
+      "forms": [
+        "-f",
+        "--freq"
+      ],
+      "type": "float",
+      "unit": "Hz",
+      "minimum": 0,
+      "maximum": 62500000,
+      "enum": null,
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "Frequency of the stimulus",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "amplitude",
+      "forms": [
+        "-a",
+        "--amplitude"
+      ],
+      "type": "float",
+      "unit": "Vpp",
+      "minimum": 0,
+      "maximum": 2,
+      "enum": null,
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "Peak-to-peak amplitude",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "offset",
+      "forms": [
+        "--offset"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": -1,
+      "maximum": 1,
+      "enum": null,
+      "default": 0,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "DC offset",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "phase",
+      "forms": [
+        "--phase"
+      ],
+      "type": "float",
+      "unit": "deg",
+      "minimum": -360,
+      "maximum": 360,
+      "enum": null,
+      "default": 0,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "Phase of the stimulus at its start",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "burst_count",
+      "forms": [
+        "--burst_count",
+        "--burst-count"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 65535,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "Periods of one burst instead of a continuous signal",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "keep",
+      "forms": [
+        "--keep"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "Leave the output on afterwards (else amplitude and offset 0, off)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "input",
+      "forms": [
+        "-i",
+        "--input"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "1",
+        "2",
+        "all"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": true,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Inputs to measure (all by default)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "reference",
+      "forms": [
+        "--reference"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "nominal",
+        "1",
+        "2"
+      ],
+      "default": "nominal",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Gain and phase against: nominal (the given sine) or input N (a measured stimulus, e.g. a loop of the output)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "gain",
+      "forms": [
+        "--gain"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "lv",
+        "hv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Input range of every input: lv (1:1) or hv (1:20)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "gain1",
+      "forms": [
+        "--gain1"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "lv",
+        "hv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Input range of input 1",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "gain"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "gain2",
+      "forms": [
+        "--gain2"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "lv",
+        "hv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Input range of input 2",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "gain"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "calibration",
+      "forms": [
+        "--calibration"
+      ],
+      "type": "bool",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": true,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Use the calibration of the board (outputs and inputs)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "periods",
+      "forms": [
+        "--periods"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 2,
+      "maximum": 10000,
+      "enum": null,
+      "default": 10,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Periods of the stimulus the capture holds at least: the decimation is chosen for it (without --decimation)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "samples",
+      "forms": [
+        "-n",
+        "--samples"
+      ],
+      "type": "size",
+      "unit": "samples",
+      "minimum": 16,
+      "maximum": 16384,
+      "enum": null,
+      "default": 16384,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Samples per input",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "decimation",
+      "forms": [
+        "--decimation"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 65536,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "1, 2, 4, 8, 16, 17 ... 65536 (chosen from --periods if not given)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "pre_trigger_time",
+      "forms": [
+        "--pre_trigger_time",
+        "--pre-trigger-time"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Time before the start of the stimulus in the capture",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "timeout",
+      "forms": [
+        "--timeout"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": 5,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "How long to wait before giving up with E_TIMEOUT: 500ms, 10s, 2min",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": true
+    },
+    {
+      "name": "out",
+      "forms": [
+        "--out"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Write the data to this file on the board (whole or not at all), or send it to a host: tcp://HOST:PORT. Without it the result has only the summary",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "format",
+      "forms": [
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "bin",
+        "csv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Format of --out (bin, csv); by default from the extension, else bin",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "force",
+      "forms": [
+        "--force"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Replace a file that is there",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "sha256",
+      "forms": [
+        "--sha256"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Compute the SHA-256 of the data (files[].sha256; slower: 38 MB/s on the board)",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
+    },
+    {
+      "path": "files[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "bin (the BIN stream file of rpsa_client) or csv"
+    },
+    {
+      "path": "files[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": null,
+      "help": "Bytes written or sent"
+    },
+    {
+      "path": "files[].sha256",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
+    },
+    {
+      "path": "stimulus.channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Output"
+    },
+    {
+      "path": "stimulus.waveform",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "sine, square, triangle, ramp_up, ramp_down"
+    },
+    {
+      "path": "stimulus.frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": null,
+      "help": "Frequency"
+    },
+    {
+      "path": "stimulus.amplitude_vpp",
+      "type": "float",
+      "unit": "Vpp",
+      "nullable": false,
+      "action": null,
+      "help": "Peak-to-peak amplitude"
+    },
+    {
+      "path": "stimulus.offset_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "DC offset"
+    },
+    {
+      "path": "stimulus.phase_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": false,
+      "action": null,
+      "help": "Phase at the start"
+    },
+    {
+      "path": "stimulus.burst_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Periods of the burst; null: continuous"
+    },
+    {
+      "path": "stimulus.kept",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The output is still on (--keep)"
+    },
+    {
+      "path": "capture.samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples per input"
+    },
+    {
+      "path": "capture.decimation",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Decimation"
+    },
+    {
+      "path": "capture.rate_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": null,
+      "help": "Sample rate"
+    },
+    {
+      "path": "capture.pre_trigger_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples before the start of the stimulus"
+    },
+    {
+      "path": "capture.window_periods",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Whole periods of the stimulus in the DFT"
+    },
+    {
+      "path": "capture.window_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": null,
+      "help": "Length of the DFT window from the start of the stimulus"
+    },
+    {
+      "path": "capture.reference",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "nominal or input N"
+    },
+    {
+      "path": "inputs[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Input"
+    },
+    {
+      "path": "inputs[].range",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "lv or hv; null on a model without the setting"
+    },
+    {
+      "path": "inputs[].coupling",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "ac or dc; null on a model without the setting"
+    },
+    {
+      "path": "inputs[].amplitude_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Peak amplitude at the stimulus frequency"
+    },
+    {
+      "path": "inputs[].phase_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": false,
+      "action": null,
+      "help": "Phase at the stimulus frequency (cosine) against the start of the stimulus"
+    },
+    {
+      "path": "inputs[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Amplitude against the reference; null without a reference (nominal of a non-sine)"
+    },
+    {
+      "path": "inputs[].gain_db",
+      "type": "float",
+      "unit": "dB",
+      "nullable": true,
+      "action": null,
+      "help": "The gain in dB"
+    },
+    {
+      "path": "inputs[].phase_shift_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": true,
+      "action": null,
+      "help": "Phase against the reference, -180..180"
+    },
+    {
+      "path": "inputs[].delay_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": null,
+      "help": "A sine: the time its phase lags the reference (within one period); another waveform: from the start of the stimulus to the 50 % point of the first move of the input; null if none"
+    },
+    {
+      "path": "inputs[].samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples of the capture"
+    },
+    {
+      "path": "inputs[].min_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Minimum"
+    },
+    {
+      "path": "inputs[].max_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Maximum"
+    },
+    {
+      "path": "inputs[].mean_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Mean (the DC part)"
+    },
+    {
+      "path": "inputs[].rms_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "RMS with the DC part"
+    },
+    {
+      "path": "inputs[].ac_rms_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "RMS without the DC part (standard deviation)"
+    },
+    {
+      "path": "inputs[].peak_to_peak_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Maximum - minimum"
+    },
+    {
+      "path": "inputs[].clipped_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": null,
+      "help": "Samples at the end of the input range: the input is overloaded"
+    },
+    {
+      "path": "inputs[].level_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "The level of the crossings (the middle of min..max unless given)"
+    },
+    {
+      "path": "inputs[].hysteresis_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Hysteresis of the crossings (10 % of peak-to-peak)"
+    },
+    {
+      "path": "inputs[].rising_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Rising crossings of the level"
+    },
+    {
+      "path": "inputs[].falling_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Falling crossings of the level"
+    },
+    {
+      "path": "inputs[].frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": null,
+      "help": "From the whole periods between the rising crossings; null under two crossings"
+    },
+    {
+      "path": "inputs[].periods",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Whole periods of the frequency estimate"
+    },
+    {
+      "path": "inputs[].period_jitter_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": null,
+      "help": "Standard deviation of the periods: small for a signal, large for noise; null under three crossings"
+    },
+    {
+      "path": "inputs[].duty_pct",
+      "type": "float",
+      "unit": "%",
+      "nullable": true,
+      "action": null,
+      "help": "The time above the level over the whole periods; null under two crossings"
+    },
+    {
+      "path": "inputs[].preview.min_v[]",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Preview: the minimum of each of up to 200 equal bins of the capture"
+    },
+    {
+      "path": "inputs[].preview.max_v[]",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Preview: the maximum of each bin"
+    },
+    {
+      "path": "inputs[].preview.bin_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": null,
+      "help": "The length of a preview bin; null if the rate is not known"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 5,
+      "name": "E_TIMEOUT",
+      "remedy": "The event did not happen in time: increase --timeout or check the signal."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 7,
+      "name": "E_UNSUPPORTED",
+      "remedy": "This board model does not have the function: see 'profiles --json'."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "-c 1 -f 10k -a 1 --json",
+      "help": "A 10 kHz sine on output 1: gain, phase and delay of every input",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-c 1 -f 1k -a 0.5 --reference 1 --input 2 --json",
+      "help": "Input 2 against input 1 (output 1 looped to input 1)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-c 2 -w square -f 100k -a 1 --burst-count 1 --pre-trigger-time 2us --json",
+      "help": "The delay of one square period",
+      "runnable_on_mock": false
+    }
+  ]
+}

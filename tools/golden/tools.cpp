@@ -14,6 +14,7 @@
 #include "dio_spec.h"
 #include "gen_spec.h"
 #include "lease_spec.h"
+#include "meas_spec.h"
 #include "profiles_spec.h"
 
 namespace golden {
@@ -24,6 +25,7 @@ auto tools() -> std::vector<Tool> {
         {"lease", [](const rp::cli::board::Context&) { return lease::makeLease().spec; }},
         {"rp-generate", [](const rp::cli::board::Context& ctx) { return gentool::makeGenerate(ctx).spec; }},
         {"rp-acquire", [](const rp::cli::board::Context& ctx) { return acqtool::makeAcquire(ctx).spec; }},
+        {"rp-measure", [](const rp::cli::board::Context& ctx) { return meastool::makeMeasure(ctx).spec; }},
         {"dio", [](const rp::cli::board::Context& ctx) { return diotool::makeDio(ctx).spec; }},
     };
 }

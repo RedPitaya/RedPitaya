@@ -40,9 +40,10 @@ add_executable(cli_describe_all
     ${RP_ROOT}/tools/lease/src/lease_spec.cpp
     ${RP_ROOT}/tools/rp-generate/src/gen_spec.cpp
     ${RP_ROOT}/tools/rp-acquire/src/acq_spec.cpp
+    ${RP_ROOT}/tools/rp-measure/src/meas_spec.cpp
     ${RP_ROOT}/tools/dio/src/dio_spec.cpp)
 target_include_directories(cli_describe_all PRIVATE ${RP_ROOT}/tools/profiles/src ${RP_ROOT}/tools/lease/src ${RP_ROOT}/tools/rp-generate/src
-    ${RP_ROOT}/tools/rp-acquire/src ${RP_ROOT}/tools/dio/src)
+    ${RP_ROOT}/tools/rp-acquire/src ${RP_ROOT}/tools/rp-measure/src ${RP_ROOT}/tools/dio/src)
 target_link_libraries(cli_describe_all PRIVATE rp-cli-board rp-cli-files rp-cli-stats rp-cli-core hw-profiles-host)
 target_compile_options(cli_describe_all PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
