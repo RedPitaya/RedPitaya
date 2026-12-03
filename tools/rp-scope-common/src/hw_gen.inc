@@ -107,3 +107,4 @@ virtual auto AcqGetTriggerSrc(rp_acq_trig_src_t* source) -> int = 0;
 virtual auto AcqGetTriggerSrcCh(rp_channel_t channel, rp_acq_trig_src_t* source) -> int = 0;
 virtual auto AcqGetDecimationFactor(uint32_t* decimation) -> int = 0;
 virtual auto AcqGetSplitTrigger(bool* state) -> int = 0;
+virtual auto GenResetChannelSM(rp_channel_t channel) -> int = 0;

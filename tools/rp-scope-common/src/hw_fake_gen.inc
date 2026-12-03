@@ -107,3 +107,4 @@ auto FakeHwBase::AcqGetTriggerSrc(rp_acq_trig_src_t* source) -> int { (void)sour
 auto FakeHwBase::AcqGetTriggerSrcCh(rp_channel_t channel, rp_acq_trig_src_t* source) -> int { (void)source; return record(std::string("AcqGetTriggerSrcCh(") + arg(channel) + ", " + "*" + ")"); }
 auto FakeHwBase::AcqGetDecimationFactor(uint32_t* decimation) -> int { (void)decimation; return record(std::string("AcqGetDecimationFactor(") + "*" + ")"); }
 auto FakeHwBase::AcqGetSplitTrigger(bool* state) -> int { (void)state; return record(std::string("AcqGetSplitTrigger(") + "*" + ")"); }
+auto FakeHwBase::GenResetChannelSM(rp_channel_t channel) -> int { return record(std::string("GenResetChannelSM(") + arg(channel) + ")"); }

@@ -18,6 +18,9 @@
 
 #include "arb_file.h"
 #include "axi_mem.h"
+#include "gen_core.h"
+#include "session.h"
+#include "acq_core.h"
 #include "gen_state.h"
 #include "hw.h"
 #include "rp-cli/fpga.h"
@@ -31,10 +34,13 @@ using rp::cli::Exit;
 using rp::cli::fail;
 using rp::cli::Json;
 using rp::cli::Values;
+using rp::scope::rpChannel;
+using rp::scope::tryOptional;
+using rp::scope::holdLock;
+using rp::scope::initApi;
+using rp::scope::kImage;
 
 namespace {
-
-constexpr const char* kImage = "v0.94";
 
 auto selectedChannels(const board::Context& ctx, const Values& v, bool required) -> std::vector<int> {
     const auto choices = board::dacChannels(ctx);
@@ -54,64 +60,7 @@ auto selectedChannels(const board::Context& ctx, const Values& v, bool required)
     return all;
 }
 
-auto rpChannel(int ch) -> rp_channel_t {
-    return static_cast<rp_channel_t>(ch - 1);
-}
 
-auto waveformOf(const std::string& w) -> rp_waveform_t {
-    if (w == "square") {
-        return RP_WAVEFORM_SQUARE;
-    }
-    if (w == "triangle") {
-        return RP_WAVEFORM_TRIANGLE;
-    }
-    if (w == "ramp_up") {
-        return RP_WAVEFORM_RAMP_UP;
-    }
-    if (w == "ramp_down") {
-        return RP_WAVEFORM_RAMP_DOWN;
-    }
-    if (w == "dc") {
-        return RP_WAVEFORM_DC;
-    }
-    if (w == "dc_neg") {
-        return RP_WAVEFORM_DC_NEG;
-    }
-    if (w == "pwm") {
-        return RP_WAVEFORM_PWM;
-    }
-    if (w == "sweep") {
-        return RP_WAVEFORM_SWEEP;
-    }
-    if (w == "noise") {
-        return RP_WAVEFORM_NOISE;
-    }
-    if (w == "arbitrary") {
-        return RP_WAVEFORM_ARBITRARY;
-    }
-    return RP_WAVEFORM_SINE;
-}
-
-auto triggerOf(const std::string& t) -> rp_trig_src_t {
-    if (t == "ext_pe") {
-        return RP_GEN_TRIG_SRC_EXT_PE;
-    }
-    if (t == "ext_ne") {
-        return RP_GEN_TRIG_SRC_EXT_NE;
-    }
-    return RP_GEN_TRIG_SRC_INTERNAL;
-}
-
-auto triggerName(rp_trig_src_t t) -> const char* {
-    switch (t) {
-        case RP_GEN_TRIG_SRC_EXT_PE:
-            return "ext_pe";
-        case RP_GEN_TRIG_SRC_EXT_NE:
-            return "ext_ne";
-        default:
-            return "internal";
-    }
-}
 
 [[noreturn]] auto paramError(const std::string& message, const char* option, const std::string& remedy = {}) -> void {
     Json d = Json::object();
@@ -123,31 +72,7 @@ auto pidTag(const char* what) -> std::string {
     return std::string(what) + " (pid " + std::to_string(::getpid()) + ")";
 }
 
-// librp's RP_NOTS: the model has no such block (an AXI generator, the temperature protection)
-auto tryOptional(int code, const char* call) -> void {
-    if (code != RP_OK && code != RP_NOTS) {
-        Json d = Json::object();
-        d["call"] = call;
-        d["rp_code"] = code;
-        fail(Exit::Hw, std::string("librp failed: ") + call, d);
-    }
-}
 
-// The lock of the subsystem is held until the end of the cleanup of run(): another tool must not
-// start on the hardware while this one still puts it back (stops the acquisition, turns an
-// output off). Taken before librp is initialized, so it is released after librp.
-auto holdLock(const char* subsystem, const char* tool, rp::cli::Output& out, const std::string& root) -> void {
-    auto lock = std::make_shared<board::SubsystemLock>(board::SubsystemLock::take(subsystem, tool, root));
-    out.onCleanup(std::string("release the ") + subsystem + " lock", [lock]() mutable { lock.reset(); });
-}
-
-// librp maps the FPGA registers. It is released as the last cleanup action of run(), after the
-// others (stop the acquisition, turn an output off) that still need the registers: a release in a
-// destructor would come first, when the body ends, and leave them without effect.
-auto initApi(rp::scope::Hw& api, bool debug, rp::cli::Output& out) -> void {
-    RP_CLI_TRY(api.init(debug));
-    out.onCleanup("release librp", [&api] { api.release(); });
-}
 
 auto setCalibration(rp::scope::Hw& api, bool use) -> void {
     if (api.calibInit() != 0) {
@@ -544,65 +469,89 @@ auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp
     for (size_t idx = 0; idx < channels.size(); ++idx) {
         const int ch = channels[idx];
         rp::cli::checkInterrupted();
-        const rp_channel_t c = rpChannel(ch);
         ChannelState s;
         s.channel = ch;
         s.waveform = wave;
-        // the signal comes from the buffer of the channel, not from the DMA memory a program with
-        // rp_GenAxi* left on (G8)
-        tryOptional(api.GenAxiSetEnable(c, false), "rp_GenAxiSetEnable(false)");
+        rp::scope::OutputConfig o;
+        o.channel = ch;
+        o.wave = wave;
+        o.vpp = vpp;
+        o.offset = offset;
+        o.load50 = load50;
+        o.trigger = trigger;
+        if (axi) {
+            o.arb = axiData;
+            o.axiAt = axiAt[idx];
+            o.axiDecimation = axiDecimation;
+        } else {
+            if (v.has("freq")) {
+                o.freq = v.get<double>("freq");
+            }
+            o.phase = v.getOr<double>("phase", 0.0);
+            if (wave == "arbitrary") {
+                o.arb = arbData;
+            }
+        }
+        if (wave == "sweep") {
+            o.freq = v.get<double>("freq");
+            o.sweepTo = v.get<double>("sweep_to");
+            o.sweepMode = v.getOr<std::string>("sweep_mode", "log");
+            o.sweepDir = v.getOr<std::string>("sweep_dir", "up_down");
+        }
+        if (wave == "pwm") {
+            o.dutyPct = v.getOr<double>("duty", 50.0);
+        }
+        if (v.has("rise_time")) {
+            o.riseS = v.get<rp::cli::Duration>("rise_time").seconds();
+        }
+        if (v.has("fall_time")) {
+            o.fallS = v.get<rp::cli::Duration>("fall_time").seconds();
+        }
+        if (v.has("init_level")) {
+            o.initLevel = v.get<double>("init_level");
+        }
+        if (v.has("burst_count")) {
+            o.burstCount = v.get<uint64_t>("burst_count");
+            o.burstRepetitions = v.getOr<uint64_t>("burst_repetitions", 1);
+            if (v.has("burst_period")) {
+                o.burstPeriodS = v.get<rp::cli::Duration>("burst_period").seconds();
+            }
+            if (v.has("last_level")) {
+                o.lastLevel = v.get<double>("last_level");
+            }
+            o.holdLast = v.has("hold_last");
+        }
+        o.gain = v.getOr<std::string>("gain", "x1");
+        if (v.has("temp_protection")) {
+            o.tempProtection = v.get<std::string>("temp_protection") == "on";
+        }
+        const auto applied = rp::scope::configureOutput(api, ctx, o);
+
+        // what was set, for the state file and the result
         if (board::hasFeature(ctx, board::Feature::DacLoad50Ohm)) {
-            RP_CLI_TRY(api.GenSetLoadMode(c, load50 ? RP_GEN_50Ohm : RP_GEN_HI_Z));
             s.load = load50 ? "50ohm" : "hiz";
         }
-        RP_CLI_TRY(api.GenOutDisable(c));
-        // librp checks the offset against the amplitude it has (and the amplitude against the
-        // offset): amplitude 0 first, so that any valid pair is taken (D2)
-        RP_CLI_TRY(api.GenAmp(c, 0));
-        RP_CLI_TRY(api.GenOffset(c, static_cast<float>(offset)));
         s.offsetV = offset;
-        RP_CLI_TRY(api.GenAmp(c, static_cast<float>(vpp / 2)));
         s.amplitudeVpp = vpp;
         if (axi) {
-            const uint32_t at = axiAt[idx];
-            RP_CLI_TRY(api.GenAxiReserveMemory(c, at, static_cast<uint32_t>(at + axiData.size() * 2)));
-            RP_CLI_TRY(api.GenAxiSetDecimationFactor(c, axiDecimation));
-            RP_CLI_TRY(api.GenAxiWriteWaveform(c, axiData.data(), static_cast<int>(axiData.size())));
             s.frequencyHz = axiFreq;
             s.axi = true;
         } else {
-            if (v.has("freq")) {
-                RP_CLI_TRY(api.GenFreq(c, static_cast<float>(v.get<double>("freq"))));
-                s.frequencyHz = v.get<double>("freq");
-            }
-            const double phase = v.getOr<double>("phase", 0.0);
-            RP_CLI_TRY(api.GenPhase(c, static_cast<float>(phase)));
-            s.phaseDeg = phase;
+            s.frequencyHz = o.freq;
+            s.phaseDeg = o.phase;
         }
-        RP_CLI_TRY(api.GenTriggerSource(c, triggerOf(trigger)));
         s.trigger = trigger;
         if (v.has("debounce")) {
             s.debounceS = v.get<rp::cli::Duration>("debounce").seconds();
         }
         s.triggerOut = triggerOut;
         if (wave == "sweep") {
-            RP_CLI_TRY(api.GenSweepStartFreq(c, static_cast<float>(v.get<double>("freq"))));
-            RP_CLI_TRY(api.GenSweepEndFreq(c, static_cast<float>(v.get<double>("sweep_to"))));
-            const std::string mode = v.getOr<std::string>("sweep_mode", "log");
-            const std::string dir = v.getOr<std::string>("sweep_dir", "up_down");
-            RP_CLI_TRY(api.GenSweepMode(c, mode == "linear" ? RP_GEN_SWEEP_MODE_LINEAR : RP_GEN_SWEEP_MODE_LOG));
-            RP_CLI_TRY(api.GenSweepDir(c, dir == "normal" ? RP_GEN_SWEEP_DIR_NORMAL : RP_GEN_SWEEP_DIR_UP_DOWN));
-            s.sweepToHz = v.get<double>("sweep_to");
-            s.sweepMode = mode;
-            s.sweepDir = dir;
+            s.sweepToHz = o.sweepTo;
+            s.sweepMode = o.sweepMode;
+            s.sweepDir = o.sweepDir;
         }
         if (wave == "pwm") {
-            const double duty = v.getOr<double>("duty", 50.0);
-            RP_CLI_TRY(api.GenDutyCycle(c, static_cast<float>(duty / 100.0)));  // librp takes a fraction (D6)
-            s.dutyPct = duty;
-        }
-        if (wave == "arbitrary" && !axi) {
-            RP_CLI_TRY(api.GenArbWaveform(c, arbData.data(), static_cast<int>(arbData.size())));
+            s.dutyPct = o.dutyPct;
         }
         if (wave == "arbitrary") {
             if (v.has("arb")) {
@@ -611,68 +560,24 @@ auto setAction(const Generate& g, const board::Context& ctx, const Values& v, rp
                 s.arbFile = arbLabel;
             }
         }
-        if (!axi) {
-            RP_CLI_TRY(api.GenWaveform(c, waveformOf(wave)));
-        }
-        if (v.has("rise_time")) {
-            RP_CLI_TRY(api.GenRiseTime(c, static_cast<float>(v.get<rp::cli::Duration>("rise_time").seconds() * 1e6)));
-            s.riseTimeS = v.get<rp::cli::Duration>("rise_time").seconds();
-        }
-        if (v.has("fall_time")) {
-            RP_CLI_TRY(api.GenFallTime(c, static_cast<float>(v.get<rp::cli::Duration>("fall_time").seconds() * 1e6)));
-            s.fallTimeS = v.get<rp::cli::Duration>("fall_time").seconds();
-        }
-        // the level before the first trigger: the offset unless given, not what the last program
-        // left; the FPGA adds the offset to the value
-        const double init = v.getOr<double>("init_level", offset);
-        RP_CLI_TRY(api.GenSetInitGenValue(c, static_cast<float>(init - offset)));
-        s.initLevelV = init;
-        if (v.has("burst_count")) {
-            RP_CLI_TRY(api.GenMode(c, RP_GEN_MODE_BURST));
-            RP_CLI_TRY(api.GenBurstCount(c, static_cast<int>(v.get<uint64_t>("burst_count"))));
-            const auto reps = v.getOr<uint64_t>("burst_repetitions", 1);
-            RP_CLI_TRY(api.GenBurstRepetitions(c, static_cast<int>(reps)));
-            s.burstCount = v.get<uint64_t>("burst_count");
-            s.burstRepetitions = reps;
-            if (v.has("burst_period")) {
-                const double sec = v.get<rp::cli::Duration>("burst_period").seconds();
-                RP_CLI_TRY(api.GenBurstPeriodD(c, sec * 1e6));  // microseconds, not rounded
-                s.burstPeriodS = sec;
-            }
-            // the level after the bursts, the offset unless given (the FPGA adds the offset)
-            double last = v.getOr<double>("last_level", offset);
-            bool hold = v.has("hold_last");
-            if (hold && wave == "arbitrary") {
-                // librp holds sample 16383 of its buffer, beyond a shorter waveform (D18): the
-                // level of the last sample of the file is given instead
-                last = vpp / 2 * static_cast<double>(arbData.back()) + offset;
-                hold = false;
+        s.riseTimeS = o.riseS;
+        s.fallTimeS = o.fallS;
+        s.initLevelV = applied.initLevel;
+        if (o.burstCount) {
+            s.burstCount = o.burstCount;
+            s.burstRepetitions = o.burstRepetitions;
+            s.burstPeriodS = o.burstPeriodS;
+            if (applied.holdLast) {
                 s.holdLast = true;
+            } else {
+                s.lastLevelV = applied.lastLevel;
             }
-            RP_CLI_TRY(api.GenBurstLastValue(c, static_cast<float>(last - offset)));
-            // after the waveform: librp reads the last sample of the buffer it has (D5)
-            RP_CLI_TRY(api.GenSetUseLastSample(c, hold));
-            if (hold) {
-                s.holdLast = true;
-            } else if (!s.holdLast) {
-                s.lastLevelV = last;
-            }
-        } else {
-            RP_CLI_TRY(api.GenMode(c, RP_GEN_MODE_CONTINUOUS));  // also when the last one left bursts
         }
         if (board::hasFeature(ctx, board::Feature::DacGainX5)) {
-            const std::string gain = v.getOr<std::string>("gain", "x1");
-            RP_CLI_TRY(api.GenSetGainOut(c, gain == "x5" ? RP_GAIN_5X : RP_GAIN_1X));
-            s.gain = gain;
+            s.gain = o.gain;
         }
-        if (v.has("temp_protection")) {
-            const bool on = v.get<std::string>("temp_protection") == "on";
-            RP_CLI_TRY(api.SetEnableTempProtection(c, on));
-            s.tempProtection = on;
-        }
-        if (axi) {
-            RP_CLI_TRY(api.GenAxiSetEnable(c, true));  // the registers show the memory taken now
-        }
+        s.tempProtection = o.tempProtection;
+        const rp_channel_t c = rpChannel(ch);
         if (start) {
             RP_CLI_TRY(api.GenOutEnable(c));
             if (channels.size() == 1) {
@@ -729,7 +634,7 @@ auto readChannel(const board::Context& ctx, rp::scope::Hw& api, int ch, bool ima
         r.state = on ? "unknown" : "off";
     } else if (file->ready && !on) {
         r.state = "ready";
-    } else if (file->enabled != on || (on && file->trigger && *file->trigger != triggerName(trig))) {
+    } else if (file->enabled != on || (on && file->trigger && *file->trigger != rp::scope::genTriggerName(trig))) {
         r.state = "changed_elsewhere";
     } else {
         r.state = on ? "on" : "off";
@@ -788,13 +693,7 @@ auto stopAction(const Generate& g, const board::Context& ctx, const Values& v, r
         out.warn("Cannot read the calibration from the EEPROM: the outputs are stopped without it");
     }
     for (const int ch : channels) {
-        const rp_channel_t c = rpChannel(ch);
-        // a disabled output keeps its offset (D1): amplitude and offset 0 first
-        RP_CLI_TRY(api.GenAmp(c, 0));
-        RP_CLI_TRY(api.GenOffset(c, 0));
-        RP_CLI_TRY(api.GenOutDisable(c));
-        // the DMA memory of --axi is free again (the registers say who uses it)
-        tryOptional(api.GenAxiSetEnable(c, false), "rp_GenAxiSetEnable(false)");
+        rp::scope::stopOutput(api, ch);
         auto file = readState(ch, api.root()).value_or(ChannelState{});
         file.channel = ch;
         file.enabled = false;
@@ -875,7 +774,7 @@ auto triggerAction(const Generate& g, const board::Context& ctx, const Values& v
         rp_trig_src_t src = RP_GEN_TRIG_SRC_INTERNAL;
         RP_CLI_TRY(api.GenGetTriggerSource(rpChannel(ch), &src));
         if (src != RP_GEN_TRIG_SRC_INTERNAL) {
-            paramError("Output " + std::to_string(ch) + " starts on the external trigger (" + triggerName(src) + ")", "channel",
+            paramError("Output " + std::to_string(ch) + " starts on the external trigger (" + rp::scope::genTriggerName(src) + ")", "channel",
                        "Set it with --trigger internal for a trigger from the program.");
         }
     }

@@ -32,6 +32,11 @@ add_executable(rp_acquire_tests
     ../src/acq_body.cpp
     ${RP_SCOPE_COMMON}/hw_fake.cpp
     ${RP_SCOPE_COMMON}/axi_mem.cpp
+    ${RP_SCOPE_COMMON}/session.cpp
+    ${RP_SCOPE_COMMON}/acq_core.cpp
+    ${RP_SCOPE_COMMON}/gen_core.cpp
+    ${RP_SCOPE_COMMON}/gen_state.cpp
+    ${RP_SCOPE_COMMON}/measure.cpp
     test_acquire.cpp
     test_acq_body.cpp)
 target_include_directories(rp_acquire_tests PRIVATE ../src ${RP_SCOPE_COMMON} ${RP_ROOT}/rp-api/api/include)

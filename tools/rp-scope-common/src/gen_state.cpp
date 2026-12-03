@@ -1,5 +1,5 @@
 /**
- * @brief What generate set on a channel.
+ * @brief What rp-generate or rp-measure set on an output (see gen_state.h).
  *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
@@ -14,7 +14,7 @@
 
 namespace fs = std::filesystem;
 
-namespace gentool {
+namespace rp::scope {
 
 namespace {
 
@@ -181,4 +181,4 @@ auto readState(int channel, const std::string& root) -> std::optional<ChannelSta
     return s;
 }
 
-}  // namespace gentool
+}  // namespace rp::scope

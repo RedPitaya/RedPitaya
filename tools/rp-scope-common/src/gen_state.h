@@ -1,5 +1,6 @@
 /**
- * @brief What rp-generate set on a channel: /run/redpitaya/rp-generate/ch<N>, one "key=value" per line.
+ * @brief What rp-generate (or rp-measure) set on an output: /run/redpitaya/rp-generate/ch<N>, one
+ * "key=value" per line; rp-generate --status compares it with the registers.
  *
  * librp cannot read the waveform, the amplitude and most other settings back from the FPGA (its
  * getters give the memory of their own process), so generate keeps what it set; --status compares
@@ -9,14 +10,14 @@
  * (c) Red Pitaya  http://www.redpitaya.com
  */
 
-#ifndef GEN_STATE_H
-#define GEN_STATE_H
+#ifndef RP_SCOPE_GEN_STATE_H
+#define RP_SCOPE_GEN_STATE_H
 
 #include <cstdint>
 #include <optional>
 #include <string>
 
-namespace gentool {
+namespace rp::scope {
 
 struct ChannelState {
     int channel = 1;
@@ -36,6 +37,13 @@ struct ChannelState {
 auto writeState(const ChannelState& state, const std::string& root = "/") -> bool;
 auto readState(int channel, const std::string& root = "/") -> std::optional<ChannelState>;
 
+}  // namespace rp::scope
+
+// rp-generate names them so
+namespace gentool {
+using rp::scope::ChannelState;
+using rp::scope::readState;
+using rp::scope::writeState;
 }  // namespace gentool
 
-#endif  // GEN_STATE_H
+#endif  // RP_SCOPE_GEN_STATE_H

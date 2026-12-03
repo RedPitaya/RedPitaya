@@ -29,11 +29,15 @@ endif()
 set(RP_SCOPE_COMMON ${RP_ROOT}/tools/rp-scope-common/src)
 add_executable(rp_generate_tests
     ../src/gen_spec.cpp
-    ../src/gen_state.cpp
+    ${RP_SCOPE_COMMON}/gen_state.cpp
     ../src/gen_body.cpp
     ../src/arb_file.cpp
     ${RP_SCOPE_COMMON}/hw_fake.cpp
     ${RP_SCOPE_COMMON}/axi_mem.cpp
+    ${RP_SCOPE_COMMON}/session.cpp
+    ${RP_SCOPE_COMMON}/acq_core.cpp
+    ${RP_SCOPE_COMMON}/gen_core.cpp
+    ${RP_SCOPE_COMMON}/measure.cpp
     test_generate.cpp
     test_gen_body.cpp)
 target_include_directories(rp_generate_tests PRIVATE ../src ${RP_SCOPE_COMMON} ${RP_ROOT}/rp-api/api/include)

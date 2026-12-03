@@ -107,3 +107,4 @@ auto LibrpHw::AcqGetTriggerSrc(rp_acq_trig_src_t* source) -> int { return rp_Acq
 auto LibrpHw::AcqGetTriggerSrcCh(rp_channel_t channel, rp_acq_trig_src_t* source) -> int { return rp_AcqGetTriggerSrcCh(channel, source); }
 auto LibrpHw::AcqGetDecimationFactor(uint32_t* decimation) -> int { return rp_AcqGetDecimationFactor(decimation); }
 auto LibrpHw::AcqGetSplitTrigger(bool* state) -> int { return rp_AcqGetSplitTrigger(state); }
+auto LibrpHw::GenResetChannelSM(rp_channel_t channel) -> int { return rp_GenResetChannelSM(channel); }

@@ -107,3 +107,4 @@ auto AcqGetTriggerSrc(rp_acq_trig_src_t* source) -> int override;
 auto AcqGetTriggerSrcCh(rp_channel_t channel, rp_acq_trig_src_t* source) -> int override;
 auto AcqGetDecimationFactor(uint32_t* decimation) -> int override;
 auto AcqGetSplitTrigger(bool* state) -> int override;
+auto GenResetChannelSM(rp_channel_t channel) -> int override;
