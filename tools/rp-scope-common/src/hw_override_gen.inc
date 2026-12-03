@@ -99,3 +99,11 @@ auto GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) -> 
 auto GenAxiReleaseMemory(rp_channel_t channel) -> int override;
 auto GenAxiSetDecimationFactor(rp_channel_t channel, uint32_t decimation) -> int override;
 auto GenAxiWriteWaveform(rp_channel_t channel, float* np_buffer, int size) -> int override;
+auto AcqSetAveraging(bool enable) -> int override;
+auto AcqGetAveraging(bool* enable) -> int override;
+auto AcqSetExtTriggerDebouncerUs(double value) -> int override;
+auto AcqGetTimestamp(rp_channel_t channel, uint64_t* time_ns) -> int override;
+auto AcqGetTriggerSrc(rp_acq_trig_src_t* source) -> int override;
+auto AcqGetTriggerSrcCh(rp_channel_t channel, rp_acq_trig_src_t* source) -> int override;
+auto AcqGetDecimationFactor(uint32_t* decimation) -> int override;
+auto AcqGetSplitTrigger(bool* state) -> int override;

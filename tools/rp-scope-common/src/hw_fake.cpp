@@ -91,6 +91,12 @@ auto FakeHw::AcqGetTriggerState(rp_acq_trig_state_t* state) -> int {
     return FakeHwBase::AcqGetTriggerState(state);
 }
 
+auto FakeHw::AcqGetTimestamp(rp_channel_t channel, uint64_t* timeNs) -> int {
+    *timeNs = timestampNs;
+    timestampNs += timestampStepNs;
+    return FakeHwBase::AcqGetTimestamp(channel, timeNs);
+}
+
 auto FakeHw::AcqGetTriggerStateCh(rp_channel_t channel, rp_acq_trig_state_t* state) -> int {
     *state = triggers ? RP_TRIG_STATE_TRIGGERED : RP_TRIG_STATE_WAITING;
     return FakeHwBase::AcqGetTriggerStateCh(channel, state);

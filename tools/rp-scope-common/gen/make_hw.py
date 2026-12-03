@@ -38,6 +38,8 @@ SetExternalTriggerLevel
 AcqAxiGetEnable AcqAxiGetBufferAddress AxiGetUsedRanges
 GenAxiGetEnable GenAxiGetBufferAddress GenAxiGetMemoryRegion GenAxiReserveMemory GenAxiReleaseMemory
 GenAxiSetDecimationFactor GenAxiWriteWaveform
+AcqSetAveraging AcqGetAveraging AcqSetExtTriggerDebouncerUs AcqGetTimestamp AcqGetTriggerSrc AcqGetTriggerSrcCh
+AcqGetDecimationFactor AcqGetSplitTrigger
 """.split()
 
 

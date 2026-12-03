@@ -99,3 +99,11 @@ auto FakeHwBase::GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint3
 auto FakeHwBase::GenAxiReleaseMemory(rp_channel_t channel) -> int { return record(std::string("GenAxiReleaseMemory(") + arg(channel) + ")"); }
 auto FakeHwBase::GenAxiSetDecimationFactor(rp_channel_t channel, uint32_t decimation) -> int { return record(std::string("GenAxiSetDecimationFactor(") + arg(channel) + ", " + arg(decimation) + ")"); }
 auto FakeHwBase::GenAxiWriteWaveform(rp_channel_t channel, float* np_buffer, int size) -> int { (void)np_buffer; return record(std::string("GenAxiWriteWaveform(") + arg(channel) + ", " + "*" + ", " + arg(size) + ")"); }
+auto FakeHwBase::AcqSetAveraging(bool enable) -> int { return record(std::string("AcqSetAveraging(") + arg(enable) + ")"); }
+auto FakeHwBase::AcqGetAveraging(bool* enable) -> int { (void)enable; return record(std::string("AcqGetAveraging(") + "*" + ")"); }
+auto FakeHwBase::AcqSetExtTriggerDebouncerUs(double value) -> int { return record(std::string("AcqSetExtTriggerDebouncerUs(") + arg(value) + ")"); }
+auto FakeHwBase::AcqGetTimestamp(rp_channel_t channel, uint64_t* time_ns) -> int { (void)time_ns; return record(std::string("AcqGetTimestamp(") + arg(channel) + ", " + "*" + ")"); }
+auto FakeHwBase::AcqGetTriggerSrc(rp_acq_trig_src_t* source) -> int { (void)source; return record(std::string("AcqGetTriggerSrc(") + "*" + ")"); }
+auto FakeHwBase::AcqGetTriggerSrcCh(rp_channel_t channel, rp_acq_trig_src_t* source) -> int { (void)source; return record(std::string("AcqGetTriggerSrcCh(") + arg(channel) + ", " + "*" + ")"); }
+auto FakeHwBase::AcqGetDecimationFactor(uint32_t* decimation) -> int { (void)decimation; return record(std::string("AcqGetDecimationFactor(") + "*" + ")"); }
+auto FakeHwBase::AcqGetSplitTrigger(bool* state) -> int { (void)state; return record(std::string("AcqGetSplitTrigger(") + "*" + ")"); }

@@ -99,3 +99,11 @@ auto LibrpHw::GenAxiReserveMemory(rp_channel_t channel, uint32_t start, uint32_t
 auto LibrpHw::GenAxiReleaseMemory(rp_channel_t channel) -> int { return rp_GenAxiReleaseMemory(channel); }
 auto LibrpHw::GenAxiSetDecimationFactor(rp_channel_t channel, uint32_t decimation) -> int { return rp_GenAxiSetDecimationFactor(channel, decimation); }
 auto LibrpHw::GenAxiWriteWaveform(rp_channel_t channel, float* np_buffer, int size) -> int { return rp_GenAxiWriteWaveform(channel, np_buffer, size); }
+auto LibrpHw::AcqSetAveraging(bool enable) -> int { return rp_AcqSetAveraging(enable); }
+auto LibrpHw::AcqGetAveraging(bool* enable) -> int { return rp_AcqGetAveraging(enable); }
+auto LibrpHw::AcqSetExtTriggerDebouncerUs(double value) -> int { return rp_AcqSetExtTriggerDebouncerUs(value); }
+auto LibrpHw::AcqGetTimestamp(rp_channel_t channel, uint64_t* time_ns) -> int { return rp_AcqGetTimestamp(channel, time_ns); }
+auto LibrpHw::AcqGetTriggerSrc(rp_acq_trig_src_t* source) -> int { return rp_AcqGetTriggerSrc(source); }
+auto LibrpHw::AcqGetTriggerSrcCh(rp_channel_t channel, rp_acq_trig_src_t* source) -> int { return rp_AcqGetTriggerSrcCh(channel, source); }
+auto LibrpHw::AcqGetDecimationFactor(uint32_t* decimation) -> int { return rp_AcqGetDecimationFactor(decimation); }
+auto LibrpHw::AcqGetSplitTrigger(bool* state) -> int { return rp_AcqGetSplitTrigger(state); }

@@ -96,6 +96,9 @@ class FakeHw : public FakeHwBase {
     std::map<int, rp_trig_src_t> source;  // output -> trigger source
     uint32_t writePointer = 0;
     bool triggers = true;  // false: a trigger never comes (the state stays WAITING)
+    // the FPGA clock at a trigger: every AcqGetTimestamp gives the next one
+    uint64_t timestampNs = 1000000000;
+    uint64_t timestampStepNs = 1000000;
 
     // the AXI registers: what the tools set (they persist between runs on one FakeHw) and what
     // another program set (axiOther); AxiGetUsedRanges() answers from them
@@ -109,6 +112,7 @@ class FakeHw : public FakeHwBase {
     static constexpr uint32_t kAxiSize = 64u << 20;
 
     auto AcqGetTriggerState(rp_acq_trig_state_t* state) -> int override;
+    auto AcqGetTimestamp(rp_channel_t channel, uint64_t* timeNs) -> int override;
     auto AcqGetTriggerStateCh(rp_channel_t channel, rp_acq_trig_state_t* state) -> int override;
     auto AcqGetBufferFillState(bool* state) -> int override;
     auto AcqGetBufferFillStateCh(rp_channel_t channel, bool* state) -> int override;
