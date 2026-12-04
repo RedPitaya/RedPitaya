@@ -405,8 +405,8 @@ scpi_result_t RP_GenArbitraryWaveForm(scpi_t* context) {
     if (RP_ParseChArgvDAC(context, &channel) != RP_OK) {
         return SCPI_RES_ERR;
     }
-    if (!SCPI_ParamBufferFloat(context, buffer, &size, true)) {
-        SCPI_LOG_ERR(SCPI_ERROR_MISSING_PARAMETER, "Failed to arbitrary waveform data parameter.");
+    if (!SCPI_ParamBufferFloat(context, buffer, &size, DAC_BUFFER_SIZE, true)) {
+        SCPI_LOG_ERR(SCPI_ERROR_MISSING_PARAMETER, "Failed to arbitrary waveform data parameter (at most %d values).", DAC_BUFFER_SIZE);
         return SCPI_RES_ERR;
     }
     auto result = rp_GenArbWaveform(channel, buffer, size);

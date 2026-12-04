@@ -450,12 +450,15 @@ scpi_bool_t SCPI_ParamBufferUInt8(scpi_t* context, uint8_t* data, uint32_t* size
  * Red Pitaya added function
  * TODO, replace with upstream equivalent
  */
-scpi_bool_t SCPI_ParamBufferFloat(scpi_t* context, float* data, uint32_t* size, scpi_bool_t mandatory) {
+scpi_bool_t SCPI_ParamBufferFloat(scpi_t* context, float* data, uint32_t* size, uint32_t capacity, scpi_bool_t mandatory) {
     *size = 0;
     double value;
     while (true) {
         if (!SCPI_ParamDouble(context, &value, mandatory)) {
             break;
+        }
+        if (*size >= capacity) {
+            return false;  // more numbers than the buffer holds
         }
         data[*size] = (float)value;
         *size = *size + 1;

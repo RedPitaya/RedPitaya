@@ -47,7 +47,9 @@ scpi_result_t SCPI_SystemErrorCountQEx(scpi_t* context);
 scpi_result_t SCPI_CoreClsEx(scpi_t* context);
 
 scpi_bool_t SCPI_ParamUInt8(scpi_t* context, uint8_t* value, scpi_bool_t mandatory);
-scpi_bool_t SCPI_ParamBufferFloat(scpi_t* context, float* data, uint32_t* size, scpi_bool_t mandatory);
+// Up to `capacity` numbers into `data`, their count in *size; false when there are more (the buffer
+// would overflow).
+scpi_bool_t SCPI_ParamBufferFloat(scpi_t* context, float* data, uint32_t* size, uint32_t capacity, scpi_bool_t mandatory);
 scpi_bool_t SCPI_ParamBufferUInt8(scpi_t* context, uint8_t* data, uint32_t* size, scpi_bool_t mandatory);
 
 size_t SCPI_ResultBufferInt16(scpi_t* context, const int16_t* data, size_t size, bool* error);

@@ -223,6 +223,14 @@ scpi_result_t RP_GenAxiWriteWaveform(scpi_t* context) {
         SCPI_LOG_ERR(SCPI_ERROR_MISSING_PARAMETER, "Failed to get channel.")
         return SCPI_RES_ERR;
     }
+    // the samples fit the reserved memory: also keeps size * sizeof(float) from wrapping on 32 bit
+    uint32_t regionStart = 0, regionSize = 0;
+    rp_GenAxiGetMemoryRegion(&regionStart, &regionSize);
+    if (cmd[1] < 0 || cmd[2] <= 0 || (uint64_t)cmd[1] + (uint64_t)cmd[2] > regionSize / sizeof(int16_t)) {
+        SCPI_LOG_ERR(SCPI_ERROR_EXECUTION_ERROR, "Offset %d and size %d do not fit the DMA memory of %u samples.", cmd[1], cmd[2],
+                     (unsigned)(regionSize / sizeof(int16_t)))
+        return SCPI_RES_ERR;
+    }
     channel = (rp_channel_t)(cmd[0] - 1);
     offset = cmd[1];
     size = cmd[2];
@@ -232,8 +240,8 @@ scpi_result_t RP_GenAxiWriteWaveform(scpi_t* context) {
         return SCPI_RES_ERR;
     }
 
-    size_t buf_size = size;
-    if (!SCPI_ParamBufferFloat(context, buffer, &buf_size, true)) {
+    uint32_t buf_size = 0;
+    if (!SCPI_ParamBufferFloat(context, buffer, &buf_size, size, true)) {
         SCPI_LOG_ERR(SCPI_ERROR_EXECUTION_ERROR, "Failed get data for buffer.")
         free(buffer);
         return SCPI_RES_ERR;
@@ -245,6 +253,7 @@ scpi_result_t RP_GenAxiWriteWaveform(scpi_t* context) {
     }
 
     auto result = rp_GenAxiWriteWaveformOffset(channel, offset, buffer, size);
+    free(buffer);  // it was kept on both paths
     if (result != RP_OK) {
         RP_LOG_CRIT("Failed to set AXI gen waveform data: %s", rp_GetError(result));
         return SCPI_RES_ERR;
