@@ -112,11 +112,9 @@ auto firstCrossing(const int16_t* counts, size_t n, size_t from, double rate) ->
 }
 
 auto phaseDelay(double phaseDeg, double referencePhaseDeg, double freq) -> double {
-    double lag = std::fmod(referencePhaseDeg - phaseDeg, 360.0);
-    if (lag < 0) {
-        lag += 360.0;
-    }
-    return lag / 360.0 / freq;
+    // a lead of a few degrees (the phase response of the path) is a small negative delay, not a lag of
+    // nearly a period
+    return -wrapDeg(phaseDeg - referencePhaseDeg) / 360.0 / freq + 0.0;  // + 0.0: no -0 for the reference itself
 }
 
 }  // namespace rp::scope

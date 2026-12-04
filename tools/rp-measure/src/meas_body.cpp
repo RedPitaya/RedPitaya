@@ -297,7 +297,7 @@ auto run(const Measure& m, const board::Context& ctx, const Values& v, rp::cli::
             r.gain = r.tone->amplitudeV / ref->amplitudeV;
             r.phaseShift = rp::scope::wrapDeg(r.tone->phaseDeg - ref->phaseDeg);
         }
-        // a sine: the delay is the phase it lags (within a period); another waveform: the 50 % point
+        // a sine: the delay is the phase it lags (within half a period, a lead negative); another waveform: the 50 % point
         // of its first move (a sine from its middle has no clear edge)
         if (wave == "sine") {
             r.delay = ref && r.tone ? std::optional<double>(rp::scope::phaseDelay(r.tone->phaseDeg, ref->phaseDeg, freq)) : std::nullopt;

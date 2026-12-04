@@ -95,8 +95,10 @@ TEST(MeasureAnalysis, FirstCrossing) {
 TEST(MeasureAnalysis, PhaseDelay) {
     EXPECT_NEAR(rp::scope::phaseDelay(-18, 0, 100e3), 0.5e-6, 1e-12);
     EXPECT_NEAR(rp::scope::phaseDelay(-108, -90, 100e3), 0.5e-6, 1e-12);
-    EXPECT_NEAR(rp::scope::phaseDelay(179, 0, 1e6), 181.0 / 360 * 1e-6, 1e-12) << "within one period";
-    EXPECT_NEAR(rp::scope::phaseDelay(10, 0, 1e3), 350.0 / 360 * 1e-3, 1e-12) << "a lead is a lag of nearly a period";
+    EXPECT_FALSE(std::signbit(rp::scope::phaseDelay(30, 30, 1e6))) << "the reference itself: 0, not -0";
+    EXPECT_NEAR(rp::scope::phaseDelay(-179, 0, 1e6), 179.0 / 360 * 1e-6, 1e-12) << "up to half a period";
+    EXPECT_NEAR(rp::scope::phaseDelay(179, 0, 1e6), -179.0 / 360 * 1e-6, 1e-12) << "beyond half a period: a lead";
+    EXPECT_NEAR(rp::scope::phaseDelay(0.36, 0, 10e3), -0.1e-6, 1e-12) << "a small lead is a small negative delay";
 }
 
 TEST(MeasureAnalysis, Wrap) {

@@ -116,7 +116,7 @@ auto makeMeasure(const board::Context& ctx) -> Measure {
     m.gainDb = in("gain_db", FieldType::Float, "The gain in dB").unit("dB").nullable();
     m.phaseShiftDeg = in("phase_shift_deg", FieldType::Float, "Phase against the reference, -180..180").unit("deg").nullable();
     m.delayS = in("delay_s", FieldType::Float,
-                  "A sine: the time its phase lags the reference (within one period); another waveform: from the start of the stimulus "
+                  "A sine: the time its phase lags the reference (within half a period, a lead is negative); another waveform: from the start of the stimulus "
                   "to the 50 % point of the first move of the input; null if none")
                    .unit("s")
                    .nullable();

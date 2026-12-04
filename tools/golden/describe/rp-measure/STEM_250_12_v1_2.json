@@ -1064,7 +1064,7 @@
       "unit": "s",
       "nullable": true,
       "action": null,
-      "help": "A sine: the time its phase lags the reference (within one period); another waveform: from the start of the stimulus to the 50 % point of the first move of the input; null if none"
+      "help": "A sine: the time its phase lags the reference (within half a period, a lead is negative); another waveform: from the start of the stimulus to the 50 % point of the first move of the input; null if none"
     },
     {
       "path": "inputs[].samples",

@@ -38,7 +38,7 @@ auto wholePeriods(uint64_t samples, double rate, double freq) -> uint64_t;
 auto firstCrossing(const int16_t* counts, size_t n, size_t from, double rate) -> std::optional<double>;
 
 // The delay of a tone against the reference tone at frequency f: the phase it lags, as a time in
-// [0, one period).
+// [-half a period, half a period); a lead is negative.
 auto phaseDelay(double phaseDeg, double referencePhaseDeg, double freq) -> double;
 
 // An angle in degrees into (-180, 180].
