@@ -28,6 +28,7 @@
 #define RP_CLI_FPGA_H
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -87,6 +88,25 @@ auto fpgaHolders(const FpgaState& state, std::string_view needed, std::string_vi
 // E_BUSY with the first holder (details: its own, "holders": all, "image", "needed"); a custom
 // image made from `needed` passes with a warning on `out`. Returns the state it checked.
 auto requireFpga(std::string_view needed, std::string_view tool, Output* out = nullptr, const std::string& root = "/") -> FpgaState;
+// A command run by loadFpga: its exit status (-1: it could not run) and what it printed.
+struct CommandResult {
+    int status = -1;
+    std::string output;
+};
+using CommandRunner = std::function<CommandResult(const std::vector<std::string>& argv)>;
+// Runs argv[0] (a path) with the arguments and waits; stdout and stderr together into `output`.
+auto runCommand(const std::vector<std::string>& argv) -> CommandResult;
+
+// Loads `image` with opt/redpitaya/sbin/overlay.sh (the --load-fpga of a tool). Nothing to do when it is
+// loaded already (a custom image made from it too). Before the load nothing may hold the board: another
+// owner's lease, a web application, the SCPI or streaming server, or any subsystem lock (a tool working
+// on the image that goes away); the whole-board lock is held while overlay.sh runs. E_BUSY naming the
+// holder (as requireFpga), E_PARAM for a name that is no image, E_HW when overlay.sh fails or the image
+// is not loaded after it. `previous` gets the image that was loaded (nullopt if none or nothing was done).
+// Returns the state after the load.
+auto loadFpga(std::string_view image, std::string_view tool, std::optional<std::string>* previous = nullptr, const std::string& root = "/",
+              const CommandRunner& run = runCommand) -> FpgaState;
+
 // {"image", "base", "custom", "applied", "md5", "loaded_at", "web_app": {"id","title","since"}|null,
 //  "scpi", "streaming", "lease": {...}|null, "lease_is_yours", "locks": [...]}; null for what is not known.
 auto fpgaStateJson(const FpgaState& state) -> Json;

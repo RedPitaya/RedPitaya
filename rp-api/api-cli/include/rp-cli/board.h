@@ -40,6 +40,7 @@ struct BoardFacts {
     int modelId = -1;
     std::string modelName;  // "STEMlab 125-14 v1.1"
 
+    uint32_t baseRateHz = 0;  // the FPGA clock (rp_HPGetBaseSpeedHz): the logic analyzer samples at it
     uint32_t adcRateHz = 0;
     uint8_t adcChannels = 0;
     uint8_t adcBits = 0;

@@ -23,6 +23,7 @@ auto stem125_14() -> BoardFacts {
     BoardFacts f;
     f.modelId = STEM_125_14_v1_1;
     f.modelName = "STEMlab 125-14 v1.1";
+    f.baseRateHz = 125000000;
     f.adcRateHz = 125000000;
     f.adcChannels = 2;
     f.adcBits = 14;
@@ -53,6 +54,7 @@ auto stem250_12() -> BoardFacts {
     BoardFacts f = stem125_14();
     f.modelId = STEM_250_12_v1_2;
     f.modelName = "SIGNALlab 250-12 v1.2";
+    f.baseRateHz = 250000000;
     f.adcRateHz = 250000000;
     f.adcBits = 12;
     f.adcAcDc = true;
@@ -75,6 +77,7 @@ auto sdr122_16() -> BoardFacts {
     BoardFacts f = stem125_14();
     f.modelId = STEM_122_16SDR_v1_1;
     f.modelName = "SDRlab 122-16 v1.1";
+    f.baseRateHz = 122880000;
     f.adcRateHz = 122880000;
     f.adcBits = 16;
     f.adcFullScaleV = 0.25f;

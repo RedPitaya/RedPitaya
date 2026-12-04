@@ -116,6 +116,10 @@ auto formatName(Format format) -> const char* {
             return "bin";
         case Format::Csv:
             return "csv";
+        case Format::Rle:
+            return "rle";
+        case Format::Vcd:
+            return "vcd";
     }
     return "?";
 }

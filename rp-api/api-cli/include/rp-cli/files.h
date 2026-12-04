@@ -64,8 +64,10 @@ auto sha256File(const std::string& path) -> std::string;
 
 // ---- the table
 
-enum class Format { Bin, Csv };
-auto formatName(Format format) -> const char*;  // "bin", "csv"
+// Bin: BIN v1 of the streaming server; Csv; Rle: the logic analyzer words as captured (a byte count-1,
+// a byte of 8 lines), the file of la_pro; Vcd: value change dump (PulseView, GTKWave).
+enum class Format { Bin, Csv, Rle, Vcd };
+auto formatName(Format format) -> const char*;  // "bin", "csv", "rle", "vcd"
 
 // The options and the result fields of a tool that writes data.
 struct OutputDecl {

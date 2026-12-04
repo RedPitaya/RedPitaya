@@ -42,6 +42,7 @@ auto readFacts() -> BoardFacts {
     read("rp_HPGetModelName", rp_HPGetModelName, name);
     f.modelName = name != nullptr ? name : "";
 
+    read("rp_HPGetBaseSpeedHz", rp_HPGetBaseSpeedHz, f.baseRateHz);
     read("rp_HPGetBaseFastADCSpeedHz", rp_HPGetBaseFastADCSpeedHz, f.adcRateHz);
     read("rp_HPGetFastADCChannelsCount", rp_HPGetFastADCChannelsCount, f.adcChannels);
     read("rp_HPGetFastADCBits", rp_HPGetFastADCBits, f.adcBits);

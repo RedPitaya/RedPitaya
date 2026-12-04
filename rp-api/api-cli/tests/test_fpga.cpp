@@ -310,3 +310,125 @@ TEST(Fpga, OwnSubsystemLockIsNoHolder) {
     EXPECT_EQ(busy(b).code, Exit::Ok);
     EXPECT_TRUE(readFpgaState(b.root()).locks.empty()) << "this process's own lock";
 }
+
+namespace {
+
+auto loadError(const Board& b, const char* image, const CommandRunner& run) -> rp::cli::Error {
+    try {
+        loadFpga(image, "rp-la", nullptr, b.root(), run);
+    } catch (const rp::cli::CliError& e) {
+        return e.error();
+    }
+    return rp::cli::Error{Exit::Ok, "", "", rp::cli::Json::object()};
+}
+
+}  // namespace
+
+TEST(LoadFpga, NothingToDoWhenLoaded) {
+    Board b;
+    b.image("logic");
+    int calls = 0;
+    std::optional<std::string> previous = "x";
+    const auto st = loadFpga("logic", "rp-la", &previous, b.root(), [&](const std::vector<std::string>&) {
+        ++calls;
+        return CommandResult{0, ""};
+    });
+    EXPECT_EQ(calls, 0);
+    EXPECT_FALSE(previous.has_value());
+    EXPECT_EQ(st.image.value_or(""), "logic");
+}
+
+TEST(LoadFpga, LoadsWithTheWholeBoardLocked) {
+    Board b;
+    b.image("v0.94");
+    std::vector<std::string> argv;
+    bool lockedDuringLoad = false;
+    std::optional<std::string> previous;
+    const auto st = loadFpga("logic", "rp-la", &previous, b.root(), [&](const std::vector<std::string>& a) {
+        argv = a;
+        try {
+            SubsystemLock::take("fast_adc", "acquire", b.root());
+        } catch (const rp::cli::CliError& e) {
+            lockedDuringLoad = e.error().code == Exit::Busy;
+        }
+        b.image("logic");
+        return CommandResult{0, "ok"};
+    });
+    ASSERT_EQ(argv.size(), 2u);
+    EXPECT_EQ(fs::path(argv[0]).filename(), "overlay.sh");
+    EXPECT_EQ(argv[1], "logic");
+    EXPECT_TRUE(lockedDuringLoad) << "no tool may start while the image changes";
+    EXPECT_EQ(previous.value_or(""), "v0.94");
+    EXPECT_EQ(st.image.value_or(""), "logic");
+    EXPECT_NO_THROW(SubsystemLock::take("la", "rp-la", b.root())) << "the board lock is released after the load";
+}
+
+TEST(LoadFpga, HoldersStopIt) {
+    Board b;
+    b.image("v0.94");
+    b.ports({9002});
+    b.write("run/redpitaya/web_app", "scopegenpro\n");
+    int calls = 0;
+    const auto e = loadError(b, "logic", [&](const std::vector<std::string>&) {
+        ++calls;
+        return CommandResult{0, ""};
+    });
+    EXPECT_EQ(e.code, Exit::Busy);
+    EXPECT_EQ(e.details.at("holder").asString(), "web_app");
+    EXPECT_EQ(calls, 0);
+}
+
+TEST(LoadFpga, AToolOnTheOldImageStopsIt) {
+    Board b;
+    b.image("v0.94");
+    int ready[2];
+    ASSERT_EQ(::pipe(ready), 0);
+    const pid_t child = ::fork();
+    if (child == 0) {
+        ::close(ready[0]);
+        const auto lock = SubsystemLock::take("fast_dac", "rp-generate", b.root());
+        char c = 'y';
+        [[maybe_unused]] auto n = ::write(ready[1], &c, 1);
+        ::pause();
+        ::_exit(0);
+    }
+    ::close(ready[1]);
+    char c = 0;
+    ASSERT_EQ(::read(ready[0], &c, 1), 1);
+    ::close(ready[0]);
+    int calls = 0;
+    const auto e = loadError(b, "logic", [&](const std::vector<std::string>&) {
+        ++calls;
+        return CommandResult{0, ""};
+    });
+    ::kill(child, SIGKILL);
+    ::waitpid(child, nullptr, 0);
+    EXPECT_EQ(e.code, Exit::Busy);
+    EXPECT_EQ(e.details.at("subsystem").asString(), "fast_dac");
+    EXPECT_EQ(calls, 0);
+}
+
+TEST(LoadFpga, UnknownImage) {
+    Board b;
+    b.image("v0.94");
+    EXPECT_EQ(loadError(b, "nosuch", [](const std::vector<std::string>&) { return CommandResult{0, ""}; }).code, Exit::Param);
+}
+
+TEST(LoadFpga, OverlayFails) {
+    Board b;
+    b.image("v0.94");
+    auto e = loadError(b, "logic", [](const std::vector<std::string>&) { return CommandResult{1, "line 1\nfpgautil: failed\n"}; });
+    EXPECT_EQ(e.code, Exit::Hw);
+    EXPECT_NE(e.message.find("fpgautil: failed"), std::string::npos) << e.message;
+    // exit 0 but the image did not change
+    e = loadError(b, "logic", [](const std::vector<std::string>&) { return CommandResult{0, ""}; });
+    EXPECT_EQ(e.code, Exit::Hw);
+    EXPECT_EQ(e.details.at("loaded").asString(), "v0.94");
+}
+
+TEST(LoadFpga, RunCommand) {
+    const auto r = runCommand({"/bin/sh", "-c", "echo out; echo err >&2; exit 3"});
+    EXPECT_EQ(r.status, 3);
+    EXPECT_EQ(r.output, "out\nerr\n");
+    EXPECT_EQ(runCommand({"/nonexistent/x"}).status, 127);
+}

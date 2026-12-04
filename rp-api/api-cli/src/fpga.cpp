@@ -6,6 +6,7 @@
 
 #include "rp-cli/fpga.h"
 
+#include <cerrno>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -13,6 +14,8 @@
 #include <vector>
 #include <sstream>
 
+#include <fcntl.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "rp-cli/error.h"
@@ -286,22 +289,47 @@ auto fpgaHolders(const FpgaState& st, std::string_view needed, std::string_view 
     return holders;
 }
 
+namespace {
+
+// E_BUSY with the first holder; details: its own, "holders": all, "image", "needed".
+[[noreturn]] auto throwBusy(const std::vector<Holder>& holders, const FpgaState& st, std::string_view needed) -> void {
+    Error e{Exit::Busy, holders.front().message, holders.front().remedy, holders.front().details};
+    Json list = Json::array();
+    for (const auto& h : holders) {
+        Json x = h.details;
+        x["message"] = h.message;
+        x["remedy"] = h.remedy;
+        list.pushBack(std::move(x));
+    }
+    e.details["holders"] = std::move(list);
+    e.details["image"] = orNull(st.image);
+    e.details["needed"] = std::string(needed);
+    throw CliError(std::move(e));
+}
+
+auto lastLines(const std::string& text, size_t count) -> std::string {
+    std::vector<std::string> lines;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        if (!trimmed(line).empty()) {
+            lines.push_back(trimmed(line));
+        }
+    }
+    std::string s;
+    for (size_t i = lines.size() > count ? lines.size() - count : 0; i < lines.size(); ++i) {
+        s += (s.empty() ? "" : " | ") + lines[i];
+    }
+    return s;
+}
+
+}  // namespace
+
 auto requireFpga(std::string_view needed, std::string_view tool, Output* out, const std::string& root) -> FpgaState {
     FpgaState st = readFpgaState(root);
     const auto holders = fpgaHolders(st, needed, tool);
     if (!holders.empty()) {
-        Error e{Exit::Busy, holders.front().message, holders.front().remedy, holders.front().details};
-        Json list = Json::array();
-        for (const auto& h : holders) {
-            Json x = h.details;
-            x["message"] = h.message;
-            x["remedy"] = h.remedy;
-            list.pushBack(std::move(x));
-        }
-        e.details["holders"] = std::move(list);
-        e.details["image"] = orNull(st.image);
-        e.details["needed"] = std::string(needed);
-        throw CliError(std::move(e));
+        throwBusy(holders, st, needed);
     }
     if (st.custom && out != nullptr) {
         Json d = Json::object();
@@ -311,6 +339,113 @@ auto requireFpga(std::string_view needed, std::string_view tool, Output* out, co
         out->warn("A custom FPGA image is loaded ('" + *st.image + "'" + (st.md5 ? ", md5 " + *st.md5 : std::string()) + "): taken as '" + std::string(needed) + "'", d);
     }
     return st;
+}
+
+auto runCommand(const std::vector<std::string>& argv) -> CommandResult {
+    CommandResult r;
+    if (argv.empty()) {
+        return r;
+    }
+    int fds[2];
+    if (::pipe(fds) != 0) {
+        return r;
+    }
+    std::vector<char*> args;
+    for (const auto& a : argv) {
+        args.push_back(const_cast<char*>(a.c_str()));
+    }
+    args.push_back(nullptr);
+    const pid_t pid = ::fork();
+    if (pid < 0) {
+        ::close(fds[0]);
+        ::close(fds[1]);
+        return r;
+    }
+    if (pid == 0) {
+        ::dup2(fds[1], STDOUT_FILENO);
+        ::dup2(fds[1], STDERR_FILENO);
+        ::close(fds[0]);
+        ::close(fds[1]);
+        const int devNull = ::open("/dev/null", O_RDONLY);
+        if (devNull >= 0) {
+            ::dup2(devNull, STDIN_FILENO);
+        }
+        ::execv(args[0], args.data());
+        ::_exit(127);
+    }
+    ::close(fds[1]);
+    char buf[4096];
+    for (;;) {
+        const ssize_t n = ::read(fds[0], buf, sizeof(buf));
+        if (n > 0) {
+            r.output.append(buf, static_cast<size_t>(n));
+        } else if (n == 0 || errno != EINTR) {
+            break;
+        }
+    }
+    ::close(fds[0]);
+    int status = 0;
+    while (::waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+    }
+    r.status = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    return r;
+}
+
+auto loadFpga(std::string_view image, std::string_view tool, std::optional<std::string>* previous, const std::string& root, const CommandRunner& run)
+    -> FpgaState {
+    const std::string name(image);
+    if (previous != nullptr) {
+        *previous = std::nullopt;
+    }
+    FpgaState st = readFpgaState(root);
+    if (st.image && st.applied && st.base.value_or(*st.image) == name) {
+        return st;  // loaded already
+    }
+    std::vector<fs::path> models;
+    std::error_code ec;
+    for (const auto& m : fs::directory_iterator(path(root, "opt/redpitaya/fpga"), ec)) {
+        if (m.is_directory(ec)) {
+            models.push_back(m.path());
+        }
+    }
+    if (!isImage(name, models)) {
+        Json d = Json::object();
+        d["image"] = name;
+        throw CliError(Error{Exit::Param, "There is no FPGA image '" + name + "' in /opt/redpitaya/fpga", "", d});
+    }
+    // everyone who uses the board now, whatever image he needs: the load takes it from them
+    std::vector<Holder> holders;
+    for (auto& h : fpgaHolders(st, name, tool)) {
+        if (h.kind != "fpga_image") {
+            holders.push_back(std::move(h));
+        }
+    }
+    for (const auto& h : st.locks) {
+        if (h.details.at("subsystem").asString() != "board") {  // the board lock is in fpgaHolders already
+            holders.push_back(h);
+        }
+    }
+    if (!holders.empty()) {
+        throwBusy(holders, st, name);
+    }
+    const auto lock = SubsystemLock::take("board", tool, root);
+    const std::string script = path(root, "opt/redpitaya/sbin/overlay.sh").string();
+    const CommandResult r = run({script, name});
+    FpgaState after = readFpgaState(root);
+    if (r.status != 0 || !after.image || !after.applied || after.base.value_or(*after.image) != name) {
+        Json d = Json::object();
+        d["image"] = name;
+        d["exit_status"] = r.status;
+        d["output"] = lastLines(r.output, 5);
+        d["loaded"] = orNull(after.image);
+        throw CliError(Error{Exit::Hw, "overlay.sh " + name + " did not load the image (exit status " + std::to_string(r.status) + ")" +
+                                           (r.output.empty() ? std::string() : ": " + lastLines(r.output, 2)),
+                             "Check /tmp/update_fpga.txt and dmesg; load it by hand: /opt/redpitaya/sbin/overlay.sh " + name, d});
+    }
+    if (previous != nullptr) {
+        *previous = st.image;
+    }
+    return after;
 }
 
 auto fpgaStateJson(const FpgaState& st) -> Json {

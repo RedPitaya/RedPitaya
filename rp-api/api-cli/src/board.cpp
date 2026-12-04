@@ -160,6 +160,7 @@ auto factsJson(const BoardFacts& f) -> Json {
     j["model_id"] = f.modelId;
     j["model_enum"] = modelEnumName(f.modelId);
     j["model_name"] = f.modelName;
+    j["base_rate_hz"] = f.baseRateHz;
     j["adc_rate_hz"] = f.adcRateHz;
     j["adc_channels"] = f.adcChannels;
     j["adc_bits"] = f.adcBits;
