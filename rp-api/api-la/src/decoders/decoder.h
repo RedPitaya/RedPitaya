@@ -31,7 +31,8 @@ class Decoder {
     virtual void decode(const uint8_t* _input, uint32_t _size) = 0;
     virtual ~Decoder() {}
     virtual auto getParametersInJSON() -> std::string { return ""; };
-    virtual auto setParametersInJSON(const std::string&) -> void {};
+    // false if the JSON can not be parsed or misses a required key (nothing is set then)
+    virtual auto setParametersInJSON(const std::string&) -> bool { return false; };
     virtual auto getMemoryUsage() -> uint64_t { return 0; };
     virtual auto getSignal() -> std::vector<OutputPacket> { return {}; };
     virtual auto reset() -> void {};

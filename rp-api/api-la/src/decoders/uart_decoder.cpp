@@ -132,13 +132,14 @@ auto UARTDecoder::getParametersInJSON() -> std::string {
     return m_impl_tx->m_options.toJson();
 }
 
-auto UARTDecoder::setParametersInJSON(const std::string& parameter) -> void {
+auto UARTDecoder::setParametersInJSON(const std::string& parameter) -> bool {
     UARTParameters param;
     if (param.fromJson(parameter)) {
         setParameters(param);
-    } else {
-        ERROR_LOG("Error set parameters %s", parameter.c_str())
+        return true;
     }
+    ERROR_LOG("Error set parameters %s", parameter.c_str())
+    return false;
 }
 
 std::vector<OutputPacket> UARTDecoder::getSignal() {

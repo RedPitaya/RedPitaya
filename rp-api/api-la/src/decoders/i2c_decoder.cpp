@@ -129,13 +129,14 @@ auto I2CDecoder::getParametersInJSON() -> std::string {
     return m_impl->m_options.toJson();
 }
 
-auto I2CDecoder::setParametersInJSON(const std::string& parameter) -> void {
+auto I2CDecoder::setParametersInJSON(const std::string& parameter) -> bool {
     I2CParameters param;
     if (param.fromJson(parameter)) {
         setParameters(param);
-    } else {
-        ERROR_LOG("Error set parameters %s", parameter.c_str())
+        return true;
     }
+    ERROR_LOG("Error set parameters %s", parameter.c_str())
+    return false;
 }
 
 std::vector<OutputPacket> I2CDecoder::getSignal() {

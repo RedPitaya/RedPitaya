@@ -138,6 +138,7 @@ class CLAController {
     /*
         Sends a trigger signal to the FPGA.
         The command makes sense only during data capture on the FPGA and requires the user to stop waiting for the trigger.
+        Returns true on success (false if the device is not open).
     */
     auto softwareTrigger() -> bool;
 
@@ -147,6 +148,8 @@ class CLAController {
         RLE: data[i] -> Sample count + 1, data[i+1] -> Data from GPIO (8 bit = 8 lines)
         NoRLE: data[i] -> Sample #i
     */
+    // Returns true on success (false if the device is not open). Call it after the device is open:
+    // the open resets RLE.
     auto setEnableRLE(bool enable) -> bool;
 
     // Returns whether RLE mode is enabled
@@ -180,7 +183,8 @@ class CLAController {
     // Removes all decoders
     auto removeAllDecoders() -> void;
 
-    // Sets the settings in JSON format for the specified decoder.
+    // Sets the settings in JSON format for the specified decoder. False if there is no such decoder, or the
+    // JSON can not be parsed or misses a required key (then nothing is set).
     auto setDecoderSettings(std::string name, std::string json) -> bool;
 
     // Returns the settings in JSON format for the specified decoder.

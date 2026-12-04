@@ -16,7 +16,7 @@ class I2CDecoder : public Decoder {
 
     auto setParameters(const I2CParameters& _new_params) -> void;
     auto getParametersInJSON() -> std::string override;
-    auto setParametersInJSON(const std::string& parameter) -> void override;
+    auto setParametersInJSON(const std::string& parameter) -> bool override;
     auto getMemoryUsage() -> uint64_t override;
     auto decode(const uint8_t* _input, uint32_t _size) -> void override;
     auto getSignal() -> std::vector<OutputPacket> override;

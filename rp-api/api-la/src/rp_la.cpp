@@ -323,7 +323,7 @@ auto CLAController::softwareTrigger() -> bool {
         ERROR_LOG("The LA device is not open")
         return false;
     }
-    return rp_SoftwareTrigger();
+    return rp_SoftwareTrigger() == RP_OK;
 }
 
 auto CLAController::setEnableRLE(bool enable) -> bool {
@@ -331,7 +331,7 @@ auto CLAController::setEnableRLE(bool enable) -> bool {
         ERROR_LOG("The LA device is not open")
         return false;
     }
-    return rp_EnableDigitalPortDataRLE(enable);
+    return rp_EnableDigitalPortDataRLE(enable) == RP_OK;
 }
 
 auto CLAController::setDecoderEnable(std::string name, bool enable) -> void {
@@ -385,8 +385,7 @@ auto CLAController::addDecoder(std::string name, la_Decoder_t decoder) -> bool {
 auto CLAController::setDecoderSettings(std::string name, std::string json) -> bool {
     std::lock_guard lock(m_pimpl->m_decoder_mutex);
     if (m_pimpl->m_decoders.find(name) != m_pimpl->m_decoders.end()) {
-        m_pimpl->m_decoders[name]->setParametersInJSON(json);
-        return true;
+        return m_pimpl->m_decoders[name]->setParametersInJSON(json);
     }
     return false;
 }

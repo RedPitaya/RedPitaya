@@ -164,13 +164,14 @@ auto CANDecoder::getParametersInJSON() -> std::string {
     return m_impl->m_options.toJson();
 }
 
-auto CANDecoder::setParametersInJSON(const std::string& parameter) -> void {
+auto CANDecoder::setParametersInJSON(const std::string& parameter) -> bool {
     CANParameters param;
     if (param.fromJson(parameter)) {
         setParameters(param);
-    } else {
-        ERROR_LOG("Error set parameters %s", parameter.c_str())
+        return true;
     }
+    ERROR_LOG("Error set parameters %s", parameter.c_str())
+    return false;
 }
 
 auto CANDecoder::setDecoderSettingsUInt(std::string& key, uint32_t value) -> bool {

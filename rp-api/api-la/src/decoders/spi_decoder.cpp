@@ -110,13 +110,14 @@ auto SPIDecoder::getParametersInJSON() -> std::string {
     return m_impl_miso->m_options.toJson();
 }
 
-auto SPIDecoder::setParametersInJSON(const std::string& parameter) -> void {
+auto SPIDecoder::setParametersInJSON(const std::string& parameter) -> bool {
     SPIParameters param;
     if (param.fromJson(parameter)) {
         setParameters(param);
-    } else {
-        ERROR_LOG("Error set parameters %s", parameter.c_str())
+        return true;
     }
+    ERROR_LOG("Error set parameters %s", parameter.c_str())
+    return false;
 }
 
 std::vector<OutputPacket> SPIDecoder::getSignal() {
