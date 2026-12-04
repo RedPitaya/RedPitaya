@@ -811,6 +811,9 @@ typedef struct osc_control_s {
 static const uint32_t DATA_DEC_MASK = 0x1FFFF;           // (17 bits)
 static const uint32_t DATA_AVG_MASK = 0x1;               // (1 bit)
 static const uint32_t TRIG_SRC_MASK = 0xF;               // (4 bits)
+// A trigger source no FPGA variant decodes (rp_trig_src.v: the default case): it never fires.
+// The FPGA does not take source 0 (a zero byte means "no change"), so "disabled" writes this one.
+static const uint32_t OSC_TRIG_SRC_NEVER = 0x1F;
 static const uint32_t START_DATA_WRITE_MASK = 0x1;       // (1 bit)
 static const uint32_t THRESHOLD_MASK = 0xFFFF;           // (16 bits)
 static const uint32_t HYSTERESIS_MASK = 0xFFFF;          // (16 bits)

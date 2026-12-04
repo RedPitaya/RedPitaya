@@ -8,6 +8,7 @@
  * (c) Red Pitaya  http://www.redpitaya.com
  */
 
+#include <cstddef>
 #include "rp_arb.h"
 #include <unistd.h>
 #include <algorithm>
@@ -236,7 +237,8 @@ int rp_ARBGetFileName(uint32_t _index, std::string* _fileName) {
     return RP_ARB_FILE_OK;
 }
 
-int rp_ARBGetSignal(uint32_t _index, float* _data, uint32_t* _size) {
+// The samples of signal _index into _data, at most `room` of them.
+static int getSignal(uint32_t _index, float* _data, uint32_t room, uint32_t* _size) {
     *_size = 0;
     if (_index >= g_files.size()) {
         return RP_ARB_WRONG_INDEX;
@@ -248,6 +250,7 @@ int rp_ARBGetSignal(uint32_t _index, float* _data, uint32_t* _size) {
     }
     binFile_t s;
     file.read((char*)&s, sizeof(s));
+    const std::streamsize got = file.gcount();
 
     *_size = s.size;
     if (s.size > DAC_BUFFER_SIZE) {
@@ -258,15 +261,28 @@ int rp_ARBGetSignal(uint32_t _index, float* _data, uint32_t* _size) {
         s.size = 0;
         return RP_ARB_FILE_ERR;
     }
+    // a cut file: its samples are not all there (the rest of `s` would be garbage)
+    if (got < (std::streamsize)(offsetof(binFile_t, values) + s.size * sizeof(float))) {
+        *_size = 0;
+        return RP_ARB_FILE_ERR;
+    }
+    // the buffer of the caller: no more than it holds
+    if (s.size > room) {
+        *_size = 0;
+        return RP_ARB_FILE_ERR;
+    }
     for (uint32_t i = 0; i < s.size; i++) {
         _data[i] = s.values[i];
     }
     return RP_ARB_FILE_OK;
 }
 
+int rp_ARBGetSignal(uint32_t _index, float* _data, uint32_t* _size) {
+    return getSignal(_index, _data, DAC_BUFFER_SIZE, _size);  // the caller has DAC_BUFFER_SIZE
+}
+
 int rp_ARBGetSignalNP(uint32_t _index, float* _np_data, int _in_size, uint32_t* _size) {
-    *_size = _in_size;
-    return rp_ARBGetSignal(_index, _np_data, _size);
+    return getSignal(_index, _np_data, _in_size > 0 ? (uint32_t)_in_size : 0, _size);
 }
 
 int rp_ARBGetSignalByName(std::string _sigName, float* _data, uint32_t* _size) {
@@ -280,8 +296,13 @@ int rp_ARBGetSignalByName(std::string _sigName, float* _data, uint32_t* _size) {
 }
 
 int rp_ARBGetSignalByNameNP(std::string _sigName, float* _np_data, int _in_size, uint32_t* _size) {
-    *_size = _in_size;
-    return rp_ARBGetSignalByName(_sigName, _np_data, _size);
+    *_size = 0;
+    for (uint32_t i = 0; i < g_files.size(); i++) {
+        if (g_files[i].second.name == _sigName) {
+            return getSignal(i, _np_data, _in_size > 0 ? (uint32_t)_in_size : 0, _size);
+        }
+    }
+    return RP_ARB_FILE_ERR;
 }
 
 int rp_ARBSetColor(uint32_t _index, uint32_t color) {
@@ -344,9 +365,13 @@ int rp_ARBLoadToFPGA(rp_channel_t _channel, std::string _sigName) {
         if (g_files[i].second.name == _sigName) {
             float data[DAC_BUFFER_SIZE];
             uint32_t size;
-            if (rp_ARBGetSignal(i, data, &size)) {
-                return rp_GenArbWaveform((rp_channel_t)_channel, data, size);
+            // rp_ARBGetSignal gives 0 (RP_ARB_FILE_OK) when it read the signal: the check was inverted, so
+            // the waveform was loaded only when the file could not be read, with a size from it
+            const int ret = rp_ARBGetSignal(i, data, &size);
+            if (ret != 0) {
+                return ret;
             }
+            return rp_GenArbWaveform((rp_channel_t)_channel, data, size);
         }
     }
     return RP_ARB_ERROR_LOAD;

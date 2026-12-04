@@ -38,6 +38,8 @@
 
 uint32_t axi_ch_buffer_size_in_samples[4] = {0, 0, 0, 0};
 
+static void acq_axi_ClearBuffer(rp_channel_t channel, uint32_t start);
+
 /* @brief Trig. reg. value offset when set to 0 */
 static const int32_t TRIG_DELAY_ZERO_OFFSET = ADC_BUFFER_SIZE / 2;
 
@@ -404,12 +406,13 @@ int acq_SetDecimation(rp_channel_t channel, rp_acq_decimation_t decimation) {
     if (triggerDelayInNs) {
         acq_GetTriggerDelayNs(channel, &time_ns);
     }
-    if (osc_SetDecimation(channel, (uint32_t)decimation)) {
-        return RP_EOOR;
+    const int ret = osc_SetDecimation(channel, (uint32_t)decimation);
+    if (ret != RP_OK) {
+        return ret;
     }
-    // Now update trigger delay based on new decimation
-    if (triggerDelayInNs) {
-        acq_SetTriggerDelayNs(channel, time_ns);
+    // Now update trigger delay based on new decimation (logged, not returned: see acq_SetDecimationFactor)
+    if (triggerDelayInNs && acq_SetTriggerDelayNs(channel, time_ns) != RP_OK) {
+        ERROR_LOG("The trigger delay of %lld ns does not fit the decimation %u", (long long)time_ns, (unsigned)decimation);
     }
     return RP_OK;
 }
@@ -442,10 +445,14 @@ int acq_SetDecimationFactor(rp_channel_t channel, uint32_t decimation) {
 
     if (!check)
         return RP_EOOR;
-    osc_SetDecimation(channel, decimation);
-    // Now update trigger delay based on new decimation
-    if (triggerDelayInNs) {
-        acq_SetTriggerDelayNs(channel, time_ns);
+    const int ret = osc_SetDecimation(channel, decimation);
+    if (ret != RP_OK) {
+        return ret;
+    }
+    // Now update trigger delay based on new decimation (the decimation is set: a delay the new
+    // decimation can not give is logged, not returned)
+    if (triggerDelayInNs && acq_SetTriggerDelayNs(channel, time_ns) != RP_OK) {
+        ERROR_LOG("The trigger delay of %lld ns does not fit the decimation %u", (long long)time_ns, decimation);
     }
     return RP_OK;
 }
@@ -560,28 +567,40 @@ int acq_SetTriggerDelay(rp_channel_t channel, int32_t decimated_data_num) {
     } else {
         trig_dly = decimated_data_num + TRIG_DELAY_ZERO_OFFSET;
     }
-    osc_SetTriggerDelay(channel, trig_dly);
-
+    // a delay before the start of the buffer (0 after the offset) is RP_EOOR of the lower layer
+    const int ret = osc_SetTriggerDelay(channel, trig_dly);
+    if (ret != RP_OK) {
+        return ret;
+    }
     triggerDelayInNs = false;
     return RP_OK;
 }
 
 int acq_SetTriggerDelayDirect(rp_channel_t channel, uint32_t decimated_data_num) {
-    osc_SetTriggerDelay(channel, decimated_data_num);
+    const int ret = osc_SetTriggerDelay(channel, decimated_data_num);
+    if (ret != RP_OK) {
+        return ret;
+    }
     triggerDelayInNs = false;
     return RP_OK;
 }
 
 int acq_SetTriggerDelayNs(rp_channel_t channel, int64_t time_ns) {
     int32_t samples = cnvTimeToSmpls(channel, time_ns);
-    acq_SetTriggerDelay(channel, samples);
+    const int ret = acq_SetTriggerDelay(channel, samples);
+    if (ret != RP_OK) {
+        return ret;
+    }
     triggerDelayInNs = true;
     return RP_OK;
 }
 
 int acq_SetTriggerDelayNsDirect(rp_channel_t channel, uint64_t time_ns) {
     int32_t samples = cnvTimeToSmpls(channel, time_ns);
-    acq_SetTriggerDelayDirect(channel, samples);
+    const int ret = acq_SetTriggerDelayDirect(channel, samples);
+    if (ret != RP_OK) {
+        return ret;
+    }
     triggerDelayInNs = true;
     return RP_OK;
 }
@@ -735,12 +754,14 @@ int acq_SetChannelThreshold(rp_channel_t channel, float voltage) {
         return RP_EOOR;
     }
 
+    // clamped to the range of the input: fullScale at LV, fullScale * gain at HV (it was clamped to
+    // fullScale, 1 V, at HV too)
     if (voltage / gainValue > fullScale) {
-        voltage = fullScale;
+        voltage = fullScale * gainValue;
     }
     if (is_sign) {
         if (voltage / gainValue < -fullScale) {
-            voltage = -fullScale;
+            voltage = -fullScale * gainValue;
         }
     } else {
         if (voltage < 0) {
@@ -899,6 +920,11 @@ int acq_Start(rp_channel_t channel) {
 }
 
 int acq_Stop(rp_channel_t channel) {
+    // The arm bit is a pulse: clearing it does not stop the FPGA. A trigger source that is still
+    // armed would capture in the background later, so it is disarmed (a source that never fires);
+    // the pointers and the data of a finished capture stay for the reads that follow a stop.
+    // Only a reset (rp_AcqResetFpga) stops the writing of an untriggered capture.
+    osc_SetTriggerSource(channel, 0);
     return osc_WriteDataIntoMemory(channel, false);
 }
 
@@ -1590,7 +1616,7 @@ int acq_SetDefault(rp_channel_t channel) {
         acq_SetEqFilterBypass(channel, true);
     }
     acq_axi_Enable(channel, false);
-    acq_axi_SetBufferBytes(channel, start, 0);
+    acq_axi_ClearBuffer(channel, start);
     acq_axi_SetTriggerDelay(channel, 1);
 
     if (rp_HPGetFastADCIsAC_DCOrDefault()) {
@@ -1698,7 +1724,7 @@ int acq_GetCalibInFPGA(rp_channel_t channel, bool* state) {
 }
 
 int acq_SetExtTriggerDebouncerUs(double value) {
-    if (value < 0)
+    if (!(value >= 0))  // NaN too
         return RP_EIPV;
 
     double sp = 0;
@@ -1706,8 +1732,13 @@ int acq_SetExtTriggerDebouncerUs(double value) {
     if (ret != RP_OK) {
         return ret;
     }
-    uint32_t samples = (value * 1000.0) / sp;
-    return osc_SetExtTriggerDebouncer(samples);
+    // rounded, not cut (0.5 us is 62.5 clocks); checked before the conversion (a huge value would
+    // wrap to 0 = off)
+    const double ticks = round((value * 1000.0) / sp);
+    if (!(ticks <= DEBAUNCER_MASK)) {  // the 20 bits of the register; inf too
+        return RP_EIPV;
+    }
+    return osc_SetExtTriggerDebouncer((uint32_t)ticks);
 }
 
 int acq_GetExtTriggerDebouncerUs(double* value) {
@@ -1912,10 +1943,13 @@ int acq_axi_SetDecimationFactor(rp_channel_t channel, uint32_t decimation) {
 
     if (!check)
         return RP_EOOR;
-    osc_SetDecimation(channel, decimation);
-    // Now update trigger delay based on new decimation
-    if (triggerDelayInNs) {
-        acq_axi_SetTriggerDelayNs(channel, time_ns);
+    const int ret = osc_SetDecimation(channel, decimation);
+    if (ret != RP_OK) {
+        return ret;
+    }
+    // Now update trigger delay based on new decimation (logged, not returned: see acq_SetDecimationFactor)
+    if (triggerDelayInNs && acq_axi_SetTriggerDelayNs(channel, time_ns) != RP_OK) {
+        ERROR_LOG("The AXI trigger delay of %lld ns does not fit the decimation %u", (long long)time_ns, decimation);
     }
 
     return RP_OK;
@@ -2298,9 +2332,42 @@ int acq_axi_GetDataV(rp_channel_t channel, uint32_t pos, uint32_t* size, float* 
     return acq_axi_GetDataVEx(channel, pos, size, buffer, true);
 }
 
+// No buffer (the state after a reset): start and end at the start of the region.
+static void acq_axi_ClearBuffer(rp_channel_t channel, uint32_t start) {
+    if (start < 8) {
+        return;  // no reserved region
+    }
+    switch (channel) {
+        case RP_CH_1:
+            osc_axi_SetAddressStartChA(start);
+            osc_axi_SetAddressEndChA(start);
+            break;
+        case RP_CH_2:
+            osc_axi_SetAddressStartChB(start);
+            osc_axi_SetAddressEndChB(start);
+            break;
+        case RP_CH_3:
+            osc_axi_SetAddressStartChC(start);
+            osc_axi_SetAddressEndChC(start);
+            break;
+        case RP_CH_4:
+            osc_axi_SetAddressStartChD(start);
+            osc_axi_SetAddressEndChD(start);
+            break;
+        default:
+            return;
+    }
+    axi_ch_buffer_size_in_samples[channel] = 0;
+}
+
 int acq_axi_SetBufferSamples(rp_channel_t channel, uint32_t address, uint32_t _samples) {
 
     CHECK_CHANNEL
+
+    if (_samples == 0) {
+        ERROR_LOG("The buffer must hold at least 8 samples");
+        return RP_EOOR;
+    }
 
     uint32_t start, res_size;
     axi_getOSReservedRegion(&start, &res_size);
@@ -2315,7 +2382,7 @@ int acq_axi_SetBufferSamples(rp_channel_t channel, uint32_t address, uint32_t _s
         return RP_EOOR;
     }
 
-    if (address + (_samples - 4) * 2 > start + res_size) {
+    if ((uint64_t)address + ((uint64_t)_samples - 4) * 2 > (uint64_t)start + res_size) {
         ERROR_LOG("The specified buffer size is greater than the reserved memory - 8 bytes. End address: 0x%X End reserved 0x%X", address + _samples * 2, start + res_size);
         return RP_EOOR;
     }

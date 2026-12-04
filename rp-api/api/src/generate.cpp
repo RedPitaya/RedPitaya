@@ -149,7 +149,7 @@ int generate_printChannelData(rp_channel_t channel) {
         return RP_NOTS;
     }
 
-    auto channels = rp_HPGetFastADCChannelsCountOrDefault();
+    auto channels = rp_HPGetFastDACChannelsCountOrDefault();
 
     if (channel >= channels) {
         return RP_NOTS;
@@ -198,6 +198,9 @@ int generate_setOutputDisable(rp_channel_t channel, bool disable) {
 }
 
 int generate_getOutputEnabled(rp_channel_t channel, bool* enabled) {
+    if (channel > RP_CH_2) {
+        return RP_EOOR;  // two outputs: the register has two fields
+    }
     asg_config_control_u_t conf;
     conf.reg_full = generate->config;
     *enabled = conf.reg[channel].setOutputTo0 == 1 ? false : true;
@@ -269,6 +272,9 @@ int generate_setTriggerSource(rp_channel_t channel, unsigned short value) {
 }
 
 int generate_getTriggerSource(rp_channel_t channel, uint32_t* value) {
+    if (channel > RP_CH_2) {
+        return RP_EOOR;  // two outputs: the register has two fields
+    }
     asg_config_control_u_t conf;
     conf.reg_full = generate->config;
     *value = conf.reg[channel].triggerSelector;
@@ -700,6 +706,9 @@ int generate_setAmplitudeAndOffsetOrigin(rp_channel_t channel, rp_gen_gain_t gai
 }
 
 int generate_getEnableTempProtection(rp_channel_t channel, bool* enable) {
+    if (channel > RP_CH_2) {
+        return RP_EOOR;  // two outputs: the register has two fields
+    }
     asg_config_control_u_t conf;
     conf.reg_full = generate->config;
     *enable = conf.reg[channel].tempProtected;
@@ -707,6 +716,9 @@ int generate_getEnableTempProtection(rp_channel_t channel, bool* enable) {
 }
 
 int generate_setEnableTempProtection(rp_channel_t channel, bool enable) {
+    if (channel > RP_CH_2) {
+        return RP_EOOR;  // two outputs: the register has two fields
+    }
     asg_config_control_u_t conf;
     conf.reg_full = generate->config;
     conf.reg[channel].tempProtected = enable ? 1 : 0;
@@ -715,6 +727,9 @@ int generate_setEnableTempProtection(rp_channel_t channel, bool enable) {
 }
 
 int generate_getLatchTempAlarm(rp_channel_t channel, bool* state) {
+    if (channel > RP_CH_2) {
+        return RP_EOOR;  // two outputs: the register has two fields
+    }
     asg_config_control_u_t conf;
     conf.reg_full = generate->config;
     *state = conf.reg[channel].latchedTempAlarm;
@@ -722,6 +737,9 @@ int generate_getLatchTempAlarm(rp_channel_t channel, bool* state) {
 }
 
 int generate_setLatchTempAlarm(rp_channel_t channel, bool state) {
+    if (channel > RP_CH_2) {
+        return RP_EOOR;  // two outputs: the register has two fields
+    }
     asg_config_control_u_t conf;
     conf.reg_full = generate->config;
     conf.reg[channel].latchedTempAlarm = state ? 1 : 0;
@@ -730,6 +748,9 @@ int generate_setLatchTempAlarm(rp_channel_t channel, bool state) {
 }
 
 int generate_getRuntimeTempAlarm(rp_channel_t channel, bool* state) {
+    if (channel > RP_CH_2) {
+        return RP_EOOR;  // two outputs: the register has two fields
+    }
     asg_config_control_u_t conf;
     conf.reg_full = generate->config;
     *state = conf.reg[channel].runtimeTempAlarm;

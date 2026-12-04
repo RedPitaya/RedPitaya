@@ -16,8 +16,8 @@
 
 #define PHASE_MIN -360      // deg
 #define PHASE_MAX 360       // deg
-#define DUTY_CYCLE_MIN 0    // %
-#define DUTY_CYCLE_MAX 100  // %
+#define DUTY_CYCLE_MIN 0    // a fraction 0..1 (rp_GenDutyCycle)
+#define DUTY_CYCLE_MAX 1
 #define BURST_COUNT_MIN 1
 #define BURST_COUNT_MAX 0xFFFF
 #define BURST_REPETITIONS_MIN 0x1

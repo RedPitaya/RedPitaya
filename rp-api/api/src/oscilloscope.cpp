@@ -591,15 +591,15 @@ int osc_IntTriggerRead(int timeout) {
         status_ch3_4.value = 0;
         cmn_Debug("[osc_IntTriggerRead] status_ch1_2 %x mask %x", status_ch1_2.value, mask);
         bool has_trig_ch1_2 = (status_ch1_2.value & mask) != 0;
+        bool has_trig_ch3_4 = false;
         if (osc_reg_4ch != NULL) {
-            bool has_trig_ch3_4 = (status_ch3_4.value & mask) != 0;
+            // read the second core before its status is looked at; the event of either pair counts
+            // (the two cores run on their own ADC clocks: one may be a little ahead)
             status_ch3_4.value = osc_reg_4ch->irq_status_clear;
+            has_trig_ch3_4 = (status_ch3_4.value & mask) != 0;
             cmn_Debug("[osc_IntTriggerRead] status_ch3_4 %x mask %x", status_ch3_4.value, mask);
-            if (has_trig_ch1_2 && has_trig_ch3_4) {
-                return osc_IntClearTrigger();
-            }
         }
-        if (has_trig_ch1_2) {
+        if (has_trig_ch1_2 || has_trig_ch3_4) {
             return osc_IntClearTrigger();
         }
         return RP_EIS;
@@ -626,15 +626,15 @@ int osc_IntFullRead(int timeout) {
         status_ch3_4.value = 0;
         cmn_Debug("[osc_IntFullRead] status_ch1_2 %x mask %x", status_ch1_2.value, mask);
         bool has_trig_ch1_2 = (status_ch1_2.value & mask) != 0;
+        bool has_trig_ch3_4 = false;
         if (osc_reg_4ch != NULL) {
-            bool has_trig_ch3_4 = (status_ch3_4.value & mask) != 0;
+            // read the second core before its status is looked at; the event of either pair counts
+            // (the two cores run on their own ADC clocks: one may be a little ahead)
             status_ch3_4.value = osc_reg_4ch->irq_status_clear;
+            has_trig_ch3_4 = (status_ch3_4.value & mask) != 0;
             cmn_Debug("[osc_IntFullRead] status_ch3_4 %x mask %x", status_ch3_4.value, mask);
-            if (has_trig_ch1_2 && has_trig_ch3_4) {
-                return osc_IntClearBufferFull();
-            }
         }
-        if (has_trig_ch1_2) {
+        if (has_trig_ch1_2 || has_trig_ch3_4) {
             return osc_IntClearBufferFull();
         }
         return RP_EIS;
@@ -844,6 +844,20 @@ int osc_IntClearAllCh(rp_channel_t channel) {
  * decimation
  */
 
+// The 4-Input mirrors the writes of the first scope core at 0x00, 0x04, 0x10, 0x14, 0x28, 0x94
+// into the second one (red_pitaya_top_4ADC.sv, sys_bus_interconnect SYNC_REG_OFS*): input 3 is
+// channel 0 of the second core, which has no multiplexer for the split mode (rp_scope_cfg.v GL == 0),
+// so it follows every write of input 1 at 0x10/0x14. In the common mode that is how inputs 3/4
+// follow input 1; in the split mode input 3 has its own value, which such a write would overwrite.
+static bool osc_Ch3Independent() {
+    if (osc_reg_4ch == NULL) {
+        return false;
+    }
+    config_u_t config;
+    config.reg_full = osc_reg->config;  // bytes 2/3 read back the state of the second core
+    return config.reg.config_ch[RP_CH_3].enable_split_trigger;
+}
+
 int osc_SetDecimation(rp_channel_t channel, uint32_t decimation) {
     if (!osc_IsMapped()) {
         return RP_EMMD;
@@ -851,10 +865,19 @@ int osc_SetDecimation(rp_channel_t channel, uint32_t decimation) {
 
     uint32_t currentValue = 0;
     switch (channel) {
-        case RP_CH_1:
+        case RP_CH_1: {
             cmn_Debug("cmn_SetValue(&osc_reg->data_dec) mask 0x1FFFF <- 0x%X", decimation);
             g_decimation[channel] = decimation;
-            return cmn_SetValue(&osc_reg->data_dec, decimation, DATA_DEC_MASK, &currentValue);
+            // the split mode: input 3 keeps its own value (the write is mirrored into it)
+            const bool keep = osc_Ch3Independent();
+            const uint32_t ch3 = keep ? osc_reg_4ch->data_dec : 0;
+            const int ret = cmn_SetValue(&osc_reg->data_dec, decimation, DATA_DEC_MASK, &currentValue);
+            if (keep) {
+                osc_reg_4ch->data_dec = ch3;  // a write of the second core is not mirrored
+                cmn_Debug("[Write] osc_reg_4ch->data_dec <- 0x%X (input 3 kept)", ch3);
+            }
+            return ret;
+        }
         case RP_CH_2:
             cmn_Debug("cmn_SetValue(&osc_reg->data_dec_ch2) mask 0x1FFFF <- 0x%X", decimation);
             g_decimation[channel] = decimation;
@@ -919,6 +942,17 @@ int osc_GetDecimation(rp_channel_t channel, uint32_t* decimation) {
     return RP_EOOR;
 }
 
+// The word to read-modify-write at 0x28 (averaging, 16 bit). Its bytes 2/3 (inputs 3/4) read back as
+// 0 from the first core of the 4-Input, while the write is mirrored into the second core, whose
+// bytes 0/1 hold them: a plain read-modify-write would turn their averaging and 16 bit off.
+static uint32_t osc_AverageWord() {
+    uint32_t word = osc_reg->average;
+    if (osc_reg_4ch != NULL) {
+        word = (word & 0xFFFF) | ((osc_reg_4ch->average & 0xFFFF) << 16);
+    }
+    return word;
+}
+
 int osc_SetAveraging(rp_channel_t channel, bool enable) {
     if (!osc_IsMapped()) {
         return RP_EMMD;
@@ -932,7 +966,7 @@ int osc_SetAveraging(rp_channel_t channel, bool enable) {
         case RP_CH_3:
         case RP_CH_4:
             //  Set only for split trigger mode. Otherwise, only the value of the first channel is used.
-            config.reg_full = osc_reg->average;
+            config.reg_full = osc_AverageWord();
             config.reg[channel].average = value;
             osc_reg->average = config.reg_full;
             cmn_Debug("[Write] osc_reg->average <- 0x%X", config.reg_full);
@@ -997,12 +1031,15 @@ int osc_SetTriggerSource(rp_channel_t channel, uint32_t source) {
         case RP_CH_3:
         case RP_CH_4:
 
-            if (g_decimation[channel] == RP_DEC_1 && g_trigDelay[channel] == 1) {
+            if (source != 0 && g_decimation[channel] == RP_DEC_1 && g_trigDelay[channel] == 1) {
                 WARNING("When setting Decimation 1 and Delay 1, the trigger may not arrive. Error using settings.")
             }
 
-            control.reg_full = osc_reg->trig_source;
-            control.reg[channel].trig_source = source;
+            // Only the own byte: a zero byte means "no change" to the FPGA, while a read-modify-write
+            // would write back (and re-arm) the source another input still waits for.
+            // The FPGA takes no source 0: "disabled" is a source that never fires (OSC_TRIG_SRC_NEVER).
+            control.reg_full = 0;
+            control.reg[channel].trig_source = source == 0 ? OSC_TRIG_SRC_NEVER : source;
             osc_reg->trig_source = control.reg_full;
             cmn_Debug("[Write] osc_reg->trig_source <- 0x%X", control.reg_full);
             return RP_OK;
@@ -1026,6 +1063,9 @@ int osc_GetTriggerSource(rp_channel_t channel, uint32_t* source) {
         case RP_CH_4:
             control.reg_full = osc_reg->trig_source;
             *source = control.reg[channel].trig_source;
+            if (*source == OSC_TRIG_SRC_NEVER) {
+                *source = 0;  // disabled (see osc_SetTriggerSource)
+            }
             return RP_OK;
         default:
             ERROR_LOG("Wrong channel %d", channel)
@@ -1044,17 +1084,25 @@ int osc_SetSplitTriggerMode(bool enable) {
     for (int ch = 0; ch < 4; ch++) {
         config.reg.config_ch[ch].enable_split_trigger = enable ? 0x1 : 0x0;
         if (!enable) {
-            // The FPGA takes the bit of a channel when its write state machine is reset. A channel
-            // that still waits for its trigger reads the bit back as set, so every later
-            // read-modify-write of this register would set it again and the channel stays
-            // independent (its own decimation and delay in the common mode). Turning the mode off
-            // therefore resets every write state machine in the same write.
+            // The FPGA takes the bit of a channel only from a write in which the byte of that channel
+            // is not zero (rp_scope_cfg.v: "|sys_dats" for the indep and keep bits). Without other
+            // bits set the byte would be zero and the write ignored, so the channel stayed
+            // independent. The reset of the write state machine makes every byte nonzero (and
+            // stops what the channels capture in the split mode).
             config.reg.config_ch[ch].start_write = 0x0;
             config.reg.config_ch[ch].reset_state_machine = 0x1;
         }
     }
     osc_reg->config = config.reg_full;
     cmn_Debug("[Write] osc_reg->config <- 0x%X", config.reg_full);
+    if (!enable && osc_reg_4ch != NULL) {
+        // inputs 3/4 follow input 1 only through the mirrored writes of 0x10/0x14/0x28: write the
+        // values of input 1 again, so that they do not keep their own from the split mode
+        osc_reg->trigger_delay = osc_reg->trigger_delay;
+        osc_reg->data_dec = osc_reg->data_dec;
+        osc_reg->average = osc_reg->average & 0xFFFF;
+        cmn_Debug("[Write] inputs 3/4 follow input 1 again (0x10, 0x14, 0x28 written)");
+    }
     return RP_OK;
 }
 
@@ -1217,7 +1265,7 @@ int osc_Set16BitMode(rp_channel_t channel, bool enable) {
         case RP_CH_3:
         case RP_CH_4:
             //  Set only for split trigger mode. Otherwise, only the value of the first channel is used.
-            config.reg_full = osc_reg->average;
+            config.reg_full = osc_AverageWord();
             config.reg[channel].enable_16b_mode = enable ? 0x1 : 0;
             osc_reg->average = config.reg_full;
             cmn_Debug("[Write] osc_reg->average <- 0x%X", config.reg_full);
@@ -1395,10 +1443,19 @@ int osc_SetTriggerDelay(rp_channel_t channel, uint32_t decimated_data_num) {
     }
     uint32_t currentValue = 0;
     switch (channel) {
-        case RP_CH_1:
+        case RP_CH_1: {
             cmn_Debug("cmn_SetValue(&osc_reg->trigger_delay) mask 0xFFFFFFFF <- 0x%X", decimated_data_num);
             g_trigDelay[channel] = decimated_data_num;
-            return cmn_SetValue(&osc_reg->trigger_delay, decimated_data_num, TRIG_DELAY_MASK, &currentValue);
+            // the split mode: input 3 keeps its own value (see osc_Ch3Independent)
+            const bool keep = osc_Ch3Independent();
+            const uint32_t ch3 = keep ? osc_reg_4ch->trigger_delay : 0;
+            const int ret = cmn_SetValue(&osc_reg->trigger_delay, decimated_data_num, TRIG_DELAY_MASK, &currentValue);
+            if (keep) {
+                osc_reg_4ch->trigger_delay = ch3;
+                cmn_Debug("[Write] osc_reg_4ch->trigger_delay <- 0x%X (input 3 kept)", ch3);
+            }
+            return ret;
+        }
         case RP_CH_2:
             cmn_Debug("cmn_SetValue(&osc_reg->trigger_delay_ch2) mask 0xFFFFFFFF <- 0x%X", decimated_data_num);
             g_trigDelay[channel] = decimated_data_num;
@@ -2161,6 +2218,21 @@ int osc_SetInitTimestamp(uint64_t value) {
     return RP_OK;
 }
 
+// The 64-bit trigger timestamp of a channel: the high word again after the low one (there is no
+// latch for it; a trigger between the two reads changes both).
+static uint64_t osc_ReadTimestamp(volatile uint32_t* hi, volatile uint32_t* lo) {
+    uint32_t h = *hi;
+    for (int i = 0; i < 3; i++) {
+        const uint32_t l = *lo;
+        const uint32_t h2 = *hi;
+        if (h2 == h) {
+            return (static_cast<uint64_t>(h) << 32) | l;
+        }
+        h = h2;
+    }
+    return (static_cast<uint64_t>(h) << 32) | *lo;
+}
+
 int osc_GetTimestamp(rp_channel_t channel, uint64_t* value) {
     if (!osc_IsMapped()) {
         return RP_EMMD;
@@ -2168,35 +2240,20 @@ int osc_GetTimestamp(rp_channel_t channel, uint64_t* value) {
 
     switch (channel) {
         case RP_CH_1:
-            *value = osc_reg->trig_timestamp_hi_ch1;
-            *value = *value << 32;
-            *value |= osc_reg->trig_timestamp_lo_ch1;
+            *value = osc_ReadTimestamp(&osc_reg->trig_timestamp_hi_ch1, &osc_reg->trig_timestamp_lo_ch1);
             return RP_OK;
         case RP_CH_2:
-            *value = osc_reg->trig_timestamp_hi_ch2;
-            *value = *value << 32;
-            *value |= osc_reg->trig_timestamp_lo_ch2;
+            *value = osc_ReadTimestamp(&osc_reg->trig_timestamp_hi_ch2, &osc_reg->trig_timestamp_lo_ch2);
             return RP_OK;
         case RP_CH_3:
-            if (osc_reg_4ch) {
-                *value = osc_reg_4ch->trig_timestamp_hi_ch1;
-                *value = *value << 32;
-                *value |= osc_reg_4ch->trig_timestamp_lo_ch1;
-                return RP_OK;
-            } else {
-                ERROR_LOG("Registers for channels 3 and 4 are not initialized")
-            }
-            break;
         case RP_CH_4:
             if (osc_reg_4ch) {
-                *value = osc_reg_4ch->trig_timestamp_hi_ch2;
-                *value = *value << 32;
-                *value |= osc_reg_4ch->trig_timestamp_lo_ch2;
+                *value = channel == RP_CH_3 ? osc_ReadTimestamp(&osc_reg_4ch->trig_timestamp_hi_ch1, &osc_reg_4ch->trig_timestamp_lo_ch1)
+                                            : osc_ReadTimestamp(&osc_reg_4ch->trig_timestamp_hi_ch2, &osc_reg_4ch->trig_timestamp_lo_ch2);
                 return RP_OK;
-            } else {
-                ERROR_LOG("Registers for channels 3 and 4 are not initialized")
             }
-            break;
+            ERROR_LOG("Registers for channels 3 and 4 are not initialized")
+            return RP_EOOR;
         default:
             ERROR_LOG("Wrong channel %d", channel)
             break;

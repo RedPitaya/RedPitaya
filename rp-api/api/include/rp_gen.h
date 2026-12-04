@@ -42,7 +42,9 @@ int rp_GenOutEnable(rp_channel_t channel);
 int rp_GenOutEnableSync(bool enable);
 
 /**
-* Disables output
+* Disables output.
+* The DC offset stays on a disabled output (the FPGA adds it after the output switch): for 0 V set
+* the amplitude and the offset to 0 as well.
 * @param channel Channel A or B which we want to disable
 * @return If the function is successful, the return value is RP_OK.
 * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
@@ -104,8 +106,11 @@ int rp_GenGetOffset(rp_channel_t channel, float* offset);
 
 /**
 * Sets channel signal frequency.
+* A running channel takes the new frequency (and a new length of an arbitrary waveform) only on a
+* trigger: rp_GenResetTrigger (this channel) or rp_GenSynchronise (both). On the 250-12 the FPGA takes
+* it only while the channel is idle.
 * @param channel Channel A or B for which we want to set frequency.
-* @param frequency Frequency of the generated signal in Hz.
+* @param frequency Frequency of the generated signal in Hz, above 0 (0, below 0 or not a number: RP_EOOR).
 * @return If the function is successful, the return value is RP_OK.
 * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
 */
@@ -168,7 +173,8 @@ int rp_GenGetSweepEndFreq(rp_channel_t channel, float* frequency);
 /**
 * Sets channel signal phase. This shifts the signal in time.
 * @param channel Channel A or B for which we want to set phase.
-* @param phase Phase in degrees of the generated signal. From 0 deg to 180 deg.
+* @param phase Phase in degrees of the generated signal, -360..360. The buffer is rotated: a positive phase
+* delays the waveform (sin(wt - phase)); a sweep adds it (sin(... + phase)); an arbitrary waveform ignores it.
 * @return If the function is successful, the return value is RP_OK.
 * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
 */
@@ -252,8 +258,8 @@ int rp_GenGetSweepDir(rp_channel_t channel, rp_gen_sweep_dir_t* mode);
 /**
 * Sets user defined waveform.
 * @param channel Channel A or B for which we want to set waveform.
-* @param waveform User defined wave form, where min is -1V and max is 1V.
-* @param size Length of waveform.
+* @param waveform User defined wave form, -1..1 of the amplitude (rp_GenAmp).
+* @param size Length of waveform: 1..16384 (DAC_BUFFER_SIZE), else RP_EOOR.
 * @return If the function is successful, the return value is RP_OK.
 * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
 */
@@ -294,7 +300,7 @@ int rp_GenGetArbWaveformNP(rp_channel_t channel, float* np_buffer, int size, uin
 /**
 * Sets duty cycle of PWM signal.
 * @param channel Channel A or B for which we want to set duty cycle.
-* @param ratio Ratio between the time when signal is HIGH vs the time when signal is LOW.
+* @param ratio The part of the period the signal is HIGH: a fraction 0..1 (0.5 = 50 %), else RP_EOOR.
 * @return If the function is successful, the return value is RP_OK.
 * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
 */
@@ -407,6 +413,7 @@ int rp_GenGetUseLastSample(rp_channel_t channel, bool* enable);
 
 /**
 * Sets the value to be set at the end of the generated signal in burst mode.
+* The FPGA adds the DC offset (rp_GenOffset) to it: the output is amplitude + offset.
 * @param channel Channel A or B for which we want to set number of generated waveforms in a burst.
 * @param amplitude Amplitude level at the end of the signal (Volt).
 * @return If the function is successful, the return value is RP_OK.
@@ -425,6 +432,8 @@ int rp_GenGetBurstLastValue(rp_channel_t channel, float* amplitude);
 
 /**
 * The level of which is set by the generator after the outputs are turned on before the signal is generated.
+* The FPGA adds the DC offset (rp_GenOffset) to it. On the SIGNALlab 250-12 the output was seen to stay at
+* the offset before the first trigger.
 * @param channel Channel A or B for which we want to set number of generated waveforms in a burst.
 * @param amplitude Amplitude level at the end of the signal (Volt).
 * @return If the function is successful, the return value is RP_OK.
@@ -535,7 +544,9 @@ int rp_GenTriggerSource(rp_channel_t channel, rp_trig_src_t src);
 int rp_GenGetTriggerSource(rp_channel_t channel, rp_trig_src_t* src);
 
 /**
-* The generator is reset on both channels.
+* The generator is reset on both channels: the state machines of both restart (also the one of a channel
+* that was not changed), then the enabled ones are triggered together. To restart one channel alone use
+* rp_GenResetTrigger.
 * @return If the function is successful, the return value is RP_OK.
 * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
 */

@@ -11,6 +11,8 @@
 #include "gen_handler.h"
 #include <float.h>
 #include <time.h>
+#include <algorithm>
+#include <cmath>
 #include <vector>
 #include "axi_manager.h"
 #include "common.h"
@@ -131,6 +133,9 @@ int gen_SetDefaultValues() {
         gen_setSweepMode(ch, RP_GEN_SWEEP_MODE_LINEAR);
         gen_setSweepDir(ch, RP_GEN_SWEEP_DIR_NORMAL);
         gen_setLoadMode(ch, RP_GEN_HI_Z);
+        // amplitude 0 first: the offset is checked against the amplitude librp has, and another
+        // process may have left a large one (the reset would then keep the old offset)
+        gen_setAmplitude(ch, 0);
         gen_setOffset(ch, 0);
 
         float fs = 0;
@@ -189,6 +194,9 @@ int gen_EnableSync(bool enable) {
 }
 
 int gen_IsEnable(rp_channel_t channel, bool* value) {
+
+    CHECK_CHANNEL
+
     return generate_getOutputEnabled(channel, value);
 }
 
@@ -340,7 +348,8 @@ int gen_setFrequency(rp_channel_t channel, float frequency) {
         return RP_NOTS;
     }
 
-    if (frequency < 0 || frequency > base_freq / 2) {
+    // above 0 (0 gave inf rise and fall times and undefined behaviour in the synthesis) and not NaN
+    if (!(frequency > 0) || frequency > base_freq / 2) {
         return RP_EOOR;
     }
 
@@ -363,7 +372,7 @@ int gen_setFrequencyDirect(rp_channel_t channel, float frequency) {
         return RP_NOTS;
     }
 
-    if (frequency < 0 || frequency > base_freq / 2) {
+    if (!(frequency > 0) || frequency > base_freq / 2) {
         return RP_EOOR;
     }
 
@@ -518,6 +527,12 @@ int gen_setArbWaveform(rp_channel_t channel, float* data, uint32_t length) {
 
     CHECK_CHANNEL
 
+    // the buffer of the channel holds DAC_BUFFER_SIZE samples
+    if (data == NULL || length == 0 || length > DAC_BUFFER_SIZE) {
+        ERROR_LOG("The arbitrary waveform must have 1..%d samples, not %u", DAC_BUFFER_SIZE, length);
+        return RP_EOOR;
+    }
+
     float fs = 1;
 
     bool is_sign = false;
@@ -551,6 +566,11 @@ int gen_getArbWaveform(rp_channel_t channel, float* data, uint32_t* length) {
 
     // If this data was not set, then this method will return incorrect data
     float* pointer = g_channels[channel].arbitraryData;
+    // *length holds the room of the caller's buffer: no more is written
+    if (*length < g_channels[channel].arb_size) {
+        ERROR_LOG("The buffer holds %u samples, the arbitrary waveform has %u", *length, g_channels[channel].arb_size);
+        return RP_EOOR;
+    }
     *length = g_channels[channel].arb_size;
 
     for (uint32_t i = 0; i < *length; ++i) {
@@ -563,7 +583,8 @@ int gen_setDutyCycle(rp_channel_t channel, float ratio) {
 
     CHECK_CHANNEL
 
-    if (ratio < DUTY_CYCLE_MIN || ratio > DUTY_CYCLE_MAX) {
+    // a fraction 0..1 (the check allowed 0..100: 50 gave a constant +1), not NaN
+    if (!(ratio >= DUTY_CYCLE_MIN && ratio <= DUTY_CYCLE_MAX)) {
         return RP_EOOR;
     }
 
@@ -690,9 +711,7 @@ int gen_setUseLastSample(rp_channel_t channel, bool enable) {
 
     g_channels[channel].useLastSample = enable;
 
-    gen_setBurstLastValue(channel, g_channels[channel].burstLastValue);
-
-    return RP_OK;
+    return gen_setBurstLastValue(channel, g_channels[channel].burstLastValue);
 }
 
 int gen_getUseLastSample(rp_channel_t channel, bool* enable) {
@@ -720,7 +739,13 @@ int gen_setBurstLastValue(rp_channel_t channel, float amplitude) {
         } else {
             const std::vector<float>* data = nullptr;
             gen_getWaveformDataV(channel, &data);
-            a = g_channels[channel].amplitude * data->at(data->size() - 1);
+            // the last sample the channel plays: the waveform is waveform_sample_size samples (an
+            // arbitrary one may be shorter than the buffer, the rest is 0). No waveform yet (a new
+            // process without a reset): the given value, the hold applies when one is synthesized.
+            const size_t played = std::min<size_t>(g_channels[channel].waveform_sample_size, data->size());
+            if (played > 0) {
+                a = g_channels[channel].amplitude * data->at(played - 1);
+            }
         }
     }
 
@@ -794,8 +819,8 @@ int gen_setBurstPeriod(rp_channel_t channel, float period) {
     static double tick_time_raw = 1000000000.0 / adc_rate;
     static double tick_time = round(tick_time_raw * 1000.0) / 1000.0;
 
-    // Max 4 second
-    if (period == 0 || period * 1000.f > NANO * 4.0f) {
+    // Max 4 second; above 0 (a negative one was undefined behaviour), not NaN
+    if (!(period > 0) || period * 1000.f > NANO * 4.0f) {
         return RP_EOOR;
     }
 
@@ -830,8 +855,8 @@ int gen_setBurstPeriodD(rp_channel_t channel, double period) {
     static double tick_time_raw = 1000000000.0 / adc_rate;
     static double tick_time = round(tick_time_raw * 1000.0) / 1000.0;
 
-    // Max 4 second
-    if (period == 0 || period * 1000.0 > NANO * 4.0) {
+    // Max 4 second; above 0, not NaN
+    if (!(period > 0) || period * 1000.0 > NANO * 4.0) {
         return RP_EOOR;
     }
 
@@ -903,6 +928,9 @@ int gen_setTriggerSource(rp_channel_t channel, rp_trig_src_t src) {
 }
 
 int gen_getTriggerSource(rp_channel_t channel, rp_trig_src_t* src) {
+
+    CHECK_CHANNEL
+
     uint32_t val = 0;
     int ret = generate_getTriggerSource(channel, &val);
     *src = (rp_trig_src_t)val;
@@ -1316,7 +1344,7 @@ int gen_getGainOut(rp_channel_t channel, rp_gen_gain_t* status) {
 }
 
 int gen_SetExtTriggerDebouncerUs(double value) {
-    if (value < 0)
+    if (!(value >= 0))  // NaN too
         return RP_EIPV;
 
     double sp = 0;
@@ -1324,8 +1352,12 @@ int gen_SetExtTriggerDebouncerUs(double value) {
     if (ret != RP_OK) {
         return ret;
     }
-    uint32_t samples = (value * 1000.0) / sp;
-    return generate_SetTriggerDebouncer(samples);
+    // rounded, not cut; checked before the conversion (a huge value would wrap to 0 = off)
+    const double ticks = std::round((value * 1000.0) / sp);
+    if (!(ticks <= GEN_DEBAUNCER_MASK)) {  // the 20 bits of the register; inf too
+        return RP_EIPV;
+    }
+    return generate_SetTriggerDebouncer((uint32_t)ticks);
 }
 
 int gen_GetExtTriggerDebouncerUs(double* value) {
@@ -1356,8 +1388,10 @@ int gen_axi_SetEnable(rp_channel_t channel, bool enable) {
 
     CHECK_CHANNEL
     if (enable) {
+        // without a reserved region the DMA would read from address 0 (the reset value)
         if (g_channels[channel].axi_mem_reserved_index == 0) {
-            ERROR_LOG("Memory not reserved.")
+            ERROR_LOG("Memory not reserved: rp_GenAxiReserveMemory first.")
+            return RP_EOOR;
         }
     }
 
@@ -1395,8 +1429,8 @@ int gen_axi_ReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) {
 
     ECHECK(axi_initManager())
 
-    axi_releaseMemory(g_channels[channel].axi_mem_reserved_index);
-    if ((start + 8) >= end) {
+    // the arguments first: a wrong call keeps the region the channel has
+    if ((uint64_t)start + 8 >= end) {
         ERROR_LOG("The start address may be greater than the end address.")
         return RP_EOOR;
     }
@@ -1407,6 +1441,9 @@ int gen_axi_ReserveMemory(rp_channel_t channel, uint32_t start, uint32_t end) {
         return RP_EOOR;
     }
 
+    axi_releaseMemory(g_channels[channel].axi_mem_reserved_index);
+    g_channels[channel].axi_mem_reserved_index = 0;
+    g_channels[channel].axi_reserved_samples_count = 0;
     uint64_t index = 0;
     ECHECK(axi_reserveMemory(start, end - start, &index))
     g_channels[channel].axi_mem_reserved_index = index;
@@ -1451,12 +1488,6 @@ int gen_axi_WriteWaveform(rp_channel_t channel, float* data, uint32_t length) {
         return RP_EOOR;
     }
 
-    float fs = 0;
-    if (rp_HPGetFastDACOutFullScale(channel, &fs) != RP_HP_OK) {
-        ERROR_LOG("Can't get fast DAC out full scale");
-        return RP_NOTS;
-    }
-
     bool is_sign = false;
     if (rp_HPGetFastDACIsSigned(&is_sign) != RP_HP_OK) {
         ERROR_LOG("Can't get fast DAC sign value");
@@ -1481,8 +1512,10 @@ int gen_axi_WriteWaveform(rp_channel_t channel, float* data, uint32_t length) {
         }
 
         for (uint32_t i = 0; i < length; i++) {
-            if (data[i] < (is_sign ? -fs : 0) || data[i] > fs) {
-                ERROR_LOG("The signal is greater than acceptable. Min %f Max %f", (is_sign ? -fs : 0), fs);
+            // -1..1 of the full scale (times the amplitude), as the buffer of the channel; the
+            // volts of the output full scale were checked, while the codes take 1.0 (D20)
+            if (!(data[i] >= (is_sign ? -1.0f : 0.0f) && data[i] <= 1.0f)) {
+                ERROR_LOG("The signal is out of %d..1 (of the full scale)", is_sign ? -1 : 0);
                 return RP_ENN;
             }
             buffer[i] = cmn_convertToCnt(data[i], bits, 1.0, is_sign, 1, 0);
@@ -1508,12 +1541,6 @@ int gen_axi_WriteWaveform(rp_channel_t channel, uint32_t offset, float* data, ui
         return RP_EOOR;
     }
 
-    float fs = 0;
-    if (rp_HPGetFastDACOutFullScale(channel, &fs) != RP_HP_OK) {
-        ERROR_LOG("Can't get fast DAC out full scale");
-        return RP_NOTS;
-    }
-
     bool is_sign = false;
     if (rp_HPGetFastDACIsSigned(&is_sign) != RP_HP_OK) {
         ERROR_LOG("Can't get fast DAC sign value");
@@ -1529,14 +1556,14 @@ int gen_axi_WriteWaveform(rp_channel_t channel, uint32_t offset, float* data, ui
     uint16_t* buffer = NULL;
     uint32_t size = 0;
     if (axi_getMapped(g_channels[channel].axi_mem_reserved_index, &buffer, &size) == RP_OK) {
-        if (size / 2 < offset + length) {
+        if ((uint64_t)size / 2 < (uint64_t)offset + length) {
             ERROR_LOG("The input buffer + offset is larger than the reserved memory.")
             return RP_EOOR;
         }
 
         for (uint32_t x = 0; x < length; x++) {
-            if (data[x] < (is_sign ? -fs : 0) || data[x] > fs) {
-                ERROR_LOG("The signal is greater than acceptable. Min %f Max %f", (is_sign ? -fs : 0), fs);
+            if (!(data[x] >= (is_sign ? -1.0f : 0.0f) && data[x] <= 1.0f)) {
+                ERROR_LOG("The signal is out of %d..1 (of the full scale)", is_sign ? -1 : 0);
                 return RP_ENN;
             }
             buffer[x + offset] = cmn_convertToCnt(data[x], bits, 1.0, is_sign, 1, 0);

@@ -308,6 +308,8 @@ int rp_AcqGetAveragingCh(rp_channel_t channel, bool* enable);
  * Sets the trigger source used at acquiring signal. When acquiring is started,
  * the FPGA waits for the trigger condition on the specified source and when the condition is met, it
  * starts writing the signal to the buffer.
+ * RP_TRIG_SRC_DISABLED disarms the trigger (the FPGA gets a source that never fires; a source of 0 would
+ * not be taken). rp_AcqGetTriggerSrc returns RP_TRIG_SRC_DISABLED after a trigger and after this.
  * @param source Trigger source.
  * @return If the function is successful, the return value is RP_OK.
  * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
@@ -675,7 +677,9 @@ int rp_AcqStart();
 int rp_AcqStartCh(rp_channel_t channel);
 
 /**
-* Stops the acquire.
+* Stops the acquire: the trigger is disarmed, so that no later edge captures in the background. The
+* pointers (rp_AcqGetWritePointerAtTrig) and the data of a finished capture stay. A capture that was
+* not triggered keeps writing its ring buffer until the next start or rp_AcqResetFpga.
 * @return If the function is successful, the return value is RP_OK.
 * If the function is unsuccessful, the return value is any of RP_E* values that indicate an error.
 */
@@ -1219,12 +1223,11 @@ int rp_AcqGetAC_DC(rp_channel_t channel, rp_acq_ac_dc_mode_t* status);
 int rp_AcqSetInitTimestamp(uint64_t value);
 
 /**
- * Get acquisition timestamp for specified channel.
- * Retrieves timestamp of the last acquired sample or current acquisition position.
- * Timestamp value is measured in nS.
+ * Get the acquisition timestamp of the last trigger of a channel: the counter of the FPGA at the trigger,
+ * converted to nanoseconds (counted from its start or rp_AcqSetInitTimestamp).
  *
- * @param channel Channel A or B (RP_CH_1 or RP_CH_2).
- * @param value Pointer to variable where timestamp value (in clock cycles) will be stored.
+ * @param channel Channel A or B (RP_CH_1 or RP_CH_2; C, D on the 4-Input).
+ * @param time_ns Pointer to the time in nanoseconds.
  * @return RP_OK on success, RP_E* error code on failure.
  */
 int rp_AcqGetTimestamp(rp_channel_t channel, uint64_t* time_ns);
