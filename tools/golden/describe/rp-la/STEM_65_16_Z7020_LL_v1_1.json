@@ -1,0 +1,1239 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "rp-la",
+  "version": "",
+  "revision": "",
+  "summary": "Capture the 8 lines of the logic analyzer (DIO0_P..DIO7_P): a trigger, a summary of every line, a file, protocol decoders.",
+  "description": "Needs the FPGA image 'logic': without it E_BUSY, --load-fpga loads it (when nothing else holds the board) and leaves it, --restore-fpga loads v0.94 again. Lines DIN0..DIN7 are DIO0_P..DIO7_P (inputs only while 'logic' is loaded). Waits for the trigger at most --timeout (E_TIMEOUT); without --trigger the capture starts at once. Levels on several lines and an edge on one line are ANDed. The summary gives every line its levels, edges, frequency and duty; --out writes the capture as rle (the words of the FPGA, as la_pro keeps them), vcd (PulseView, GTKWave) or csv (one row per change). --decode runs a protocol decoder on the capture (repeatable); --decode-file runs them on an rle file without the board. Decoders and their keys (default values):\n  uart:rx=LINE,tx=LINE,baud=9600,bits=5|6|7|8|9,parity=none|even|odd|zero|one,stop=0|0.5|1|1.5|2,order=lsb|msb,invert=no|yes\n  spi:clk=LINE,mosi=LINE,miso=LINE,cs=LINE,cpol=0,cpha=0,bits=8,cs_active=low|high,order=msb|lsb,invert=no|yes\n  i2c:scl=LINE,sda=LINE,address=shifted|unshifted,invert=no|yes\n  can:rx=LINE,bitrate=1000000,fd_bitrate=2000000,sample_point=87.5,invert=no|yes",
+  "model": {
+    "id": 26,
+    "name": "STEMlab 65-16 LL v1.1"
+  },
+  "actions": [
+    {
+      "name": "capture",
+      "forms": [
+        "--capture"
+      ],
+      "kind": "configure",
+      "default": true,
+      "help": "One capture (the default action)",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "decode_file",
+      "forms": [
+        "--decode-file"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Run the --decode decoders on an rle file (--in) at --rate; no board needed",
+      "args": [],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "status",
+      "forms": [
+        "--status"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "The FPGA image and who holds the logic analyzer; takes nothing",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "restore_fpga",
+      "forms": [
+        "--restore-fpga"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Load the FPGA image v0.94 again (the image of the other tools)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "rate",
+      "forms": [
+        "--rate"
+      ],
+      "type": "float",
+      "unit": "Hz",
+      "minimum": 1,
+      "maximum": 250000000,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Sample rate: the FPGA clock (125 MHz; 122.88 MHz SDRlab, 250 MHz 250-12) / a whole decimation 1..1024, the nearest one",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "decimation",
+      "forms": [
+        "--decimation"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 1024,
+      "enum": null,
+      "default": 1,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Decimation: the sample rate is the FPGA clock / decimation",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "rate"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "pre",
+      "forms": [
+        "--pre"
+      ],
+      "type": "size",
+      "unit": "samples",
+      "minimum": 0,
+      "maximum": 67108863,
+      "enum": null,
+      "default": 0,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Samples before the trigger (the FPGA keeps one more: the trigger sample is the (pre + 1)th)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "pre_time",
+      "forms": [
+        "--pre_time",
+        "--pre-time"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "The same as a time (rounded to samples)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "pre"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "post",
+      "forms": [
+        "--post"
+      ],
+      "type": "size",
+      "unit": "samples",
+      "minimum": 1,
+      "maximum": 67108863,
+      "enum": null,
+      "default": 1000000,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "Samples from the trigger on, the trigger sample with them (pre + post samples in all)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "post_time",
+      "forms": [
+        "--post_time",
+        "--post-time"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "The same as a time (rounded to samples)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "post"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "trigger",
+      "forms": [
+        "--trigger"
+      ],
+      "type": "key_value",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "DIN0",
+        "DIN1",
+        "DIN2",
+        "DIN3",
+        "DIN4",
+        "DIN5",
+        "DIN6",
+        "DIN7"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": true,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Trigger",
+      "standard": false,
+      "help": "LINE=rising|falling|both|high|low: an edge on one line, levels on any; all must hold (none: start at once)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "mode",
+      "forms": [
+        "--mode"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "basic",
+        "pro"
+      ],
+      "default": "basic",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Capture",
+      "standard": false,
+      "help": "pro: every input inverted in the FPGA (la_pro with an external unit)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "load_fpga",
+      "forms": [
+        "--load_fpga",
+        "--load-fpga"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "FPGA",
+      "standard": false,
+      "help": "Load the image 'logic' if another one is loaded and nothing holds the board; it stays loaded",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "decode",
+      "forms": [
+        "--decode"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": true,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Decoders",
+      "standard": false,
+      "help": "TYPE:KEY=VALUE,... e.g. uart:rx=DIN0,baud=115200 (see the description)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "decoded_out",
+      "forms": [
+        "--decoded_out",
+        "--decoded-out"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Decoders",
+      "standard": false,
+      "help": "Every decoded item into this CSV file (the result has the first 20)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "in",
+      "forms": [
+        "--in"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Decoders",
+      "standard": false,
+      "help": "The rle file of --decode-file (rp-la --out x.rle, or la_pro's /tmp/logic/rle_logic_data.bin)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "timeout",
+      "forms": [
+        "--timeout"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": 10,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "How long to wait before giving up with E_TIMEOUT: 500ms, 10s, 2min",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": true
+    },
+    {
+      "name": "out",
+      "forms": [
+        "--out"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Write the data to this file on the board (whole or not at all), or send it to a host: tcp://HOST:PORT. Without it the result has only the summary",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "format",
+      "forms": [
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "rle",
+        "vcd",
+        "csv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Format of --out (rle, vcd, csv); by default from the extension, else rle",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "force",
+      "forms": [
+        "--force"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Replace a file that is there",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "sha256",
+      "forms": [
+        "--sha256"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Compute the SHA-256 of the data (files[].sha256; slower: 38 MB/s on the board)",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
+    },
+    {
+      "path": "files[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "bin (the BIN stream file of rpsa_client) or csv"
+    },
+    {
+      "path": "files[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "capture",
+      "help": "Bytes written or sent"
+    },
+    {
+      "path": "files[].sha256",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "capture",
+      "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
+    },
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
+    },
+    {
+      "path": "files[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "bin (the BIN stream file of rpsa_client) or csv"
+    },
+    {
+      "path": "files[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Bytes written or sent"
+    },
+    {
+      "path": "files[].sha256",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "decode_file",
+      "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
+    },
+    {
+      "path": "capture.rate_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": "capture",
+      "help": "Sample rate"
+    },
+    {
+      "path": "capture.decimation",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Decimation"
+    },
+    {
+      "path": "capture.pre_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "capture",
+      "help": "Samples before the trigger, as asked"
+    },
+    {
+      "path": "capture.post_samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "capture",
+      "help": "Samples from the trigger on"
+    },
+    {
+      "path": "capture.samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "capture",
+      "help": "Samples in the capture (fewer than pre + post if the DMA ring overflowed)"
+    },
+    {
+      "path": "capture.words",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "RLE words of the capture (2 bytes each)"
+    },
+    {
+      "path": "capture.trigger_index",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "The trigger sample (the first sample is 0): of an edge its first sample at the new level; pre + 1 in a whole capture"
+    },
+    {
+      "path": "capture.trigger",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "The trigger as given (DIN0=rising,DIN2=high), or now"
+    },
+    {
+      "path": "capture.triggered_by",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "trigger (the condition held) or software (now)"
+    },
+    {
+      "path": "capture.mode",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "basic or pro"
+    },
+    {
+      "path": "capture.waited_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "capture",
+      "help": "From the start to the end of the capture"
+    },
+    {
+      "path": "capture.duration_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "capture",
+      "help": "Samples / rate"
+    },
+    {
+      "path": "capture.fpga_image",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "The FPGA image it ran on"
+    },
+    {
+      "path": "capture.replaced_image",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "capture",
+      "help": "The image --load-fpga replaced; null if it loaded nothing"
+    },
+    {
+      "path": "lines[].line",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "DIN0..DIN7"
+    },
+    {
+      "path": "lines[].pin",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "DIO0_P..DIO7_P"
+    },
+    {
+      "path": "lines[].first",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Level at the first sample"
+    },
+    {
+      "path": "lines[].last",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Level at the last sample"
+    },
+    {
+      "path": "lines[].rising_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Rising edges"
+    },
+    {
+      "path": "lines[].falling_edges",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Falling edges"
+    },
+    {
+      "path": "lines[].first_edge_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "capture",
+      "help": "Its first edge from the trigger; null without edges"
+    },
+    {
+      "path": "lines[].last_edge_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": "capture",
+      "help": "Its last edge from the trigger; null without edges"
+    },
+    {
+      "path": "lines[].frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": true,
+      "action": "capture",
+      "help": "From its rising edges (2 or more); null otherwise"
+    },
+    {
+      "path": "lines[].high_pct",
+      "type": "float",
+      "unit": "%",
+      "nullable": false,
+      "action": "capture",
+      "help": "Part of the capture it is high"
+    },
+    {
+      "path": "decoders[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "uart, spi, i2c or can"
+    },
+    {
+      "path": "decoders[].settings",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "--decode as given"
+    },
+    {
+      "path": "decoders[].packets",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Items it decoded (bytes, words, bits of the frame)"
+    },
+    {
+      "path": "decoders[].errors",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Items that are errors of the protocol (parity, start, stop bit; CAN form and stuffing)"
+    },
+    {
+      "path": "decoders[].first[].time_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "capture",
+      "help": "Its start from the trigger (from the first sample of a file without --pre)"
+    },
+    {
+      "path": "decoders[].first[].duration_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "capture",
+      "help": "Its length"
+    },
+    {
+      "path": "decoders[].first[].line",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "The signal: rx, tx, mosi, miso, sda, ..."
+    },
+    {
+      "path": "decoders[].first[].annotation",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "What it is (librp-la): Data, Start bit, Parity error, ..."
+    },
+    {
+      "path": "decoders[].first[].value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "Its value"
+    },
+    {
+      "path": "decoders[].first[].bits",
+      "type": "float",
+      "unit": "bit",
+      "nullable": false,
+      "action": "capture",
+      "help": "Bits it holds"
+    },
+    {
+      "path": "decoders[].first[].error",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "capture",
+      "help": "An error of the protocol"
+    },
+    {
+      "path": "file.rate_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": "decode_file",
+      "help": "The sample rate it was decoded at"
+    },
+    {
+      "path": "file.samples",
+      "type": "uint",
+      "unit": "samples",
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Samples in the file"
+    },
+    {
+      "path": "file.words",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "RLE words in the file"
+    },
+    {
+      "path": "decoders[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "uart, spi, i2c or can"
+    },
+    {
+      "path": "decoders[].settings",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "--decode as given"
+    },
+    {
+      "path": "decoders[].packets",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Items it decoded (bytes, words, bits of the frame)"
+    },
+    {
+      "path": "decoders[].errors",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Items that are errors of the protocol (parity, start, stop bit; CAN form and stuffing)"
+    },
+    {
+      "path": "decoders[].first[].time_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Its start from the trigger (from the first sample of a file without --pre)"
+    },
+    {
+      "path": "decoders[].first[].duration_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Its length"
+    },
+    {
+      "path": "decoders[].first[].line",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "The signal: rx, tx, mosi, miso, sda, ..."
+    },
+    {
+      "path": "decoders[].first[].annotation",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "What it is (librp-la): Data, Start bit, Parity error, ..."
+    },
+    {
+      "path": "decoders[].first[].value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Its value"
+    },
+    {
+      "path": "decoders[].first[].bits",
+      "type": "float",
+      "unit": "bit",
+      "nullable": false,
+      "action": "decode_file",
+      "help": "Bits it holds"
+    },
+    {
+      "path": "decoders[].first[].error",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "decode_file",
+      "help": "An error of the protocol"
+    },
+    {
+      "path": "image",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "The FPGA image (loaded_fpga.inf); null if none"
+    },
+    {
+      "path": "logic_image",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "The image 'logic' is loaded"
+    },
+    {
+      "path": "ready",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "status",
+      "help": "A capture can start now: 'logic' loaded and nobody holds it"
+    },
+    {
+      "path": "busy_by",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "status",
+      "help": "Who holds it, or what to load; null if ready"
+    },
+    {
+      "path": "image",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore_fpga",
+      "help": "The FPGA image now"
+    },
+    {
+      "path": "replaced_image",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "restore_fpga",
+      "help": "The image it replaced; null if v0.94 was loaded already"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 5,
+      "name": "E_TIMEOUT",
+      "remedy": "The event did not happen in time: increase --timeout or check the signal."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--load-fpga --post 100k --json",
+      "help": "Load 'logic' if needed, 100000 samples now: levels, edges, frequency of every line",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--trigger DIN0=rising --pre 1000 --post 1M --rate 25M --timeout 5s --json",
+      "help": "Wait up to 5 s for a rising edge on DIN0, 1000 samples before it",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--trigger DIN1=falling --trigger DIN2=low --out /root/cap.vcd --json",
+      "help": "A falling edge on DIN1 while DIN2 is low; the capture as VCD",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--trigger DIN0=falling --post 200k --rate 5M --decode uart:rx=DIN0,baud=115200 --json",
+      "help": "Decode UART on DIN0",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--decode-file --in /root/cap.rle --rate 125M --decode spi:clk=DIN0,mosi=DIN1,cs=DIN3 --json",
+      "help": "Decode SPI in a capture file",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--restore-fpga --json",
+      "help": "Load v0.94 again for the other tools",
+      "runnable_on_mock": false
+    }
+  ]
+}

@@ -13,6 +13,7 @@
 #include "acq_spec.h"
 #include "dio_spec.h"
 #include "gen_spec.h"
+#include "la_spec.h"
 #include "lease_spec.h"
 #include "meas_spec.h"
 #include "profiles_spec.h"
@@ -27,6 +28,7 @@ auto tools() -> std::vector<Tool> {
         {"rp-acquire", [](const rp::cli::board::Context& ctx) { return acqtool::makeAcquire(ctx).spec; }},
         {"rp-measure", [](const rp::cli::board::Context& ctx) { return meastool::makeMeasure(ctx).spec; }},
         {"dio", [](const rp::cli::board::Context& ctx) { return diotool::makeDio(ctx).spec; }},
+        {"rp-la", [](const rp::cli::board::Context& ctx) { return latool::makeLa(ctx).spec; }},
     };
 }
 
