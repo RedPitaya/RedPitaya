@@ -1,7 +1,9 @@
 #include "config.h"
 #include <algorithm>
 #include <chrono>
+#include <memory>
 #include <mutex>
+#include "json_events.h"
 #include "logger_lib/file_logger.h"
 
 #ifdef _WIN32
@@ -70,6 +72,43 @@ auto createDirTreeConfig(const std::string full_path) -> bool {
     }
 
     return ret_val;
+}
+
+// --json: what -c did with a board, one event each (stdout is the events then)
+static auto emitSetting(const std::string& host, const std::string& name, const std::string& value, bool write, bool ok, bool saved,
+                        const std::string& message = "") -> void {
+    if (!jsonev::on())
+        return;
+    Json::Value e;
+    e["host"] = host;
+    e["name"] = name;
+    e["value"] = value;
+    e["write"] = write;
+    e["ok"] = ok;
+    e["saved"] = saved;
+    jsonev::emit("setting", e);
+    if (!ok) {
+        Json::Value er;
+        er["host"] = host;
+        er["message"] = message;
+        jsonev::emit("error", er);
+    }
+}
+
+static auto emitSet(const std::string& host, bool ok, bool saved, const std::string& message = "") -> void {
+    if (!jsonev::on())
+        return;
+    Json::Value e;
+    e["host"] = host;
+    e["ok"] = ok;
+    e["saved"] = saved;
+    jsonev::emit("set", e);
+    if (!ok) {
+        Json::Value er;
+        er["host"] = host;
+        er["message"] = message;
+        jsonev::emit("error", er);
+    }
 }
 
 auto connectConfigServer(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Options& option) -> bool {
@@ -146,6 +185,24 @@ auto getConfig(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Options& o
             if (option.verbous)
                 aprintf(stdout, "%s Save configuration from %s to %s\n", getTS(": ").c_str(), host.c_str(), file.c_str());
             s->writeToFile(file);
+            if (jsonev::on()) {
+                Json::Value e;
+                e["host"] = host;
+                e["file"] = file;
+                jsonev::emit("settings", e);
+            }
+        } else if (jsonev::on()) {
+            // every setting of the board, as the board keeps them
+            Json::Value e;
+            e["host"] = host;
+            Json::Value settings;
+            Json::CharReaderBuilder b;
+            std::string errs;
+            const std::string text = s->toJson();
+            std::unique_ptr<Json::CharReader> reader(b.newCharReader());
+            if (reader->parse(text.data(), text.data() + text.size(), &settings, &errs))
+                e["settings"] = settings;
+            jsonev::emit("settings", e);
         }
         get_counter--;
     });
@@ -210,6 +267,7 @@ auto getConfigItem(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Option
                 aprintf(stdout, "%s Save configuration from %s to %s\n", getTS(": ").c_str(), host.c_str(), file.c_str());
             s->writeToFile(file);
         }
+        emitSetting(host, option.config_item_name, str, false, true, option.config_item_write);
         get_counter--;
     });
 
@@ -257,6 +315,7 @@ auto setConfig(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Options& o
                 aprintf(stdout, "%s Send configuration save command to: %s\n", getTS(": ").c_str(), host.c_str());
             cl->sendSaveToFile(host);
         } else {
+            emitSet(host, true, false);
             set_counter--;
         }
     });
@@ -266,6 +325,7 @@ auto setConfig(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Options& o
         if (option.verbous)
             aprintf(stdout, "%s SET: %s [FAIL]\n", getTS(": ").c_str(), host.c_str());
         aprintf(stderr, "%s [ERROR] %s refused the settings of the file\n", getTS(": ").c_str(), host.c_str());
+        emitSet(host, false, false, host + " refused the settings of the file");
         refused = true;
         set_counter--;
     });
@@ -274,6 +334,7 @@ auto setConfig(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Options& o
         const std::lock_guard<std::mutex> lock(g_mutex);
         if (option.verbous)
             aprintf(stdout, "%s SAVE TO FILE: %s [OK]\n", getTS(": ").c_str(), host.c_str());
+        emitSet(host, true, true);
         set_counter--;
     });
 
@@ -282,6 +343,7 @@ auto setConfig(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Options& o
         if (option.verbous)
             aprintf(stdout, "%s SAVE TO FILE: %s [FAIL]\n", getTS(": ").c_str(), host.c_str());
         aprintf(stderr, "%s [ERROR] %s could not save the settings in its config file\n", getTS(": ").c_str(), host.c_str());
+        emitSet(host, false, false, host + " could not save the settings in its config file");
         refused = true;
         set_counter--;
     });
@@ -339,6 +401,7 @@ auto setConfigItem(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Option
                 aprintf(stdout, "%s Send configuration save command to: %s\n", getTS(": ").c_str(), host.c_str());
             cl->sendSaveToFile(host);
         } else {
+            emitSetting(host, option.config_item_name, option.config_item_value, true, true, false);
             set_counter--;
         }
     });
@@ -348,6 +411,8 @@ auto setConfigItem(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Option
         if (option.verbous)
             aprintf(stdout, "%s SET: %s [FAIL]\n", getTS(": ").c_str(), host.c_str());
         aprintf(stderr, "%s [ERROR] %s refused %s=%s (the values: rpsa_client --help keys %s)\n", getTS(": ").c_str(), host.c_str(), option.config_item_name.c_str(), option.config_item_value.c_str(), option.config_item_name.c_str());
+        emitSetting(host, option.config_item_name, option.config_item_value, true, false, false,
+                    host + " refused " + option.config_item_name + "=" + option.config_item_value);
         refused = true;
         set_counter--;
     });
@@ -356,6 +421,7 @@ auto setConfigItem(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Option
         const std::lock_guard<std::mutex> lock(g_mutex);
         if (option.verbous)
             aprintf(stdout, "%s SAVE TO FILE: %s [OK]\n", getTS(": ").c_str(), host.c_str());
+        emitSetting(host, option.config_item_name, option.config_item_value, true, true, true);
         set_counter--;
     });
 
@@ -364,6 +430,7 @@ auto setConfigItem(std::shared_ptr<ClientNetConfigManager> cl, ClientOpt::Option
         if (option.verbous)
             aprintf(stdout, "%s SAVE TO FILE: %s [FAIL]\n", getTS(": ").c_str(), host.c_str());
         aprintf(stderr, "%s [ERROR] %s could not save the settings in its config file\n", getTS(": ").c_str(), host.c_str());
+        emitSetting(host, option.config_item_name, option.config_item_value, true, false, false, host + " could not save the settings in its config file");
         refused = true;
         set_counter--;
     });

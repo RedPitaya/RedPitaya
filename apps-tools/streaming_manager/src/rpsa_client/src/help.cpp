@@ -5,6 +5,7 @@
 #include <sstream>
 #include <vector>
 
+#include "option_table.h"
 #include "settings_lib/stream_settings.h"
 
 #define RPSA_STR2(x) #x
@@ -20,7 +21,8 @@ auto put(FILE* out, const std::string& prog, const char* text) -> void {
     fputs(s.c_str(), out);
 }
 
-const char* kOverview =
+// The texts of the sections around their option lines, which come from option_table.cpp
+const char* kOverviewHead =
     "Red Pitaya streaming client: finds the boards, sets them up and streams their ADC to files,\n"
     "a file to their DAC.\n"
     "\n"
@@ -34,14 +36,8 @@ const char* kOverview =
     "  -o, --out_streaming   play a file here on the DAC of the boards         (--help dac)\n"
     "  -G, --gpio            record the GPIO input here, play a file on the GPIO output (--help gpio)\n"
     "\n"
-    "Common options:\n"
-    "  -h, --hosts=IP[,IP]   the boards; without it the first board that answers the broadcast\n"
-    "  -v, --verbose         report every step\n"
-    "  -q, --quiet           only the errors and the result (no progress line)\n"
-    "      --reply-timeout=T how long an answer of a board is waited for (default 10s)\n"
-    "      --json            -d -s -o -G: the events as JSON Lines on stdout, one object a\n"
-    "                        line (start, progress every second, part, error, done, board,\n"
-    "                        exit with the code); everything else goes to stderr\n"
+    "Common options:\n";
+const char* kOverviewTail =
     "\n"
     "Times take a unit: 500ms, 5s, 2m; a bare number is in the unit the option names.\n"
     "Long options take - or _: --out-streaming, --tdms-time, --config-file. Values take any case.\n"
@@ -54,101 +50,46 @@ const char* kOverview =
     "  %P --version          the version of the client\n"
     "\n"
     "Exit codes: 0 done, 1 wrong command line, 2 no board found or connected,\n"
-    "            3 the board refused or the stream failed.\n";
+    "            3 the board refused or the stream failed, 130 stopped by Ctrl+C or SIGTERM.\n"
+    "%P --describe: all the modes, options and exit codes as JSON for programs.\n";
 
-const char* kDetect =
+const char* kDetectHead =
     "Detect: find the boards on the network (they announce themselves on UDP port 18902).\n"
     "\n"
     "Usage: %P -d [-t SEC] [--json]\n"
-    "\n"
-    "  -d, --detect          the mode\n"
-    "  -t, --timeout=SEC     how long to listen, seconds or 500ms, 5s (default 5)\n"
+    "\n";
+const char* kDetectTail =
     "\n"
     "Prints every board found: address, mode (master/slave) and model.\n";
 
-const char* kConfig =
+const char* kConfigHead =
     "Config: read and write the settings of the boards.\n"
     "\n"
-    "Usage: %P -c [-h IPs] -g V|V1|VV|F [-v]\n"
-    "       %P -c [-h IPs] -s M|F [-f FILE] [-v]\n"
-    "       %P -c [-h IPs] -i NAME|NAME=VALUE [-i ...] [-w] [-v]\n"
-    "\n"
-    "  -c, --config          the mode\n"
-    "  -h, --hosts=IP[,IP]   the boards (default: the first board found)\n"
-    "  -g, --get=WHAT        read all the settings:\n"
-    "                          V   JSON on the screen\n"
-    "                          V1  JSON on the screen, the values only\n"
-    "                          VV  a table on the screen with the meaning of the values\n"
-    "                          F   into configs/config_<IP>.json here\n"
-    "  -s, --set=WHERE       write all the settings of FILE to the boards:\n"
-    "                          M   for now (the board forgets them on a restart)\n"
-    "                          F   and save them in the config file of the board\n"
-    "  -f, --config_file=FILE the settings to write (default config.json)\n"
-    "  -i NAME               read a setting\n"
-    "  -i NAME=VALUE         write a setting (the value is all after the first =);\n"
-    "                        the board refuses a wrong value\n"
-    "                        several -i run in their order over one connection; a refused\n"
-    "                        one does not stop the others (exit code 3 at the end); several\n"
-    "                        reads print NAME=VALUE lines\n"
-    "  -w, --write           with -i NAME: also into configs/config_<IP>.json here;\n"
-    "                        with -i NAME=VALUE: also into the config file of the board\n"
-    "  -v, --verbose         report every step\n"
+    "Usage: %P -c [-h IPs] -g V|V1|VV|F [--json] [-v]\n"
+    "       %P -c [-h IPs] -s M|F [-f FILE] [--json] [-v]\n"
+    "       %P -c [-h IPs] -i NAME|NAME=VALUE [-i ...] [-w] [--json] [-v]\n"
+    "\n";
+const char* kConfigTail =
     "\n"
     "The settings and their values: %P --help keys\n";
 
-const char* kRemote =
+const char* kRemoteHead =
     "Remote: start and stop the streams of the boards; the data goes to another client or, with\n"
     "adc_pass_mode=FILE / dac_pass_mode=DAC_FILE, to and from files on the board.\n"
     "\n"
-    "Usage: %P -r [-h IPs] -m COMMAND [-t MSEC] [-v]\n"
-    "\n"
-    "  -r, --remote          the mode\n"
-    "  -h, --hosts=IP[,IP]   the boards (default: the first board found)\n"
-    "  -m, --mode=COMMAND    start            start the ADC stream\n"
-    "                        stop             stop the ADC stream\n"
-    "                        start_stop       start the ADC stream, stop it after --timeout\n"
-    "                        start_dac        start the DAC stream\n"
-    "                        stop_dac         stop the DAC stream\n"
-    "                        start_stop_dac   start the DAC stream, stop it after --timeout\n"
-    "                        start_gpio_in    start the GPIO input  (stop_gpio_in to stop it)\n"
-    "                        start_gpio_out   start the GPIO output (stop_gpio_out to stop it)\n"
-    "                          with gpio_in_pass_mode / gpio_out_pass_mode=FILE the board writes\n"
-    "                          or plays a file of its own (%P --help gpio)\n"
-    "                        watch            follow the recordings of the boards on their SD cards:\n"
-    "                          a panel (a line a board every 5 s without a terminal) until they end;\n"
-    "                          leaving does not stop them. start_stop shows it while it waits\n"
-    "                        status           the recordings once, key=value lines for scripts\n"
-    "  -t, --timeout=MSEC    for start_stop and start_stop_dac, milliseconds or 5s, 2m (default 1000)\n"
-    "  -v, --verbose         report every step\n";
+    "Usage: %P -r [-h IPs] -m COMMAND [-t MSEC] [--json] [-v]\n"
+    "\n";
+const char* kRemoteTail =
+    "";
 
-const char* kStream =
+const char* kStreamHead =
     "Stream: the ADC of the boards over the network into files here, one file per board.\n"
     "The channels, decimation and resolution are the board's settings (%P -c -i ...).\n"
     "\n"
     "Usage: %P -s [-h IPs] -f tdms|wav|csv|bin [-d DIR] [-l SAMPLES] [-m raw|volt] [-t MSEC]\n"
     "          [--limit-time=T] [--limit-size=SIZE] [--split=SIZE|T] [--tdms_time] [--json] [-v]\n"
-    "\n"
-    "  -s, --streaming       the mode\n"
-    "  -h, --hosts=IP[,IP]   the boards (default: the first board found)\n"
-    "  -f, --format=FORMAT   tdms, wav, csv or bin (%P --help formats)\n"
-    "  -d, --dir=DIR         where the files go (default: here)\n"
-    "  -l, --limit=SAMPLES   stop after this many samples per channel, 1-18446744073709551615 (default: no limit)\n"
-    "  -m, --mode=MODE       raw   the ADC codes, 8 or 16 bit (default)\n"
-    "                        volt  volts as floating point (wav: limited to -1..1); the volts are\n"
-    "                              right with the calibration of the board on (use_calib=ON, the default)\n"
-    "  -t, --timeout=MSEC    stop after this time, milliseconds or 10s, 2m (default: until Ctrl+C)\n"
-    "      --limit-time=T    stop the file after T of the time line of the stream (trigger waits\n"
-    "                        count): seconds, or 90s, 10m, 2h; taken at a buffer. A trigger that\n"
-    "                        never comes: the file ends on the clock about 2 s after T\n"
-    "      --limit-size=SIZE stop before the data of the file would go over SIZE: bytes, or 500M, 2G\n"
-    "      --split=SIZE|T    the file in parts of SIZE (1M or more: 500M, 1G) or of T (30s, 5m, 1h; a\n"
-    "                        number alone is seconds):\n"
-    "                        <name>_0001.<ext>, _0002 ..., each with its report; the stream goes on.\n"
-    "                        A WAV goes on in a new part before 4 GB anyway (32 bit sizes); csv: each part\n"
-    "                        is converted. Sizes in capitals (M, G), times in small letters (s, m, h)\n"
-    "      --tdms_time       tdms: a column with the time of every sample (8 bytes each);\n"
-    "                        without it the time is in the channel properties and the group Buffers\n"
-    "  -v, --verbose         report every step and the statistics at the end\n"
+    "\n";
+const char* kStreamTail =
     "\n"
     "On a terminal a panel shows the samples, the data, the rate, the losses and, with the trigger on,\n"
     "whether the board waits for it (armed); without a terminal (a log, a pipe) a line a board every\n"
@@ -159,43 +100,27 @@ const char* kStream =
     "within --reply-timeout ends the run with exit code 3 (no board: 2).\n"
     "Next to every file a report: <file>.log.txt, and a line per buffer in <file>.log.lost.txt.\n";
 
-const char* kDac =
+const char* kDacHead =
     "DAC: play a file here on the DAC of the boards over the network.\n"
     "\n"
     "Usage: %P -o [-h IPs] -f tdms|wav|bin -d FILE [-r inf|COUNT] [--json] [-v]\n"
-    "\n"
-    "  -o, --out_streaming   the mode\n"
-    "  -h, --hosts=IP[,IP]   the boards (default: the first board found)\n"
-    "  -f, --format=FORMAT   tdms, wav or bin (%P --help formats)\n"
-    "  -d, --data=FILE       the file to play\n"
-    "  -r, --repeat=N        how many times: 1-1000000 or inf (default 1)\n"
-    "  -v, --verbose         report every step\n"
+    "\n";
+const char* kDacTail =
     "\n"
     "The rate is the board's dac_rate; channels 1 and 2 of the file go to OUT1 and OUT2.\n"
     "The board must take the data from the network (dac_pass_mode=DAC_NET); one that plays its own\n"
     "file (DAC_FILE) is stopped again and reported.\n"
     "The data of a channel should be a multiple of 128 bytes, else the end of the file clicks.\n";
 
-const char* kGpio =
+const char* kGpioHead =
     "GPIO: the DIO0..7_P and DIO0..7_N lines of one board. The input goes into a file here, a file\n"
     "here goes to the output, or both at once (one connection: the board serves one client).\n"
     "\n"
     "Usage: %P -G [-h IP] --in FILE [-f bin|csv|vcd] [-l SAMPLES] [-t MSEC] [--json] [-v]\n"
     "       %P -G [-h IP] --out FILE.bin [-r inf|COUNT] [--gaps] [--json] [-v]\n"
     "       %P -G [-h IP] --in FILE --out FILE.bin ...\n"
-    "\n"
-    "  -G, --gpio            the mode\n"
-    "  -h, --hosts=IP        the board (default: the first board found)\n"
-    "      --in=FILE         record the input: bin (the BIN stream file), csv (a row where the lines\n"
-    "                        change) or vcd (a value change dump for a waveform viewer)\n"
-    "  -f, --format=FORMAT   the format of --in, else its extension\n"
-    "  -l, --limit=SAMPLES   stop the input after this many samples (taken at a buffer)\n"
-    "  -t, --timeout=MSEC    stop after this time, milliseconds or 10s, 2m (default: until Ctrl+C)\n"
-    "      --out=FILE        play a BIN stream file: a GPIO recording or GPIO output words\n"
-    "  -r, --repeat=N        how many times: 1-1000000 or inf (default 1)\n"
-    "      --gaps            play the samples a recording lost or waited for a trigger (the lines\n"
-    "                        hold their level), so that it plays in its own time\n"
-    "  -v, --verbose         report every step\n"
+    "\n";
+const char* kGpioTail =
     "\n"
     "The lines, the decimation, RLE and the triggers are the board's settings (%P --help keys gpio):\n"
     "gpio_outputs_p / gpio_outputs_n choose the lines the output drives, gpio_rle packs runs of a\n"
@@ -251,20 +176,21 @@ const char* kExamples =
     "    %P -q -s -h 192.168.1.10 -f bin -l 1000000 || echo \"failed with $?\"\n";
 
 struct Section {
-    const char* text;
+    const char* head;   // before the option lines (formats, examples: the whole text)
+    const char* tail;   // after them
     const char* usage;  // the usage lines, after an error
 };
 
 const std::map<std::string, Section>& sections() {
     static const std::map<std::string, Section> s = {
-        {"detect", {kDetect, "Usage: %P -d [-t SEC] [--json]\n"}},
-        {"config", {kConfig, "Usage: %P -c [-h IPs] -g V|V1|VV|F | -s M|F [-f FILE] | -i NAME[=VALUE] [-i ...] [-w] [-v]\n"}},
-        {"remote", {kRemote, "Usage: %P -r [-h IPs] -m start|stop|start_stop|start_dac|stop_dac|start_stop_dac|watch|status [-t MSEC] [-v]\n"}},
-        {"stream", {kStream, "Usage: %P -s [-h IPs] -f tdms|wav|csv|bin [-d DIR] [-l SAMPLES] [-m raw|volt] [-t MSEC] [--limit-time=T] [--limit-size=SIZE] [--split=SIZE|T] [--tdms_time] [--json] [-v]\n"}},
-        {"dac", {kDac, "Usage: %P -o [-h IPs] -f tdms|wav|bin -d FILE [-r inf|COUNT] [--json] [-v]\n"}},
-        {"gpio", {kGpio, "Usage: %P -G [-h IP] [--in FILE [-f bin|csv|vcd] [-l SAMPLES]] [--out FILE.bin [-r inf|COUNT] [--gaps]] [-t MSEC] [--json] [-v]\n"}},
-        {"formats", {kFormats, ""}},
-        {"examples", {kExamples, ""}},
+        {"detect", {kDetectHead, kDetectTail, "Usage: %P -d [-t SEC] [--json]\n"}},
+        {"config", {kConfigHead, kConfigTail, "Usage: %P -c [-h IPs] -g V|V1|VV|F | -s M|F [-f FILE] | -i NAME[=VALUE] [-i ...] [-w] [--json] [-v]\n"}},
+        {"remote", {kRemoteHead, kRemoteTail, "Usage: %P -r [-h IPs] -m start|stop|start_stop|start_dac|stop_dac|start_stop_dac|watch|status [-t MSEC] [--json] [-v]\n"}},
+        {"stream", {kStreamHead, kStreamTail, "Usage: %P -s [-h IPs] -f tdms|wav|csv|bin [-d DIR] [-l SAMPLES] [-m raw|volt] [-t MSEC] [--limit-time=T] [--limit-size=SIZE] [--split=SIZE|T] [--tdms_time] [--json] [-v]\n"}},
+        {"dac", {kDacHead, kDacTail, "Usage: %P -o [-h IPs] -f tdms|wav|bin -d FILE [-r inf|COUNT] [--json] [-v]\n"}},
+        {"gpio", {kGpioHead, kGpioTail, "Usage: %P -G [-h IP] [--in FILE [-f bin|csv|vcd] [-l SAMPLES]] [--out FILE.bin [-r inf|COUNT] [--gaps]] [-t MSEC] [--json] [-v]\n"}},
+        {"formats", {kFormats, "", ""}},
+        {"examples", {kExamples, "", ""}},
     };
     return s;
 }
@@ -295,7 +221,9 @@ auto ClientHelp::topicOfKey(const std::string& key) -> std::string {
 auto ClientHelp::print(FILE* out, const std::string& prog, const std::string& topic, const std::string& filter) -> bool {
     const auto t = canonical(topic);
     if (t.empty()) {
-        put(out, prog, kOverview);
+        put(out, prog, kOverviewHead);
+        put(out, prog, ClientOptions::optionLines("").c_str());
+        put(out, prog, kOverviewTail);
         return true;
     }
     if (t == "keys") {
@@ -319,7 +247,9 @@ auto ClientHelp::print(FILE* out, const std::string& prog, const std::string& to
         fprintf(stderr, "[ERROR] No help on \"%s\". Sections: detect, config, remote, stream, dac, gpio, keys, formats, examples\n", topic.c_str());
         return false;
     }
-    put(out, prog, s->second.text);
+    put(out, prog, s->second.head);
+    put(out, prog, ClientOptions::optionLines(s->first).c_str());
+    put(out, prog, s->second.tail);
     return true;
 }
 
@@ -331,6 +261,10 @@ auto ClientHelp::synopsis(FILE* out, const std::string& prog, const std::string&
     } else {
         fprintf(out, "Usage: %s MODE [OPTIONS]\nMore: %s --help\n", prog.c_str(), prog.c_str());
     }
+}
+
+auto ClientHelp::revision() -> std::string {
+    return RPSA_STR(REVISION);
 }
 
 auto ClientHelp::version() -> std::string {

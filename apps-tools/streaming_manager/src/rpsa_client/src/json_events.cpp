@@ -1,5 +1,6 @@
 #include "json_events.h"
 
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <cstdio>
@@ -26,6 +27,44 @@ namespace {
 std::mutex g_mtx;
 FILE* g_out = nullptr;  // the stdout of the process
 int g_errors = 0;
+// the summary of the run: the done events of the boards (and the boards -d found)
+Json::Value g_summary = [] {
+    Json::Value s(Json::objectValue);
+    s["boards"] = 0;
+    s["hosts"] = 0;
+    s["ok_hosts"] = 0;
+    s["failed_hosts"] = 0;
+    s["seconds"] = 0.0;
+    s["samples"] = Json::UInt64(0);
+    s["bytes"] = Json::UInt64(0);
+    s["lost_board"] = Json::UInt64(0);
+    s["lost_file"] = Json::UInt64(0);
+    s["files"] = Json::Value(Json::arrayValue);
+    return s;
+}();
+
+auto addToSummary(const std::string& event, const Json::Value& f) -> void {
+    if (event == "board") {
+        g_summary["boards"] = g_summary["boards"].asInt() + 1;
+        return;
+    }
+    if (event != "done")
+        return;
+    g_summary["hosts"] = g_summary["hosts"].asInt() + 1;
+    const bool ok = f.isMember("ok") ? f["ok"].asBool() : true;
+    g_summary[ok ? "ok_hosts" : "failed_hosts"] = g_summary[ok ? "ok_hosts" : "failed_hosts"].asInt() + 1;
+    if (f.isMember("seconds") && f["seconds"].isNumeric())
+        g_summary["seconds"] = std::max(g_summary["seconds"].asDouble(), f["seconds"].asDouble());
+    for (const char* k : {"samples", "bytes", "lost_board", "lost_file"})
+        if (f.isMember(k) && f[k].isNumeric())
+            g_summary[k] = Json::UInt64(g_summary[k].asUInt64() + f[k].asUInt64());
+    for (const char* k : {"files", "csv"})
+        if (f.isMember(k) && f[k].isArray())
+            for (const auto& x : f[k])
+                g_summary["files"].append(x);
+    if (f.isMember("file") && f["file"].isString() && !f["file"].asString().empty())
+        g_summary["files"].append(f["file"]);
+}
 
 #ifdef _WIN32
 // the strings of the client (file names, paths) are in the ANSI code page on Windows; JSON is UTF-8
@@ -115,6 +154,7 @@ auto jsonev::emit(const std::string& event, Json::Value fields) -> void {
     toUtf8(o);
     if (event == "error")
         g_errors++;
+    addToSummary(event, fields);
     Json::StreamWriterBuilder b;
     b["indentation"] = "";
     b["emitUTF8"] = true;
@@ -134,6 +174,15 @@ auto jsonev::exitCode(int code) -> int {
         e["message"] = "the run failed: the reason is on stderr";
         emit("error", e);
     }
+    // the whole run before the exit: the boards together
+    Json::Value s;
+    {
+        const std::lock_guard lock(g_mtx);
+        s = g_summary;
+    }
+    s["code"] = code;
+    s["errors"] = errors();
+    emit("summary", s);
     Json::Value f;
     f["code"] = code;
     emit("exit", f);

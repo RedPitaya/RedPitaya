@@ -13,6 +13,8 @@
 //   error     a board ended with an error: the message
 //   done      a board ended: ok, samples, bytes, seconds, losses, the files
 //   board     -d: a board found
+//   summary   before exit: the boards together (hosts, ok_hosts, failed_hosts, seconds - the longest,
+//             samples, bytes, lost_board, lost_file, files, boards found, errors, code)
 //   exit      the last line: the exit code of the client
 namespace jsonev {
 

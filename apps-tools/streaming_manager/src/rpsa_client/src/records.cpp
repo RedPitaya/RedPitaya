@@ -1,5 +1,9 @@
 #include "records.h"
 
+#include <memory>
+
+#include "json_events.h"
+
 #include <chrono>
 #include <cinttypes>
 #include <cmath>
@@ -227,6 +231,24 @@ auto watchRecords(std::shared_ptr<ClientNetConfigManager> cl, const std::list<st
         for (auto& [h, b] : boards) {
             if (!b.answered || b.failed)
                 continue;
+            if (jsonev::on()) {
+                // the record status as the board gives it (CS_REQUEST_RECORD_STATUS)
+                RecordStatus r;
+                r.adc = b.adc.st;
+                r.gpioIn = b.gpioIn.st;
+                r.sdFree = b.sdFree;
+                r.sdTotal = b.sdTotal;
+                Json::Value e;
+                e["host"] = h;
+                Json::Value rec;
+                Json::CharReaderBuilder rb;
+                std::string errs;
+                const std::string text = r.toJson();
+                std::unique_ptr<Json::CharReader> reader(rb.newCharReader());
+                if (reader->parse(text.data(), text.data() + text.size(), &rec, &errs))
+                    e["record"] = rec;
+                jsonev::emit("status", e);
+            }
             aprintf(stdout, "%s", keyValues(h, "adc", b.adc.st).c_str());
             aprintf(stdout, "%s", keyValues(h, "gpio_in", b.gpioIn.st).c_str());
             aprintf(stdout, "%s sd free=%" PRIu64 " total=%" PRIu64 "\n", h.c_str(), b.sdFree, b.sdTotal);

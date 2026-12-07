@@ -7,7 +7,8 @@
 namespace ClientHelp {
 
 // The exit codes of the client
-enum Exit { EXIT_OK = 0, EXIT_USAGE = 1, EXIT_NO_BOARD = 2, EXIT_FAILED = 3 };
+// 130: stopped by SIGINT or SIGTERM (Ctrl+C); the files written so far are closed as at a normal end
+enum Exit { EXIT_OK = 0, EXIT_USAGE = 1, EXIT_NO_BOARD = 2, EXIT_FAILED = 3, EXIT_INTERRUPTED = 130 };
 
 // The sections of the help: "" (the overview), detect, config, remote, stream, dac, keys, formats,
 // examples. The topic of a mode key (-s, --streaming, ...) is its section. False: no such section.
@@ -17,6 +18,8 @@ auto synopsis(FILE* out, const std::string& prog, const std::string& topic) -> v
 // The section of a mode key, "" for none
 auto topicOfKey(const std::string& key) -> std::string;
 auto version() -> std::string;
+// The revision of the build (REVISION)
+auto revision() -> std::string;
 // The program name without its directory
 auto programName(const char* argv0) -> std::string;
 

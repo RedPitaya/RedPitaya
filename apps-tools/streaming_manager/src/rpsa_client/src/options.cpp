@@ -12,104 +12,17 @@
 #include <vector>
 
 #include "help.h"
+#include "option_table.h"
 #include "options.h"
 #include "settings_lib/stream_settings.h"
 
-static struct option long_options_broadcast[] = {
-    /* These options set a flag. */
-    {"detect", no_argument, 0, 'd'},
-    {"timeout", required_argument, 0, 't'},
-    {"quiet", no_argument, 0, 'q'},
-    {"reply-timeout", required_argument, 0, 'R'},  // long only
-    {"json", no_argument, 0, 'J'},  // long only
-    {0, 0, 0, 0}};
-
-static constexpr char optstring_broadcast[] = ":dt:q";
-
-static struct option long_options_config[] = {
-    /* These options set a flag. */
-    {"config", no_argument, 0, 'c'},
-    {"hosts", required_argument, 0, 'h'},
-    {"get", required_argument, 0, 'g'},
-    {"set", required_argument, 0, 's'},
-    {"config_file", required_argument, 0, 'f'},
-    {"config-file", required_argument, 0, 'f'},
-    {"verbose", no_argument, 0, 'v'},
-    {"write", no_argument, 0, 'w'},
-    {"quiet", no_argument, 0, 'q'},
-    {"reply-timeout", required_argument, 0, 'R'},  // long only
-    {0, 0, 0, 0}};
-
-static constexpr char optstring_config[] = ":ch:g:s:f:vwi:q";
-
-static struct option long_options_remote[] = {
-    /* These options set a flag. */
-    {"remote", no_argument, 0, 'r'},
-    {"hosts", required_argument, 0, 'h'},
-    {"mode", required_argument, 0, 'm'},
-    {"timeout", required_argument, 0, 't'},
-    {"verbose", no_argument, 0, 'v'},
-    {"quiet", no_argument, 0, 'q'},
-    {"reply-timeout", required_argument, 0, 'R'},  // long only
-    {0, 0, 0, 0}};
-
-static constexpr char optstring_remote[] = ":rh:m:t:vq";
-
-static struct option long_options_streaming[] = {
-    /* These options set a flag. */
-    {"streaming", no_argument, 0, 's'},
-    {"hosts", required_argument, 0, 'h'},
-    {"format", required_argument, 0, 'f'},
-    {"dir", required_argument, 0, 'd'},
-    {"limit", required_argument, 0, 'l'},
-    {"mode", required_argument, 0, 'm'},
-    {"timeout", required_argument, 0, 't'},
-    {"verbose", no_argument, 0, 'v'},
-    {"tdms_time", no_argument, 0, 'T'},  // long only
-    {"tdms-time", no_argument, 0, 'T'},
-    {"limit-time", required_argument, 0, 1001},  // long only
-    {"limit-size", required_argument, 0, 1002},
-    {"split", required_argument, 0, 1003},
-    {"quiet", no_argument, 0, 'q'},
-    {"reply-timeout", required_argument, 0, 'R'},  // long only
-    {"json", no_argument, 0, 'J'},  // long only
-    {0, 0, 0, 0}};
-
-static constexpr char optstring_streaming[] = ":sh:f:d:l:m:t:vq";
-
-static struct option long_options_dac_streaming[] = {
-    /* These options set a flag. */
-    {"out_streaming", no_argument, 0, 'o'},
-    {"out-streaming", no_argument, 0, 'o'},
-    {"hosts", required_argument, 0, 'h'},
-    {"format", required_argument, 0, 'f'},
-    {"data", required_argument, 0, 'd'},
-    {"repeat", required_argument, 0, 'r'},
-    {"verbose", no_argument, 0, 'v'},
-    {"quiet", no_argument, 0, 'q'},
-    {"reply-timeout", required_argument, 0, 'R'},  // long only
-    {"json", no_argument, 0, 'J'},  // long only
-    {0, 0, 0, 0}};
-
-static constexpr char optstring_dac_streaming[] = ":oh:f:d:r:vq";
-
-static struct option long_options_gpio[] = {
-    {"gpio", no_argument, 0, 'G'},
-    {"hosts", required_argument, 0, 'h'},
-    {"in", required_argument, 0, 'I'},
-    {"out", required_argument, 0, 'O'},
-    {"format", required_argument, 0, 'f'},
-    {"repeat", required_argument, 0, 'r'},
-    {"gaps", no_argument, 0, 'P'},
-    {"limit", required_argument, 0, 'l'},
-    {"timeout", required_argument, 0, 't'},
-    {"verbose", no_argument, 0, 'v'},
-    {"quiet", no_argument, 0, 'q'},
-    {"reply-timeout", required_argument, 0, 'R'},
-    {"json", no_argument, 0, 'J'},  // long only
-    {0, 0, 0, 0}};
-
-static constexpr char optstring_gpio[] = ":Gh:f:r:l:t:vq";
+// the options of every mode: option_table.cpp (getopt, the option lines of --help, --describe)
+static auto longOptions(unsigned mode) -> const option* {
+    return ClientOptions::getoptFor(mode).longOptions.data();
+}
+static auto shortOptions(unsigned mode) -> const char* {
+    return ClientOptions::getoptFor(mode).shortOptions.c_str();
+}
 
 auto getTS(std::string suffix) -> std::string {
     using namespace std;
@@ -393,6 +306,10 @@ auto ClientOpt::parse(int argc, char* argv[]) -> ClientOpt::Options {
             opt.mode = Mode::SHOW_VERSION;
             return opt;
         }
+        if (a == "--describe") {
+            opt.mode = Mode::SHOW_DESCRIBE;
+            return opt;
+        }
     }
     // -q, -v, --reply-timeout may come before the mode: the first mode key goes to the front
     if (ClientHelp::topicOfKey(argv[1]).empty()) {
@@ -417,7 +334,7 @@ auto ClientOpt::parse(int argc, char* argv[]) -> ClientOpt::Options {
     int ch = -1;
     if ((strcmp(argv[1], "-d") == 0) || (strcmp(argv[1], "--detect") == 0)) {
         opt.timeout = 5000;  // ms
-        while ((ch = getopt_long(argc, argv, optstring_broadcast, long_options_broadcast, &option_index)) != -1) {
+        while ((ch = getopt_long(argc, argv, shortOptions(ClientOptions::DETECT), longOptions(ClientOptions::DETECT), &option_index)) != -1) {
             switch (ch) {
                 case 'd':
                     opt.mode = Mode::SEARCH;
@@ -449,7 +366,7 @@ auto ClientOpt::parse(int argc, char* argv[]) -> ClientOpt::Options {
 
     option_index = 0;
     if ((strcmp(argv[1], "-c") == 0) || (strcmp(argv[1], "--config") == 0)) {
-        while ((ch = getopt_long(argc, argv, optstring_config, long_options_config, &option_index)) != -1) {
+        while ((ch = getopt_long(argc, argv, shortOptions(ClientOptions::CONFIG), longOptions(ClientOptions::CONFIG), &option_index)) != -1) {
             switch (ch) {
                 case 'c':
                     opt.mode = Mode::CONFIG;
@@ -567,7 +484,7 @@ auto ClientOpt::parse(int argc, char* argv[]) -> ClientOpt::Options {
     option_index = 0;
     if ((strcmp(argv[1], "-r") == 0) || (strcmp(argv[1], "--remote") == 0)) {
         opt.timeout = 1000;  // ms, for start_stop
-        while ((ch = getopt_long(argc, argv, optstring_remote, long_options_remote, &option_index)) != -1) {
+        while ((ch = getopt_long(argc, argv, shortOptions(ClientOptions::REMOTE), longOptions(ClientOptions::REMOTE), &option_index)) != -1) {
             switch (ch) {
                 case 'r':
                     opt.mode = Mode::REMOTE;
@@ -662,7 +579,7 @@ auto ClientOpt::parse(int argc, char* argv[]) -> ClientOpt::Options {
     option_index = 0;
     if ((strcmp(argv[1], "-s") == 0) || (strcmp(argv[1], "--streaming") == 0)) {
         opt.timeout = -1;
-        while ((ch = getopt_long(argc, argv, optstring_streaming, long_options_streaming, &option_index)) != -1) {
+        while ((ch = getopt_long(argc, argv, shortOptions(ClientOptions::STREAM), longOptions(ClientOptions::STREAM), &option_index)) != -1) {
             switch (ch) {
                 case 's':
                     opt.mode = Mode::STREAMING;
@@ -816,7 +733,7 @@ auto ClientOpt::parse(int argc, char* argv[]) -> ClientOpt::Options {
     option_index = 0;
     if ((strcmp(argv[1], "-o") == 0) || (strcmp(argv[1], "--out_streaming") == 0) || (strcmp(argv[1], "--out-streaming") == 0)) {
         opt.timeout = -1;
-        while ((ch = getopt_long(argc, argv, optstring_dac_streaming, long_options_dac_streaming, &option_index)) != -1) {
+        while ((ch = getopt_long(argc, argv, shortOptions(ClientOptions::DAC), longOptions(ClientOptions::DAC), &option_index)) != -1) {
             switch (ch) {
                 case 'o':
                     opt.mode = Mode::STREAMING_DAC;
@@ -911,7 +828,7 @@ auto ClientOpt::parse(int argc, char* argv[]) -> ClientOpt::Options {
     option_index = 0;
     if ((strcmp(argv[1], "-G") == 0) || (strcmp(argv[1], "--gpio") == 0)) {
         opt.timeout = -1;
-        while ((ch = getopt_long(argc, argv, optstring_gpio, long_options_gpio, &option_index)) != -1) {
+        while ((ch = getopt_long(argc, argv, shortOptions(ClientOptions::GPIO), longOptions(ClientOptions::GPIO), &option_index)) != -1) {
             switch (ch) {
                 case 'G':
                     opt.mode = Mode::GPIO;

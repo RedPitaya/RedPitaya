@@ -54,6 +54,7 @@ list(APPEND headers
             ${PROJECT_SOURCE_DIR}/src/panel.h
             ${PROJECT_SOURCE_DIR}/src/main.h
             ${PROJECT_SOURCE_DIR}/src/options.h
+            ${PROJECT_SOURCE_DIR}/src/option_table.h
             ${PROJECT_SOURCE_DIR}/src/remote.h
             ${PROJECT_SOURCE_DIR}/src/records.h
             ${PROJECT_SOURCE_DIR}/src/search.h
@@ -70,6 +71,7 @@ list(APPEND src
             ${PROJECT_SOURCE_DIR}/src/panel.cpp
             ${PROJECT_SOURCE_DIR}/src/main.cpp
             ${PROJECT_SOURCE_DIR}/src/options.cpp
+            ${PROJECT_SOURCE_DIR}/src/option_table.cpp
             ${PROJECT_SOURCE_DIR}/src/remote.cpp
             ${PROJECT_SOURCE_DIR}/src/records.cpp
             ${PROJECT_SOURCE_DIR}/src/search.cpp
@@ -78,6 +80,16 @@ list(APPEND src
         )
 
     target_sources(${PROJECT_NAME} PRIVATE ${src})
+
+## --describe writes the JSON of the console tools of the board (rp-api/api-cli): its JSON class only,
+## which needs nothing but the C++ standard library (also on Windows). A copy of streaming_manager
+## outside the tree gives the path of rp-api/api-cli in RP_CLI_DIR.
+set(RP_CLI_DIR ${PROJECT_SOURCE_DIR}/../../../../rp-api/api-cli CACHE PATH "rp-api/api-cli of the ecosystem")
+if(NOT EXISTS ${RP_CLI_DIR}/src/json.cpp)
+    message(FATAL_ERROR "rp-api/api-cli not found in ${RP_CLI_DIR}: set RP_CLI_DIR")
+endif()
+target_sources(${PROJECT_NAME} PRIVATE ${RP_CLI_DIR}/src/json.cpp)
+target_include_directories(${PROJECT_NAME} PRIVATE ${RP_CLI_DIR}/include)
 
 target_link_directories(${PROJECT_NAME}
     PRIVATE
