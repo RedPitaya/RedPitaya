@@ -4,7 +4,20 @@
 #include <filesystem>
 
 #include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <ctime>
+#include <fstream>
 #include <mutex>
+#include <thread>
+
+#ifdef _WIN32
+#include <process.h>
+#define STATE_PID _getpid()
+#else
+#include <unistd.h>
+#define STATE_PID ::getpid()
+#endif
 
 #include "data_lib/network_header.h"
 #include "logger_lib/file_logger.h"
@@ -38,6 +51,13 @@ struct StreamSession::Impl : public std::enable_shared_from_this<StreamSession::
     std::mutex memoryMtx;
 
     std::atomic_bool stopped{false};
+
+    // the state file (SessionOptions::stateFile)
+    std::thread stateThread;
+    std::mutex stateMtx;
+    std::condition_variable stateCv;
+    bool stateEnd = false;
+    std::string started;
 
     auto app() -> std::shared_ptr<SessionCallback> {
         std::lock_guard lock(cbMtx);
@@ -237,6 +257,87 @@ auto recordStatusOf(StreamSession::Impl& p) -> RecordStatus {
         st.sdTotal = space.capacity;
     }
     return st;
+}
+
+auto utcNow() -> std::string {
+    const std::time_t t = std::time(nullptr);
+    std::tm tm{};
+#ifdef _WIN32
+    gmtime_s(&tm, &t);
+#else
+    gmtime_r(&t, &tm);
+#endif
+    char b[32];
+    std::strftime(b, sizeof(b), "%Y-%m-%dT%H:%M:%SZ", &tm);
+    return b;
+}
+
+auto jsonString(const std::string& s) -> std::string {
+    std::string r = "\"";
+    for (const char c : s) {
+        if (c == '"' || c == '\\') {
+            r += '\\';
+            r += c;
+        } else if (static_cast<unsigned char>(c) < 0x20) {
+            char b[8];
+            std::snprintf(b, sizeof(b), "\\u%04x", c);
+            r += b;
+        } else {
+            r += c;
+        }
+    }
+    return r + "\"";
+}
+
+// The state file: written next to it and renamed, so a reader never sees half of it.
+auto writeState(StreamSession::Impl& p, bool running) -> void {
+    const std::string& path = p.options.stateFile;
+    std::error_code ec;
+    if (path.empty() || !std::filesystem::is_directory(std::filesystem::path(path).parent_path(), ec))
+        return;
+    std::string client = p.config ? p.config->clientHost() : std::string();
+    std::string s = "{\"running\":" + std::string(running ? "true" : "false") + ",\"pid\":" + std::to_string(STATE_PID) + ",\"started\":" + jsonString(p.started) +
+                    ",\"updated\":" + jsonString(utcNow()) + ",\"master\":" + (p.hw && p.hw->features().slave ? "false" : "true") +
+                    ",\"client\":" + (client.empty() || !running ? std::string("null") : jsonString(client)) +
+                    ",\"dac\":{\"running\":" + (running && p.dac && p.dac->isRunning() ? "true" : "false") + "}" +
+                    ",\"gpio_out\":{\"running\":" + (running && p.gpioOut && p.gpioOut->isRunning() ? "true" : "false") + "}" +
+                    ",\"record\":" + recordStatusOf(p).toJson() + "}\n";
+    const std::string tmp = path + ".part";
+    {
+        std::ofstream out(tmp, std::ios::trunc);
+        if (!out)
+            return;
+        out << s;
+        if (!out)
+            return;
+    }
+    std::filesystem::rename(tmp, path, ec);
+}
+
+auto startStateThread(StreamSession::Impl& p) -> void {
+    p.started = utcNow();
+    p.stateThread = std::thread([&p] {
+        std::unique_lock lock(p.stateMtx);
+        while (!p.stateEnd) {
+            lock.unlock();
+            writeState(p, true);
+            lock.lock();
+            p.stateCv.wait_for(lock, std::chrono::seconds(1), [&p] { return p.stateEnd; });
+        }
+    });
+}
+
+auto stopStateThread(StreamSession::Impl& p) -> void {
+    {
+        std::lock_guard lock(p.stateMtx);
+        if (p.stateEnd)
+            return;
+        p.stateEnd = true;
+    }
+    p.stateCv.notify_all();
+    if (p.stateThread.joinable())
+        p.stateThread.join();
+    writeState(p, false);
 }
 
 using Weak = std::weak_ptr<StreamSession::Impl>;
@@ -615,6 +716,8 @@ auto StreamSession::create(uio_lib::CHardware::Ptr hw, const SessionOptions& opt
         aprintf(stdout, "[Streaming] Listening on %s only: the board is not announced\n", options.host.c_str());
     }
 
+    if (!options.stateFile.empty())
+        startStateThread(*p);
     return Ptr(new StreamSession(p));
 }
 
@@ -633,6 +736,7 @@ auto StreamSession::stop() -> void {
     p.stopDAC(DACStopReason::NORMAL, true);
     p.stopGPIOIn(GPIOStopReason::NORMAL, true);
     p.stopGPIOOut(GPIOStopReason::NORMAL, true);
+    stopStateThread(p);
     p.config->stop();
     p.config->settingsChangedNofiy.disconnect_all();
 }

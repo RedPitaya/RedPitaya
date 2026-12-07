@@ -80,8 +80,12 @@
             type: 'GET',
             timeout: 1500
         })
-            .fail(function (msg) {
-                if (msg.responseText) { } else { }
+            .always(function (msg) {
+                // the board is held (the streaming server, a web application, a console tool): say by whom
+                var text = (msg && msg.responseText) || (typeof msg === 'string' ? msg : '');
+                if (text.indexOf('BUSY: ') === 0) {
+                    alert('The SCPI server did not start.\n' + text.substring(6));
+                }
             })
     }
 
@@ -91,8 +95,12 @@
             type: 'GET',
             timeout: 1500
         })
-            .fail(function (msg) {
-                if (msg.responseText) { } else { }
+            .always(function (msg) {
+                // the board is held (the streaming server, a web application, a console tool): say by whom
+                var text = (msg && msg.responseText) || (typeof msg === 'string' ? msg : '');
+                if (text.indexOf('BUSY: ') === 0) {
+                    alert('The SCPI server did not start.\n' + text.substring(6));
+                }
             })
     }
 
@@ -102,8 +110,12 @@
             type: 'GET',
             timeout: 1500
         })
-            .fail(function (msg) {
-                if (msg.responseText) { } else { }
+            .always(function (msg) {
+                // the board is held (the streaming server, a web application, a console tool): say by whom
+                var text = (msg && msg.responseText) || (typeof msg === 'string' ? msg : '');
+                if (text.indexOf('BUSY: ') === 0) {
+                    alert('The SCPI server did not start.\n' + text.substring(6));
+                }
             })
     }
 
@@ -113,8 +125,12 @@
             type: 'GET',
             timeout: 1500
         })
-            .fail(function (msg) {
-                if (msg.responseText) { } else { }
+            .always(function (msg) {
+                // the board is held (the streaming server, a web application, a console tool): say by whom
+                var text = (msg && msg.responseText) || (typeof msg === 'string' ? msg : '');
+                if (text.indexOf('BUSY: ') === 0) {
+                    alert('The SCPI server did not start.\n' + text.substring(6));
+                }
             })
     }
 
@@ -124,8 +140,12 @@
             type: 'GET',
             timeout: 1500
         })
-            .fail(function (msg) {
-                if (msg.responseText) { } else { }
+            .always(function (msg) {
+                // the board is held (the streaming server, a web application, a console tool): say by whom
+                var text = (msg && msg.responseText) || (typeof msg === 'string' ? msg : '');
+                if (text.indexOf('BUSY: ') === 0) {
+                    alert('The SCPI server did not start.\n' + text.substring(6));
+                }
             })
     }
 

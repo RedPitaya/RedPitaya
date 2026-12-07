@@ -363,6 +363,7 @@ auto rp_app_init(void) -> int {
             // the config and data ports on every interface: the address of the page is 127.0.0.1
             // until the page sets it, and it is the announced one, not a filter of the clients
             options.broadcastHost = ss_ip_addr.Value();
+            options.stateFile = session_lib::kStateFile;
             g_session = session_lib::StreamSession::create(g_hw, options);
             g_session->setCallback(makeWebCallback());
         } catch (std::exception& e) {

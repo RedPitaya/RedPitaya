@@ -73,7 +73,11 @@ auto ServerNetConfigManager::isConnected() -> bool {
     return m_pNetConfManager->isConnected();
 }
 
-auto ServerNetConfigManager::connected(std::string) -> void {
+auto ServerNetConfigManager::connected(std::string host) -> void {
+    {
+        std::lock_guard lock(m_clientMtx);
+        m_clientHost = host;
+    }
     clientConnectedNofiy();
     if (m_mode == broadcast_lib::AB_SERVER_MASTER)
         m_pNetConfManager->sendCommand(CNetConfigManager::ECommands::CS_RESPONSE_MASTER_CONNECTED);
@@ -81,8 +85,18 @@ auto ServerNetConfigManager::connected(std::string) -> void {
         m_pNetConfManager->sendCommand(CNetConfigManager::ECommands::CS_RESPONSE_SLAVE_CONNECTED);
 }
 
-auto ServerNetConfigManager::disconnected(std::string) -> void {
+auto ServerNetConfigManager::disconnected(std::string host) -> void {
+    {
+        std::lock_guard lock(m_clientMtx);
+        if (m_clientHost == host)
+            m_clientHost.clear();
+    }
     clientDisconnectedNofiy();
+}
+
+auto ServerNetConfigManager::clientHost() -> std::string {
+    std::lock_guard lock(m_clientMtx);
+    return m_clientHost;
 }
 
 auto ServerNetConfigManager::receiveCommand(uint32_t command, std::string tag) -> void {

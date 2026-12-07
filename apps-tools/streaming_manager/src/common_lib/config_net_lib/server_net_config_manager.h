@@ -40,6 +40,8 @@ class ServerNetConfigManager {
     auto setMode(broadcast_lib::EMode mode) -> void;
     auto stop() -> void;
     auto isConnected() -> bool;
+    // The address of the connected client, "" when none (the server takes one at a time)
+    auto clientHost() -> std::string;
 
     auto sendADCServerStartedTCP() -> bool;
     auto sendADCServerStartedSD() -> bool;
@@ -163,6 +165,8 @@ class ServerNetConfigManager {
     uint8_t m_maxADCChannels = 0;
     std::string m_boardInfo;
     std::mutex m_boardInfoMtx;
+    std::string m_clientHost;
+    std::mutex m_clientMtx;
 };
 
 #endif

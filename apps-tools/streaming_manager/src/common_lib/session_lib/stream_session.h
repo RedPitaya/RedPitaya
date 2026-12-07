@@ -29,7 +29,17 @@ struct SessionOptions {
     uint16_t broadcastPort = NET_BROADCAST_PORT;
     bool verbose = false;
     bool adcTestMode = false;         // the ADC benchmark: no DMA addresses
+    // The state of the server for other programs (kStateFile), rewritten every second and at its
+    // end; empty - none. Not written when its directory does not exist (the service makes it).
+    std::string stateFile;
 };
+
+// /run/redpitaya/streaming of redpitaya_streaming.service (RuntimeDirectory): read by nginx
+// (/streaming_manager_service), the console tools of the board and an MCP server. A JSON object:
+// running, pid, started, updated (UTC), master, client (the connected address or null),
+// dac.running, gpio_out.running, record (the record status of the config protocol: adc, gpioIn,
+// sdFree, sdTotal).
+inline constexpr const char* kStateFile = "/run/redpitaya/streaming/state.json";
 
 // The events of the streams for the application (the web page); the config protocol is answered
 // by the session itself. Called on the threads of the streams and of the config channel.

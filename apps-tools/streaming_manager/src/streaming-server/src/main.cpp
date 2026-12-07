@@ -143,6 +143,7 @@ int main(int argc, char* argv[]) {
         options.configFile = opt.conf_file;
         options.host = opt.listen;
         options.verbose = verbMode;
+        options.stateFile = session_lib::kStateFile;
         g_session = session_lib::StreamSession::create(hw, options);
     } catch (std::exception& e) {
         printWithLog(LOG_ERR, stderr, "Error: Init the streaming session %s\n", e.what());
