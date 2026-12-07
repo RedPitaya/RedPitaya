@@ -328,6 +328,7 @@ BODE_DIR           = tools/bode
 MONITOR_DIR        = tools/monitor
 PROFILES_DIR       = tools/profiles
 LEASE_DIR          = tools/lease
+BOARD_CHECK_DIR    = tools/rp-board-check
 DIO_DIR            = tools/dio
 RP_GENERATE_DIR    = tools/rp-generate
 RP_ACQUIRE_DIR     = tools/rp-acquire
@@ -348,9 +349,9 @@ PTCC_CONTROL_DIR   = tools/ptcc_control
 STARTUPSH          = $(INSTALL_DIR)/sbin/startup.sh
 
 .PHONY: examples fpgautils
-.PHONY: lcr bode monitor profiles lease dio rp_generate rp_acquire rp_measure rp_la generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+.PHONY: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_measure rp_la generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
-examples: lcr bode monitor profiles lease dio rp_generate rp_acquire rp_measure rp_la calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+examples: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_measure rp_la calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
 
 lcr: api
@@ -376,6 +377,10 @@ profiles: api
 lease: api
 	cmake -B$(abspath $(LEASE_DIR)/build) -S$(abspath $(LEASE_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(LEASE_DIR)/build install -j$(CPU_CORES)
+
+rp_board_check: api
+	cmake -B$(abspath $(BOARD_CHECK_DIR)/build) -S$(abspath $(BOARD_CHECK_DIR)) $(CMAKEVAR)
+	$(MAKE) -C $(BOARD_CHECK_DIR)/build install -j$(CPU_CORES)
 
 dio: api
 	cmake -B$(abspath $(DIO_DIR)/build) -S$(abspath $(DIO_DIR)) $(CMAKEVAR)

@@ -1,0 +1,382 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "rp-board-check",
+  "version": "",
+  "revision": "",
+  "summary": "Is the board free for a program that loads an FPGA image? Exit 0 free, E_BUSY held, naming every holder.",
+  "description": "For the services that load their own FPGA image (redpitaya_streaming, redpitaya_scpi: ExecCondition= of their units) and for scripts. Holders: the lease of another owner, a web application, the SCPI server, the streaming server, a console tool working on the board (its subsystem lock). The loaded image itself is no holder: the caller replaces it. Reads files only (/tmp, /proc, /run/redpitaya), changes nothing but --report and --token-file. The lease owner passes his token in RP_LEASE_TOKEN or, for a service started by nginx, in --token-file (read and removed).",
+  "model": null,
+  "actions": [],
+  "options": [
+    {
+      "name": "image",
+      "forms": [
+        "--image"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "The FPGA image the caller loads: stream_app, v0.94, logic, ...",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "for",
+      "forms": [
+        "--for"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": "a program",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Who asks, for the messages: \"the streaming server\"",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "report",
+      "forms": [
+        "--report"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Also write the result (the JSON result of --json) to this file, atomically (its directory must exist)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "token_file",
+      "forms": [
+        "--token_file",
+        "--token-file"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "A file with the lease token of the caller; read and removed",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "free",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Nobody holds the board"
+    },
+    {
+      "path": "image",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "The loaded FPGA image (loaded_fpga.inf); null if none"
+    },
+    {
+      "path": "needed",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "--image"
+    },
+    {
+      "path": "for",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "--for"
+    },
+    {
+      "path": "time",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "When it was checked (UTC, ISO 8601)"
+    },
+    {
+      "path": "holders[].kind",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "lease, web_app, service or tool"
+    },
+    {
+      "path": "holders[].message",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Who holds the board"
+    },
+    {
+      "path": "holders[].remedy",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "How to free it"
+    },
+    {
+      "path": "holders[].details",
+      "type": "any",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "For programs: the application, the unit, the tool and its pid, the lease owner"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--image stream_app --for streaming-server --json",
+      "help": "Can the streaming server take the FPGA now?",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--image v0.94 --for scpi-server --report /run/redpitaya/scpi/start_check.json",
+      "help": "The check of redpitaya_scpi.service before it loads v0.94",
+      "runnable_on_mock": false
+    }
+  ]
+}

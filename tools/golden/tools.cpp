@@ -11,6 +11,7 @@
 #include "tools.h"
 
 #include "acq_spec.h"
+#include "check_spec.h"
 #include "dio_spec.h"
 #include "gen_spec.h"
 #include "la_spec.h"
@@ -24,6 +25,7 @@ auto tools() -> std::vector<Tool> {
     return {
         {"profiles", [](const rp::cli::board::Context&) { return profiles::makeProfiles().spec; }},
         {"lease", [](const rp::cli::board::Context&) { return lease::makeLease().spec; }},
+        {"rp-board-check", [](const rp::cli::board::Context&) { return boardcheck::makeCheck().spec; }},
         {"rp-generate", [](const rp::cli::board::Context& ctx) { return gentool::makeGenerate(ctx).spec; }},
         {"rp-acquire", [](const rp::cli::board::Context& ctx) { return acqtool::makeAcquire(ctx).spec; }},
         {"rp-measure", [](const rp::cli::board::Context& ctx) { return meastool::makeMeasure(ctx).spec; }},
