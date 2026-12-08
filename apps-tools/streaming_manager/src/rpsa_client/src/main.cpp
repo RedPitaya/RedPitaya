@@ -58,7 +58,7 @@ int main(int argc, char* argv[]) {
             printf("%s %s\n", prog.c_str(), version().c_str());
             return EXIT_OK;
         case ClientOpt::Mode::SHOW_DESCRIBE:
-            printf("%s\n", ClientOptions::describeJson(version(), revision()).c_str());
+            printf("%s\n", rp::cli::toString(ClientOptions::describe(version(), revision())).c_str());
             return EXIT_OK;
         case ClientOpt::Mode::ERROR_MODE:  // no mode given
             print(stderr, prog, "");

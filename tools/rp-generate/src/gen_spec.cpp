@@ -148,20 +148,22 @@ auto makeGenerate(const board::Context& ctx) -> Generate {
     g.statusTriggerOut = spec.field("trigger_out", FieldType::String, trigOut).action("status").nullable();
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Hw, rp::cli::Exit::Unsupported});
+    // runnableOnMock: no external signal and no file needed; the unit test runs them in this order on
+    // FakeHw (runExamples). --start --sync needs output 2 set with --no-start as well.
     if (outputs) {  // the 4-Input has none
-        spec.example({"--channel 1 --freq 1k --amplitude 1 --json", "A 1 kHz sine of 1 Vpp on output 1", false});
-        spec.example({"-c 2 -w square -f 10k -a 500m --offset 0.25", "A square wave with an offset", false});
-        spec.example({"-c 1 -w sweep -f 1k --sweep-to 100k --sweep-mode log -a 1", "A logarithmic sweep", false});
-        spec.example({"-c 1 -f 1M -a 1 --burst-count 3 --burst-period 1ms", "Bursts of 3 periods every millisecond", false});
+        spec.example({"--channel 1 --freq 1k --amplitude 1 --json", "A 1 kHz sine of 1 Vpp on output 1", true});
+        spec.example({"-c 2 -w square -f 10k -a 500m --offset 0.25", "A square wave with an offset", true});
+        spec.example({"-c 1 -w sweep -f 1k --sweep-to 100k --sweep-mode log -a 1", "A logarithmic sweep", true});
+        spec.example({"-c 1 -f 1M -a 1 --burst-count 3 --burst-period 1ms", "Bursts of 3 periods every millisecond", true});
+        spec.example({"--trigger-now -c 1", "Repeat the bursts of output 1", true});
         spec.example({"-c 1 -f 10k -a 1 --burst-count 1 --trigger ext_pe --debounce 1us --init-level 0 --last-level 0",
-                      "One period on every rising edge of the external trigger", false});
+                      "One period on every rising edge of the external trigger", true});
         spec.example({"-c 1 --arb-file pulse.csv -f 1k --trigger-out dac", "A waveform from a file, its trigger on DIO0_N", false});
-        spec.example({"-c 1 -f 1k -a 1 --no-start", "Set output 1 and leave it off (output 2 the same way)", false});
+        spec.example({"-c 1 -f 1k -a 1 --no-start", "Set output 1 and leave it off (output 2 the same way)", true});
         spec.example({"--start -c all --sync", "Then turn both on together", false});
-        spec.example({"--trigger-now -c 1", "Repeat the bursts of output 1", false});
     }
-    spec.example({"--status --json", "What the outputs generate now", false});
-    spec.example({"--stop", "Turn every output off", false});
+    spec.example({"--status --json", "What the outputs generate now", true});
+    spec.example({"--stop", "Turn every output off", true});
     spec.addStandardOptions();
     return g;
 }

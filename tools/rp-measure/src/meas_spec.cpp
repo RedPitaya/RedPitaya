@@ -124,9 +124,10 @@ auto makeMeasure(const board::Context& ctx) -> Measure {
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Timeout, rp::cli::Exit::Hw, rp::cli::Exit::Unsupported, rp::cli::Exit::Interrupted});
     if (!board::dacChannels(ctx).empty()) {
-        spec.example({"-c 1 -f 10k -a 1 --json", "A 10 kHz sine on output 1: gain, phase and delay of every input", false});
-        spec.example({"-c 1 -f 1k -a 0.5 --reference 1 --input 2 --json", "Input 2 against input 1 (output 1 looped to input 1)", false});
-        spec.example({"-c 2 -w square -f 100k -a 1 --burst-count 1 --pre-trigger-time 2us --json", "The delay of one square period", false});
+        // runnableOnMock: the capture waits for the generator only; the unit test runs them on FakeHw
+        spec.example({"-c 1 -f 10k -a 1 --json", "A 10 kHz sine on output 1: gain, phase and delay of every input", true});
+        spec.example({"-c 1 -f 1k -a 0.5 --reference 1 --input 2 --json", "Input 2 against input 1 (output 1 looped to input 1)", true});
+        spec.example({"-c 2 -w square -f 100k -a 1 --burst-count 1 --pre-trigger-time 2us --json", "The delay of one square period", true});
     }
     spec.addStandardOptions();
     return m;

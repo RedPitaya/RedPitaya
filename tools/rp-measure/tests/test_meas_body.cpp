@@ -136,3 +136,15 @@ TEST(MeasBody, DecimationAndChecks) {
     r = runMeas(hw, {"-f", "1k", "-a", "1", "--json"});
     EXPECT_EQ(r.exitCode, 4) << r.out;
 }
+
+// the examples marked runnable_on_mock on FakeHw, output 1 looped to input 1
+TEST(MeasBody, Examples) {
+    FakeHw hw;
+    loop(hw, 125e6);
+    const auto ctx = board::Context::fromFacts(facts125());
+    const auto m = meastool::makeMeasure(ctx);
+    std::vector<rp::cli::testing::ExampleRun> runs;
+    const auto problems = rp::cli::testing::runExamples(m.spec, [&](const rp::cli::Values& v, rp::cli::Output& out) { return meastool::run(m, ctx, v, out, hw); }, &runs);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+    EXPECT_EQ(runs.size(), 3u);
+}

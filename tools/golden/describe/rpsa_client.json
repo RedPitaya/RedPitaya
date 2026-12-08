@@ -1,0 +1,1015 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "rpsa_client",
+  "version": "",
+  "revision": "",
+  "summary": "Red Pitaya streaming client: finds the boards, sets them up, streams their ADC to files here, a file to their DAC, the GPIO input to a file and a file to the GPIO output.",
+  "description": "The first option is the mode (one of the actions). It runs on the host (Linux, Windows) and talks to the streaming server of the boards over the network (ports 18900-18905, broadcast on 18902). --json writes events as JSON Lines on stdout: start, progress (every second), part, error, done, board, summary, exit (always the last, with the exit code). The settings of the boards: --help keys.",
+  "model": null,
+  "actions": [
+    {
+      "name": "detect",
+      "forms": [
+        "-d",
+        "--detect"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Find the boards on the network (they announce themselves on UDP port 18902)",
+      "args": [],
+      "options": [
+        "quiet",
+        "reply_timeout",
+        "json",
+        "listen_time"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "config",
+      "forms": [
+        "-c",
+        "--config"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Read and write the settings of the boards",
+      "args": [],
+      "options": [
+        "quiet",
+        "reply_timeout",
+        "json",
+        "hosts",
+        "get",
+        "set",
+        "config_file",
+        "item",
+        "write",
+        "verbose"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "remote",
+      "forms": [
+        "-r",
+        "--remote"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Start and stop the streams of the boards (the data goes to another client or to files on the board)",
+      "args": [],
+      "options": [
+        "quiet",
+        "reply_timeout",
+        "json",
+        "hosts",
+        "command",
+        "timeout",
+        "verbose"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "stream",
+      "forms": [
+        "-s",
+        "--streaming"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Stream the ADC of the boards into files here",
+      "args": [],
+      "options": [
+        "quiet",
+        "reply_timeout",
+        "json",
+        "hosts",
+        "format",
+        "dir",
+        "limit",
+        "values",
+        "timeout",
+        "limit_time",
+        "limit_size",
+        "split",
+        "tdms_time",
+        "verbose"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "dac",
+      "forms": [
+        "-o",
+        "--out_streaming",
+        "--out-streaming"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Play a file here on the DAC of the boards",
+      "args": [],
+      "options": [
+        "quiet",
+        "reply_timeout",
+        "json",
+        "hosts",
+        "dac_format",
+        "data",
+        "repeat",
+        "verbose"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "gpio",
+      "forms": [
+        "-G",
+        "--gpio"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Record the GPIO input of one board here, play a file on its GPIO output",
+      "args": [],
+      "options": [
+        "quiet",
+        "reply_timeout",
+        "json",
+        "hosts",
+        "in",
+        "gpio_format",
+        "limit",
+        "timeout",
+        "out",
+        "repeat",
+        "gaps",
+        "verbose"
+      ],
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "quiet",
+      "forms": [
+        "-q",
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": true,
+      "help": "only the errors and the result (no progress line)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "reply_timeout",
+      "forms": [
+        "--reply-timeout"
+      ],
+      "type": "duration",
+      "unit": "ms",
+      "minimum": 1,
+      "maximum": 3600000,
+      "enum": null,
+      "default": "10s",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": false,
+      "help": "How long an answer of a board is waited for: milliseconds, or 500ms, 5s, 1m",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": true,
+      "help": "The events as JSON Lines on stdout: board, settings, setting, set, status, remote, start, progress, part, done, error, summary, exit (the last, with the exit code); everything else goes to stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "listen_time",
+      "forms": [
+        "-t",
+        "--timeout"
+      ],
+      "type": "duration",
+      "unit": "ms",
+      "minimum": 1,
+      "maximum": 3600000,
+      "enum": null,
+      "default": "5s",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Detect (-d)",
+      "standard": false,
+      "help": "How long to listen for the boards: seconds, or 500ms, 5s",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "hosts",
+      "forms": [
+        "-h",
+        "--hosts"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": false,
+      "help": "The boards: IPv4 addresses separated by commas (default: the first board that answers the broadcast)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "get",
+      "forms": [
+        "-g",
+        "--get"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "V",
+        "V1",
+        "VV",
+        "F"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Config (-c)",
+      "standard": false,
+      "help": "Read all the settings: V JSON, V1 JSON of the values only, VV a table with the meaning of the values, F into configs/config_<IP>.json here",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "set",
+      "forms": [
+        "-s",
+        "--set"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "M",
+        "F"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Config (-c)",
+      "standard": false,
+      "help": "Write all the settings of --config_file to the boards: M for now, F also into the config file of the board",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "config_file",
+      "forms": [
+        "-f",
+        "--config_file",
+        "--config-file"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": "config.json",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Config (-c)",
+      "standard": false,
+      "help": "the settings to write (default config.json)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "item",
+      "forms": [
+        "-i"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": true,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Config (-c)",
+      "standard": false,
+      "help": "NAME reads a setting, NAME=VALUE writes it (the value is all after the first =); several run in their order over one connection",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "write",
+      "forms": [
+        "-w",
+        "--write"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Config (-c)",
+      "standard": false,
+      "help": "with -i NAME: also into configs/config_<IP>.json here; with -i NAME=VALUE: also into the config file of the board",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "-v",
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": false,
+      "help": "report every step",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "command",
+      "forms": [
+        "-m",
+        "--mode"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "start",
+        "stop",
+        "start_stop",
+        "start_dac",
+        "stop_dac",
+        "start_stop_dac",
+        "start_gpio_in",
+        "stop_gpio_in",
+        "start_gpio_out",
+        "stop_gpio_out",
+        "watch",
+        "status"
+      ],
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Remote (-r)",
+      "standard": false,
+      "help": "The command: start/stop the ADC, DAC, GPIO input or output stream; start_stop and start_stop_dac stop after --timeout; watch follows the recordings on the SD cards; status prints them once",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "timeout",
+      "forms": [
+        "-t",
+        "--timeout"
+      ],
+      "type": "duration",
+      "unit": "ms",
+      "minimum": 1,
+      "maximum": 268435455,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": false,
+      "help": "remote: how long start_stop and start_stop_dac run (default 1000 ms); stream, gpio: stop after this time (default: until Ctrl+C)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "format",
+      "forms": [
+        "-f",
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "tdms",
+        "wav",
+        "csv",
+        "bin"
+      ],
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stream (-s)",
+      "standard": false,
+      "help": "The format of the files",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "dir",
+      "forms": [
+        "-d",
+        "--dir"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": ".",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stream (-s)",
+      "standard": false,
+      "help": "where the files go (default: here)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "limit",
+      "forms": [
+        "-l",
+        "--limit"
+      ],
+      "type": "uint",
+      "unit": "samples",
+      "minimum": 1,
+      "maximum": 18446744073709551616,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": false,
+      "help": "stream: stop after this many samples per channel; gpio: stop the input after this many samples (default: no limit)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "values",
+      "forms": [
+        "-m",
+        "--mode"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "raw",
+        "volt"
+      ],
+      "default": "raw",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stream (-s)",
+      "standard": false,
+      "help": "raw: the ADC codes; volt: volts as floating point",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "limit_time",
+      "forms": [
+        "--limit-time"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 0,
+      "maximum": 31622400,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stream (-s)",
+      "standard": false,
+      "help": "stop the file after T of the time line of the stream (trigger waits count): seconds, or 90s, 10m, 2h; taken at a buffer. A trigger that never comes: the file ends on the clock about 2 s after T",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "limit_size",
+      "forms": [
+        "--limit-size"
+      ],
+      "type": "size",
+      "unit": "B",
+      "minimum": 1,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stream (-s)",
+      "standard": false,
+      "help": "stop before the data of the file would go over SIZE: bytes, or 500M, 2G",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "split",
+      "forms": [
+        "--split"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stream (-s)",
+      "standard": false,
+      "help": "The file in parts of SIZE (1M or more: 500M, 1G) or of a time (30s, 5m, 1h; a number alone is seconds)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "tdms_time",
+      "forms": [
+        "--tdms_time",
+        "--tdms-time"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stream (-s)",
+      "standard": false,
+      "help": "tdms: a column with the time of every sample (8 bytes each); without it the time is in the channel properties and the group Buffers",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "dac_format",
+      "forms": [
+        "-f",
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "tdms",
+        "wav",
+        "bin"
+      ],
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "DAC (-o)",
+      "standard": false,
+      "help": "The format of the file to play",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "data",
+      "forms": [
+        "-d",
+        "--data"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "DAC (-o)",
+      "standard": false,
+      "help": "the file to play",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "repeat",
+      "forms": [
+        "-r",
+        "--repeat"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": "1",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Common",
+      "standard": false,
+      "help": "How many times the file plays: 1-1000000 or inf",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "in",
+      "forms": [
+        "--in"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "GPIO (-G)",
+      "standard": false,
+      "help": "record the input: bin (the BIN stream file), csv (a row where the lines change) or vcd (a value change dump for a waveform viewer)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "gpio_format",
+      "forms": [
+        "-f",
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "bin",
+        "csv",
+        "vcd"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "GPIO (-G)",
+      "standard": false,
+      "help": "the format of --in, else its extension",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "out",
+      "forms": [
+        "--out"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "GPIO (-G)",
+      "standard": false,
+      "help": "play a BIN stream file: a GPIO recording or GPIO output words",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "gaps",
+      "forms": [
+        "--gaps"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "GPIO (-G)",
+      "standard": false,
+      "help": "play the samples a recording lost or waited for a trigger (the lines hold their level), so that it plays in its own time",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "--help",
+        "-?"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "positional": null,
+      "group": null,
+      "deprecated": null,
+      "required": false,
+      "repeatable": false,
+      "attached_value": false,
+      "kind": "read",
+      "standard": true,
+      "help": "This help; --help MODE, --help keys [TEXT], --help formats, --help examples",
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "positional": null,
+      "group": null,
+      "deprecated": null,
+      "required": false,
+      "repeatable": false,
+      "attached_value": false,
+      "kind": "read",
+      "standard": true,
+      "help": "The version of the client",
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "positional": null,
+      "group": null,
+      "deprecated": null,
+      "required": false,
+      "repeatable": false,
+      "attached_value": false,
+      "kind": "read",
+      "standard": true,
+      "help": "This description as JSON",
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_USAGE",
+      "remedy": "Fix the command line: rpsa_client --help MODE"
+    },
+    {
+      "code": 2,
+      "name": "E_NOBOARD",
+      "remedy": "No board found or connected: check the address, the network and that the streaming server runs on the board"
+    },
+    {
+      "code": 3,
+      "name": "E_FAILED",
+      "remedy": "The board refused or the stream failed: see the error message (and the error event of --json)"
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Stopped by Ctrl+C or SIGTERM; the files written so far are closed"
+    }
+  ],
+  "examples": [
+    {
+      "args": "-d --json",
+      "help": "Find the boards (a board event per board)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-c -h 192.168.1.10 -i channel_state_1=ON -i adc_decimation=64",
+      "help": "Set two settings of a board",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-s -h 192.168.1.10 -f bin -t 10s --json",
+      "help": "10 s of the ADC into a BIN file here, the events as JSON Lines",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-o -h 192.168.1.10 -f wav -d signal.wav -r inf",
+      "help": "Play a WAV file on the DAC until Ctrl+C",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-r -h 192.168.1.10 -m status",
+      "help": "The recordings on the SD card of a board",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-G -h 192.168.1.10 --in lines.vcd -t 10s",
+      "help": "10 s of the GPIO input as VCD",
+      "runnable_on_mock": false
+    }
+  ]
+}

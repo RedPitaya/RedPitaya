@@ -579,7 +579,7 @@
     {
       "args": "--take --owner agent@host --client claude --purpose loop_test --ttl 10min --json",
       "help": "Take the lease for 10 minutes; keep the token",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "--renew --ttl 600",
@@ -594,7 +594,7 @@
     {
       "args": "--break --reason agent_hung",
       "help": "End someone else's lease",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     }
   ]
 }

@@ -2335,27 +2335,32 @@
     {
       "args": "--channel 1 --freq 1k --amplitude 1 --json",
       "help": "A 1 kHz sine of 1 Vpp on output 1",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "-c 2 -w square -f 10k -a 500m --offset 0.25",
       "help": "A square wave with an offset",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "-c 1 -w sweep -f 1k --sweep-to 100k --sweep-mode log -a 1",
       "help": "A logarithmic sweep",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "-c 1 -f 1M -a 1 --burst-count 3 --burst-period 1ms",
       "help": "Bursts of 3 periods every millisecond",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--trigger-now -c 1",
+      "help": "Repeat the bursts of output 1",
+      "runnable_on_mock": true
     },
     {
       "args": "-c 1 -f 10k -a 1 --burst-count 1 --trigger ext_pe --debounce 1us --init-level 0 --last-level 0",
       "help": "One period on every rising edge of the external trigger",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "-c 1 --arb-file pulse.csv -f 1k --trigger-out dac",
@@ -2365,7 +2370,7 @@
     {
       "args": "-c 1 -f 1k -a 1 --no-start",
       "help": "Set output 1 and leave it off (output 2 the same way)",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "--start -c all --sync",
@@ -2373,19 +2378,14 @@
       "runnable_on_mock": false
     },
     {
-      "args": "--trigger-now -c 1",
-      "help": "Repeat the bursts of output 1",
-      "runnable_on_mock": false
-    },
-    {
       "args": "--status --json",
       "help": "What the outputs generate now",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "--stop",
       "help": "Turn every output off",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     }
   ]
 }

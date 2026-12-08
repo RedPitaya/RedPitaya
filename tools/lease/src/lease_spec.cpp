@@ -70,11 +70,13 @@ auto makeLease() -> LeaseTool {
     f.breakReason = spec.field("reason", FieldType::String, "The reason given").action("break");
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Hw});
+    // runnableOnMock: no token needed, so the unit test runs them in this order on a temporary
+    // directory (runExamples); --renew and --release need the token of --take in RP_LEASE_TOKEN
     spec.example({"--json", "Who holds the board, until when, for what", true});
-    spec.example({"--take --owner agent@host --client claude --purpose loop_test --ttl 10min --json", "Take the lease for 10 minutes; keep the token", false});
+    spec.example({"--take --owner agent@host --client claude --purpose loop_test --ttl 10min --json", "Take the lease for 10 minutes; keep the token", true});
     spec.example({"--renew --ttl 600", "Another 10 minutes from now (RP_LEASE_TOKEN set; a bare number is seconds)", false});
     spec.example({"--release", "End the lease (RP_LEASE_TOKEN set)", false});
-    spec.example({"--break --reason agent_hung", "End someone else's lease", false});
+    spec.example({"--break --reason agent_hung", "End someone else's lease", true});
     spec.addStandardOptions();
     return t;
 }

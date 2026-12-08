@@ -1110,17 +1110,17 @@
     {
       "args": "-c 1 -f 10k -a 1 --json",
       "help": "A 10 kHz sine on output 1: gain, phase and delay of every input",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "-c 1 -f 1k -a 0.5 --reference 1 --input 2 --json",
       "help": "Input 2 against input 1 (output 1 looped to input 1)",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "-c 2 -w square -f 100k -a 1 --burst-count 1 --pre-trigger-time 2us --json",
       "help": "The delay of one square period",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     }
   ]
 }

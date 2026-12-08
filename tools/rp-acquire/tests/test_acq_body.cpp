@@ -227,3 +227,14 @@ TEST(AcqBody, Status) {
     EXPECT_NE(r.out.find("\"image\":\"logic\""), std::string::npos) << r.out;
     EXPECT_NE(r.out.find("\"trigger_source\":null"), std::string::npos) << r.out;
 }
+
+// the examples marked runnable_on_mock on FakeHw
+TEST(AcqBody, Examples) {
+    FakeHw hw;
+    const auto ctx = board::Context::fromFacts(facts125());
+    const auto a = acqtool::makeAcquire(ctx);
+    std::vector<rp::cli::testing::ExampleRun> runs;
+    const auto problems = rp::cli::testing::runExamples(a.spec, [&](const rp::cli::Values& v, rp::cli::Output& out) { return acqtool::run(a, ctx, v, out, hw); }, &runs);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+    EXPECT_EQ(runs.size(), 2u);
+}

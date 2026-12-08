@@ -296,19 +296,11 @@ TEST(Spec, Examples) {
     EXPECT_TRUE(problems.empty()) << problems.front();
     ASSERT_GE(spec.examples().size(), 5u);
     fake::reset();
-    for (const auto& e : spec.examples()) {
-        if (!e.runnableOnMock) {
-            continue;
-        }
-        std::vector<std::string> args;
-        std::istringstream in(e.args);
-        for (std::string w; in >> w;) {
-            args.push_back(w);
-        }
-        const auto p = profiles::makeProfiles();
-        const auto r = rp::cli::testing::runInProcess(p.spec, args, [&](const rp::cli::Values& v, rp::cli::Output& out) { return profiles::dispatch(p, v, out); });
-        EXPECT_EQ(r.exitCode, 0) << e.args << ": " << r.err;
-    }
+    const auto p = profiles::makeProfiles();
+    std::vector<rp::cli::testing::ExampleRun> runs;
+    const auto failed = rp::cli::testing::runExamples(p.spec, [&](const rp::cli::Values& v, rp::cli::Output& out) { return profiles::dispatch(p, v, out); }, &runs);
+    EXPECT_TRUE(failed.empty()) << failed.front();
+    EXPECT_EQ(runs.size(), 4u);
     const auto codes = spec.allExitCodes();
     EXPECT_NE(std::find(codes.begin(), codes.end(), rp::cli::Exit::Hw), codes.end());
 }

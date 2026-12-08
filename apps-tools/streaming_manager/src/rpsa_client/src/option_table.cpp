@@ -268,7 +268,26 @@ auto optionLines(const std::string& section) -> std::string {
     return out;
 }
 
-auto describeJson(const std::string& version, const std::string& revision) -> std::string {
+namespace {
+
+// The group of an option in --describe: its mode, or "Common" for an option of several modes.
+auto groupOf(const std::string& option, const std::map<std::string, std::vector<std::string>>& ofMode) -> std::string {
+    static const std::map<std::string, std::string> titles = {{"detect", "Detect (-d)"}, {"config", "Config (-c)"}, {"remote", "Remote (-r)"},
+                                                              {"stream", "Stream (-s)"}, {"dac", "DAC (-o)"},       {"gpio", "GPIO (-G)"}};
+    std::string group;
+    int count = 0;
+    for (const auto& [mode, list] : ofMode) {
+        if (std::find(list.begin(), list.end(), option) != list.end()) {
+            group = titles.count(mode) != 0 ? titles.at(mode) : mode;
+            ++count;
+        }
+    }
+    return count == 1 ? group : "Common";
+}
+
+}  // namespace
+
+auto describe(const std::string& version, const std::string& revision) -> rp::cli::Json {
     using rp::cli::Json;
     Json d = Json::object();
     d["schema"] = "rp-cli-describe/1";
@@ -323,7 +342,7 @@ auto describeJson(const std::string& version, const std::string& revision) -> st
             o["positional"] = Json();
             o["attached_value"] = false;
             o["kind"] = "read";
-            o["group"] = Json();
+            o["group"] = Json();  // below, when the modes of every option are known
             o["standard"] = row.code == 'q' || row.code == 'J';
             std::string help = *row.describeHelp ? row.describeHelp : row.help;
             for (auto& ch : help) {
@@ -382,6 +401,7 @@ auto describeJson(const std::string& version, const std::string& revision) -> st
     Json list = Json::array();
     for (const auto& n : order) {
         list.pushBack(options.at(n));
+        list.element(list.size() - 1)["group"] = groupOf(n, ofMode);
     }
     // the standard options of the rp-cli tools the client has too
     const auto standard = [&](const char* name, std::vector<const char*> forms, const char* help) {
@@ -441,7 +461,7 @@ auto describeJson(const std::string& version, const std::string& revision) -> st
     example("-r -h 192.168.1.10 -m status", "The recordings on the SD card of a board");
     example("-G -h 192.168.1.10 --in lines.vcd -t 10s", "10 s of the GPIO input as VCD");
     d["examples"] = std::move(ex);
-    return rp::cli::toString(d, rp::cli::JsonStyle::Pretty);
+    return d;
 }
 
 }  // namespace ClientOptions

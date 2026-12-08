@@ -171,3 +171,13 @@ TEST(BoardCheck, Report) {
     EXPECT_NE(text.find("SCPI"), std::string::npos) << "the reason for nginx";
     EXPECT_EQ(runCheck(t, {"--json"}).exitCode, 2) << "--image is needed";
 }
+
+// the examples marked runnable_on_mock on an empty tree: the board is free
+TEST(BoardCheck, Examples) {
+    Tree t;
+    const auto c = boardcheck::makeCheck();
+    std::vector<rp::cli::testing::ExampleRun> runs;
+    const auto problems = rp::cli::testing::runExamples(c.spec, [&](const rp::cli::Values& v, rp::cli::Output& out) { return boardcheck::run(c, v, out, t.root()); }, &runs);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+    EXPECT_EQ(runs.size(), 1u);
+}

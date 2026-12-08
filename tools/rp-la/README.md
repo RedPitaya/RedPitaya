@@ -143,3 +143,71 @@ Load v0.94 again for the other tools
 | 130 | E_INTERRUPTED | Interrupted by a signal. |
 
 With `--json` the result is one JSON envelope (`schema` `rp-cli/1`); its fields are listed by `--describe` (`result_fields`).
+
+## Result
+
+| Field | Type | Unit | Action | What |
+|---|---|---|---|---|
+| `files[].path` | string |  | capture | The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out |
+| `files[].format` | string |  | capture | bin (the BIN stream file of rpsa_client) or csv |
+| `files[].size_bytes` | uint | B | capture | Bytes written or sent |
+| `files[].sha256` | string or null |  | capture | SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256 |
+| `files[].path` | string |  | decode_file | The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out |
+| `files[].format` | string |  | decode_file | bin (the BIN stream file of rpsa_client) or csv |
+| `files[].size_bytes` | uint | B | decode_file | Bytes written or sent |
+| `files[].sha256` | string or null |  | decode_file | SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256 |
+| `capture.rate_hz` | float | Hz | capture | Sample rate |
+| `capture.decimation` | uint |  | capture | Decimation |
+| `capture.pre_samples` | uint | samples | capture | Samples before the trigger, as asked |
+| `capture.post_samples` | uint | samples | capture | Samples from the trigger on |
+| `capture.samples` | uint | samples | capture | Samples in the capture (fewer than pre + post if the DMA ring overflowed) |
+| `capture.words` | uint |  | capture | RLE words of the capture (2 bytes each) |
+| `capture.trigger_index` | uint |  | capture | The trigger sample (the first sample is 0): of an edge its first sample at the new level; pre + 1 in a whole capture |
+| `capture.trigger` | string |  | capture | The trigger as given (DIN0=rising,DIN2=high), or now |
+| `capture.triggered_by` | string |  | capture | trigger (the condition held) or software (now) |
+| `capture.mode` | string |  | capture | basic or pro |
+| `capture.waited_s` | float | s | capture | From the start to the end of the capture |
+| `capture.duration_s` | float | s | capture | Samples / rate |
+| `capture.fpga_image` | string |  | capture | The FPGA image it ran on |
+| `capture.replaced_image` | string or null |  | capture | The image --load-fpga replaced; null if it loaded nothing |
+| `lines[].line` | string |  | capture | DIN0..DIN7 |
+| `lines[].pin` | string |  | capture | DIO0_P..DIO7_P |
+| `lines[].first` | uint |  | capture | Level at the first sample |
+| `lines[].last` | uint |  | capture | Level at the last sample |
+| `lines[].rising_edges` | uint |  | capture | Rising edges |
+| `lines[].falling_edges` | uint |  | capture | Falling edges |
+| `lines[].first_edge_s` | float or null | s | capture | Its first edge from the trigger; null without edges |
+| `lines[].last_edge_s` | float or null | s | capture | Its last edge from the trigger; null without edges |
+| `lines[].frequency_hz` | float or null | Hz | capture | From its rising edges (2 or more); null otherwise |
+| `lines[].high_pct` | float | % | capture | Part of the capture it is high |
+| `decoders[].name` | string |  | capture | uart, spi, i2c or can |
+| `decoders[].settings` | string |  | capture | --decode as given |
+| `decoders[].packets` | uint |  | capture | Items it decoded (bytes, words, bits of the frame) |
+| `decoders[].errors` | uint |  | capture | Items that are errors of the protocol (parity, start, stop bit; CAN form and stuffing) |
+| `decoders[].first[].time_s` | float | s | capture | Its start from the trigger (from the first sample of a file without --pre) |
+| `decoders[].first[].duration_s` | float | s | capture | Its length |
+| `decoders[].first[].line` | string |  | capture | The signal: rx, tx, mosi, miso, sda, ... |
+| `decoders[].first[].annotation` | string |  | capture | What it is (librp-la): Data, Start bit, Parity error, ... |
+| `decoders[].first[].value` | uint |  | capture | Its value |
+| `decoders[].first[].bits` | float | bit | capture | Bits it holds |
+| `decoders[].first[].error` | bool |  | capture | An error of the protocol |
+| `file.rate_hz` | float | Hz | decode_file | The sample rate it was decoded at |
+| `file.samples` | uint | samples | decode_file | Samples in the file |
+| `file.words` | uint |  | decode_file | RLE words in the file |
+| `decoders[].name` | string |  | decode_file | uart, spi, i2c or can |
+| `decoders[].settings` | string |  | decode_file | --decode as given |
+| `decoders[].packets` | uint |  | decode_file | Items it decoded (bytes, words, bits of the frame) |
+| `decoders[].errors` | uint |  | decode_file | Items that are errors of the protocol (parity, start, stop bit; CAN form and stuffing) |
+| `decoders[].first[].time_s` | float | s | decode_file | Its start from the trigger (from the first sample of a file without --pre) |
+| `decoders[].first[].duration_s` | float | s | decode_file | Its length |
+| `decoders[].first[].line` | string |  | decode_file | The signal: rx, tx, mosi, miso, sda, ... |
+| `decoders[].first[].annotation` | string |  | decode_file | What it is (librp-la): Data, Start bit, Parity error, ... |
+| `decoders[].first[].value` | uint |  | decode_file | Its value |
+| `decoders[].first[].bits` | float | bit | decode_file | Bits it holds |
+| `decoders[].first[].error` | bool |  | decode_file | An error of the protocol |
+| `image` | string or null |  | status | The FPGA image (loaded_fpga.inf); null if none |
+| `logic_image` | bool |  | status | The image 'logic' is loaded |
+| `ready` | bool |  | status | A capture can start now: 'logic' loaded and nobody holds it |
+| `busy_by` | string or null |  | status | Who holds it, or what to load; null if ready |
+| `image` | string |  | restore_fpga | The FPGA image now |
+| `replaced_image` | string or null |  | restore_fpga | The image it replaced; null if v0.94 was loaded already |

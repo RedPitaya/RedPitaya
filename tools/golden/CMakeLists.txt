@@ -6,8 +6,8 @@ cmake_minimum_required(VERSION 3.14)
 ## librp: the tables of the tools must not need it (tools.cpp).
 ##
 ##   cmake -S tools/golden -B build-golden && cmake --build build-golden
-##   ctest --test-dir build-golden              # check: cli_golden
-##   cmake --build build-golden -t golden_update  # write the files after an intended change
+##   ctest --test-dir build-golden              # check: cli_golden (the files and the READMEs of the tools)
+##   cmake --build build-golden -t golden_update  # write the files and the READMEs after an intended change
 ##
 project(cli-golden CXX)
 
@@ -33,6 +33,9 @@ target_include_directories(hw-profiles-host PUBLIC
     ${RP_ROOT}/rp-api/api-hw-profiles/src)
 target_compile_options(hw-profiles-host PRIVATE -w)
 
+# rpsa_client: its option table needs only the JSON class of rp-cli
+set(RPSA_CLIENT_SRC ${RP_ROOT}/apps-tools/streaming_manager/src/rpsa_client/src)
+
 add_executable(cli_describe_all
     cli_describe_all.cpp
     tools.cpp
@@ -45,10 +48,15 @@ add_executable(cli_describe_all
     ${RP_ROOT}/tools/dio/src/dio_spec.cpp
     ${RP_ROOT}/tools/rp-la/src/la_spec.cpp
     ${RP_ROOT}/tools/rp-la/src/decoders.cpp
-    ${RP_ROOT}/tools/rp-la/src/rle.cpp)
+    ${RP_ROOT}/tools/rp-la/src/rle.cpp
+    ${RPSA_CLIENT_SRC}/option_table.cpp)
 target_include_directories(cli_describe_all PRIVATE ${RP_ROOT}/tools/profiles/src ${RP_ROOT}/tools/lease/src ${RP_ROOT}/tools/rp-generate/src
-    ${RP_ROOT}/tools/rp-acquire/src ${RP_ROOT}/tools/rp-measure/src ${RP_ROOT}/tools/dio/src ${RP_ROOT}/tools/rp-la/src ${RP_ROOT}/tools/rp-board-check/src)
-target_link_libraries(cli_describe_all PRIVATE rp-cli-board rp-cli-files rp-cli-stats rp-cli-core hw-profiles-host)
+    ${RP_ROOT}/tools/rp-acquire/src ${RP_ROOT}/tools/rp-measure/src ${RP_ROOT}/tools/dio/src ${RP_ROOT}/tools/rp-la/src ${RP_ROOT}/tools/rp-board-check/src
+    ${RPSA_CLIENT_SRC})
+target_link_libraries(cli_describe_all PRIVATE rp-cli-board rp-cli-files rp-cli-stats rp-cli-testing rp-cli-core hw-profiles-host)
+# the READMEs of the tools: README.intro.md + the description, relative to the root of the repository
+get_filename_component(RP_ROOT_REAL ${RP_ROOT} REALPATH)
+target_compile_definitions(cli_describe_all PRIVATE RP_GOLDEN_SOURCE_ROOT="${RP_ROOT_REAL}")
 target_compile_options(cli_describe_all PRIVATE -Wall -Wextra -Wpedantic -Werror)
 
 set(GOLDEN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/describe)

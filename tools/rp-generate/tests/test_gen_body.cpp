@@ -387,3 +387,16 @@ TEST(GenBodyAxi, Checks) {
     const auto w = runGen(hw, {"-c", "1", "--arb-file", path, "--axi", "-f", "500k", "--json"});
     EXPECT_NE(w.out.find("the nearest to --freq"), std::string::npos) << w.out;
 }
+
+// the examples marked runnable_on_mock, in their order, on one FakeHw
+TEST(GenBody, Examples) {
+    FakeHw hw;
+    const auto ctx = board::Context::fromFacts(facts125());
+    const auto g = gentool::makeGenerate(ctx);
+    std::vector<rp::cli::testing::ExampleRun> runs;
+    const auto problems = rp::cli::testing::runExamples(g.spec, [&](const rp::cli::Values& v, rp::cli::Output& out) { return gentool::run(g, ctx, v, out, hw); }, &runs);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+    EXPECT_EQ(runs.size(), 9u);
+    EXPECT_FALSE(hw.enabled[0]) << "the last example stops every output";
+    EXPECT_FALSE(hw.enabled[1]);
+}

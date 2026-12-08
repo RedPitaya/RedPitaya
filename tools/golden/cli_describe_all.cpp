@@ -1,8 +1,9 @@
 /**
  * @brief --describe of every console tool for every board model, as golden files.
  *
- *   cli_describe_all --check DIR    compare with the files in DIR; exit 1 on a difference
+ *   cli_describe_all --check DIR    compare with the files in DIR and the READMEs; exit 1 on a difference
  *   cli_describe_all --update DIR   write the files (and remove the ones of tools or models gone)
+ *                                   and the READMEs of the tools
  *   cli_describe_all --print TOOL [MODEL]   one description on stdout (MODEL: STEM_125_14_v1_1)
  *
  * Runs on the build host with the real hw-profiles (rp_HPSetModelOverride per model), without a
@@ -12,6 +13,11 @@
  * (DIR/<tool>/<STEM_...>.json); the others one file (DIR/<tool>.json), and their description must
  * not depend on the model. "version" and "revision" are left empty, so a new build does not change
  * the files. DIR/board_models.json keeps the facts of every model (rp-cli-board).
+ *
+ * A tool with a README directory in tools.cpp also gets its README.md checked or written there:
+ * README.intro.md (by hand) followed by rp::cli::renderMarkdown of its description (the model
+ * STEM_125_14_v1_1 for a tool with one file per model). The directories are relative to the root of
+ * the repository: RP_GOLDEN_SOURCE_ROOT, set by CMakeLists.txt, or --root DIR after the mode.
  *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
@@ -26,7 +32,9 @@
 
 #include "rp-cli/board.h"
 #include "rp-cli/describe.h"
+#include "rp-cli/help.h"
 #include "rp-cli/lint.h"
+#include "rp-cli/testing.h"
 #include "tools.h"
 
 namespace fs = std::filesystem;
@@ -34,16 +42,64 @@ namespace board = rp::cli::board;
 
 namespace {
 
+#ifndef RP_GOLDEN_SOURCE_ROOT
+#define RP_GOLDEN_SOURCE_ROOT ""
+#endif
+
+// The model whose description goes into the README of a tool with one file per model.
+const char* const kReadmeModel = "STEM_125_14_v1_1";
+
+fs::path g_root = RP_GOLDEN_SOURCE_ROOT;
+
 struct Result {
-    std::map<std::string, std::string> files;  // relative path -> content
+    std::map<std::string, std::string> files;    // relative path -> content
+    std::map<std::string, std::string> readmes;  // path relative to the root -> content
     std::vector<std::string> problems;
 };
 
-auto text(const rp::cli::ToolSpec& spec) -> std::string {
-    rp::cli::Json d = rp::cli::describe(spec);
+auto normalized(rp::cli::Json d) -> rp::cli::Json {
     d["version"] = "";
     d["revision"] = "";
-    return rp::cli::toString(d, rp::cli::JsonStyle::Pretty) + "\n";
+    return d;
+}
+
+auto text(const rp::cli::Json& describe) -> std::string {
+    return rp::cli::toString(normalized(describe), rp::cli::JsonStyle::Pretty) + "\n";
+}
+
+auto text(const rp::cli::ToolSpec& spec) -> std::string {
+    return text(rp::cli::describe(spec));
+}
+
+auto readFile(const fs::path& path) -> std::string;
+
+// README.md of a tool: its intro (README.intro.md) and the reference part from the description.
+auto readme(const golden::Tool& tool, const rp::cli::Json& describe, Result& r) -> void {
+    if (tool.readmeDir.empty()) {
+        return;
+    }
+    const fs::path intro = g_root / tool.readmeDir / "README.intro.md";
+    if (!fs::is_regular_file(intro)) {
+        r.problems.push_back(tool.name + ": " + intro.string() + " is missing: write the intro of its README (what the tool does, its particulars)");
+        return;
+    }
+    r.readmes[tool.readmeDir + "/README.md"] = rp::cli::renderMarkdown(normalized(describe), readFile(intro));
+}
+
+// A tool without an rp-cli table: one description, checked by the structure of the format.
+auto generateDescribed(const golden::Tool& tool, Result& r) -> void {
+    rp::cli::Json d;
+    try {
+        d = tool.describe();
+    } catch (const std::exception& e) {
+        r.problems.push_back(tool.name + ": the description throws: " + e.what());
+        return;
+    }
+    for (const auto& p : rp::cli::testing::checkDescribe(d)) {
+        r.problems.push_back(tool.name + ": " + p);
+    }
+    r.files[tool.name + ".json"] = text(d);
+    readme(tool, d, r);
 }
 
 // The facts of every model: a change of a profile in hw-profiles shows in the diff, also when no
@@ -68,7 +124,12 @@ auto generate() -> Result {
     Result r;
     models(r);
     for (const auto& tool : golden::tools()) {
+        if (tool.describe) {
+            generateDescribed(tool, r);
+            continue;
+        }
         std::map<int, std::string> perModel;
+        std::map<int, rp::cli::Json> describedPerModel;
         bool byModel = false;
         bool linted = false;
         for (const int id : board::modelIds()) {
@@ -98,14 +159,23 @@ auto generate() -> Result {
                 linted = true;
             }
             byModel = byModel || spec.model().has_value();
-            perModel[id] = text(spec);
+            describedPerModel[id] = rp::cli::describe(spec);
+            perModel[id] = text(describedPerModel[id]);
         }
         if (perModel.empty()) {
             continue;
         }
         if (byModel) {
+            bool readmeDone = false;
             for (const auto& [id, content] : perModel) {
                 r.files[tool.name + "/" + board::modelEnumName(id) + ".json"] = content;
+                if (board::modelEnumName(id) == kReadmeModel) {
+                    readme(tool, describedPerModel[id], r);
+                    readmeDone = true;
+                }
+            }
+            if (!readmeDone && !tool.readmeDir.empty()) {
+                r.problems.push_back(tool.name + ": no description of " + kReadmeModel + " for its README");
             }
             continue;
         }
@@ -118,6 +188,7 @@ auto generate() -> Result {
             }
         }
         r.files[tool.name + ".json"] = first;
+        readme(tool, describedPerModel.begin()->second, r);
     }
     return r;
 }
@@ -187,11 +258,28 @@ auto check(const fs::path& dir) -> int {
             ++differences;
         }
     }
-    std::printf("%zu files, %d differences, %zu problems\n", r.files.size(), differences, r.problems.size());
+    int readmeDifferences = 0;
+    for (const auto& [path, content] : r.readmes) {
+        const fs::path file = g_root / path;
+        if (!fs::is_regular_file(file)) {
+            std::fprintf(stderr, "missing: %s\n", path.c_str());
+            ++readmeDifferences;
+        } else if (const std::string have = readFile(file); have != content) {
+            std::fprintf(stderr, "differs: %s, %s\n", path.c_str(), firstDifference(have, content).c_str());
+            ++readmeDifferences;
+        }
+    }
+    std::printf("%zu files, %zu READMEs, %d differences, %zu problems\n", r.files.size(), r.readmes.size(), differences + readmeDifferences, r.problems.size());
     if (differences != 0) {
         std::fprintf(stderr, "An interface changed. If that is intended: cli_describe_all --update %s, and commit the files.\n", dir.string().c_str());
     }
-    return differences == 0 && r.problems.empty() ? 0 : 1;
+    if (readmeDifferences != 0) {
+        std::fprintf(stderr,
+                     "A README.md of a tool is generated: write the intro in README.intro.md next to it and the rest in the option table, "
+                     "then cli_describe_all --update %s (cmake --build <dir> -t golden_update), and commit README.md with them.\n",
+                     dir.string().c_str());
+    }
+    return differences == 0 && readmeDifferences == 0 && r.problems.empty() ? 0 : 1;
 }
 
 auto update(const fs::path& dir) -> int {
@@ -218,7 +306,16 @@ auto update(const fs::path& dir) -> int {
         std::printf("written: %s\n", path.c_str());
         ++written;
     }
-    std::printf("%zu files, %d written\n", r.files.size(), written);
+    for (const auto& [path, content] : r.readmes) {
+        const fs::path target = g_root / path;
+        if (fs::exists(target) && readFile(target) == content) {
+            continue;
+        }
+        std::ofstream(target, std::ios::binary) << content;
+        std::printf("written: %s\n", path.c_str());
+        ++written;
+    }
+    std::printf("%zu files, %zu READMEs, %d written\n", r.files.size(), r.readmes.size(), written);
     return 0;
 }
 
@@ -226,6 +323,10 @@ auto print(const std::string& name, const std::string& model) -> int {
     for (const auto& tool : golden::tools()) {
         if (tool.name != name) {
             continue;
+        }
+        if (tool.describe) {
+            std::fputs(text(tool.describe()).c_str(), stdout);
+            return 0;
         }
         int id = board::modelIds().front();
         if (!model.empty()) {
@@ -249,7 +350,11 @@ auto print(const std::string& name, const std::string& model) -> int {
 }  // namespace
 
 int main(int argc, char** argv) {
-    const std::vector<std::string> args(argv + 1, argv + argc);
+    std::vector<std::string> args(argv + 1, argv + argc);
+    if (args.size() >= 4 && args[2] == "--root") {
+        g_root = args[3];
+        args.erase(args.begin() + 2, args.begin() + 4);
+    }
     if (args.size() == 2 && args[0] == "--check") {
         return check(args[1]);
     }
@@ -259,6 +364,6 @@ int main(int argc, char** argv) {
     if ((args.size() == 2 || args.size() == 3) && args[0] == "--print") {
         return print(args[1], args.size() == 3 ? args[2] : "");
     }
-    std::fputs("usage: cli_describe_all --check DIR | --update DIR | --print TOOL [MODEL]\n", stderr);
+    std::fputs("usage: cli_describe_all --check DIR [--root DIR] | --update DIR [--root DIR] | --print TOOL [MODEL]\n", stderr);
     return 2;
 }

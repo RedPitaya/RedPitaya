@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
+#include "rp-cli/json.h"
+
 namespace ClientOptions {
 
 // The modes, as bits of OptionRow::modes.
@@ -63,8 +65,9 @@ auto getoptFor(unsigned mode) -> const Getopt&;
 // The option lines of a help section ("detect", ...), or of the overview ("" : the common options).
 auto optionLines(const std::string& section) -> std::string;
 
-// The JSON of --describe (rp-cli-describe/1).
-auto describeJson(const std::string& version, const std::string& revision) -> std::string;
+// The description of --describe (rp-cli-describe/1); --describe prints it on one line, as the
+// console tools on rp-cli do. tools/golden keeps it as a golden file and makes the README from it.
+auto describe(const std::string& version, const std::string& revision) -> rp::cli::Json;
 
 }  // namespace ClientOptions
 

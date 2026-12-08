@@ -108,3 +108,55 @@ The delay of one square period
 | 130 | E_INTERRUPTED | Interrupted by a signal. |
 
 With `--json` the result is one JSON envelope (`schema` `rp-cli/1`); its fields are listed by `--describe` (`result_fields`).
+
+## Result
+
+| Field | Type | Unit | Action | What |
+|---|---|---|---|---|
+| `files[].path` | string |  |  | The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out |
+| `files[].format` | string |  |  | bin (the BIN stream file of rpsa_client) or csv |
+| `files[].size_bytes` | uint | B |  | Bytes written or sent |
+| `files[].sha256` | string or null |  |  | SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256 |
+| `stimulus.channel` | uint |  |  | Output |
+| `stimulus.waveform` | string |  |  | sine, square, triangle, ramp_up, ramp_down |
+| `stimulus.frequency_hz` | float | Hz |  | Frequency |
+| `stimulus.amplitude_vpp` | float | Vpp |  | Peak-to-peak amplitude |
+| `stimulus.offset_v` | float | V |  | DC offset |
+| `stimulus.phase_deg` | float | deg |  | Phase at the start |
+| `stimulus.burst_count` | uint or null |  |  | Periods of the burst; null: continuous |
+| `stimulus.kept` | bool |  |  | The output is still on (--keep) |
+| `capture.samples` | uint | samples |  | Samples per input |
+| `capture.decimation` | uint |  |  | Decimation |
+| `capture.rate_hz` | float | Hz |  | Sample rate |
+| `capture.pre_trigger_samples` | uint | samples |  | Samples before the start of the stimulus |
+| `capture.window_periods` | uint |  |  | Whole periods of the stimulus in the DFT |
+| `capture.window_s` | float | s |  | Length of the DFT window from the start of the stimulus |
+| `capture.reference` | string |  |  | nominal or input N |
+| `inputs[].channel` | uint |  |  | Input |
+| `inputs[].range` | string or null |  |  | lv or hv; null on a model without the setting |
+| `inputs[].coupling` | string or null |  |  | ac or dc; null on a model without the setting |
+| `inputs[].amplitude_v` | float | V |  | Peak amplitude at the stimulus frequency |
+| `inputs[].phase_deg` | float | deg |  | Phase at the stimulus frequency (cosine) against the start of the stimulus |
+| `inputs[].gain` | float or null |  |  | Amplitude against the reference; null without a reference (nominal of a non-sine) |
+| `inputs[].gain_db` | float or null | dB |  | The gain in dB |
+| `inputs[].phase_shift_deg` | float or null | deg |  | Phase against the reference, -180..180 |
+| `inputs[].delay_s` | float or null | s |  | A sine: the time its phase lags the reference (within half a period, a lead is negative); another waveform: from the start of the stimulus to the 50 % point of the first move of the input; null if none |
+| `inputs[].samples` | uint | samples |  | Samples of the capture |
+| `inputs[].min_v` | float | V |  | Minimum |
+| `inputs[].max_v` | float | V |  | Maximum |
+| `inputs[].mean_v` | float | V |  | Mean (the DC part) |
+| `inputs[].rms_v` | float | V |  | RMS with the DC part |
+| `inputs[].ac_rms_v` | float | V |  | RMS without the DC part (standard deviation) |
+| `inputs[].peak_to_peak_v` | float | V |  | Maximum - minimum |
+| `inputs[].clipped_samples` | uint | samples |  | Samples at the end of the input range: the input is overloaded |
+| `inputs[].level_v` | float | V |  | The level of the crossings (the middle of min..max unless given) |
+| `inputs[].hysteresis_v` | float | V |  | Hysteresis of the crossings (10 % of peak-to-peak) |
+| `inputs[].rising_edges` | uint |  |  | Rising crossings of the level |
+| `inputs[].falling_edges` | uint |  |  | Falling crossings of the level |
+| `inputs[].frequency_hz` | float or null | Hz |  | From the whole periods between the rising crossings; null under two crossings |
+| `inputs[].periods` | uint |  |  | Whole periods of the frequency estimate |
+| `inputs[].period_jitter_s` | float or null | s |  | Standard deviation of the periods: small for a signal, large for noise; null under three crossings |
+| `inputs[].duty_pct` | float or null | % |  | The time above the level over the whole periods; null under two crossings |
+| `inputs[].preview.min_v[]` | float | V |  | Preview: the minimum of each of up to 200 equal bins of the capture |
+| `inputs[].preview.max_v[]` | float | V |  | Preview: the maximum of each bin |
+| `inputs[].preview.bin_s` | float or null | s |  | The length of a preview bin; null if the rate is not known |

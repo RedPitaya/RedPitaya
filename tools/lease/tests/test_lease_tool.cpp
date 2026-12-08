@@ -57,6 +57,17 @@ TEST(LeaseSpec, TableNamesExamples) {
     EXPECT_EQ(spec.findAction("show")->kindOf(), rp::cli::Kind::Read);
 }
 
+// the examples marked runnable_on_mock, in their order, on the temporary directory
+TEST_F(LeaseTool, Examples) {
+    const auto tool = lease::makeLease();
+    std::vector<rp::cli::testing::ExampleRun> runs;
+    const auto problems = rp::cli::testing::runExamples(tool.spec, [&](const rp::cli::Values& v, rp::cli::Output& out) { return lease::run(tool, v, out, m_root); }, &runs);
+    EXPECT_TRUE(problems.empty()) << problems.front();
+    ASSERT_EQ(runs.size(), 3u);
+    EXPECT_TRUE(has(runs[1].result.out, "\"token\":\"")) << runs[1].result.out;
+    EXPECT_TRUE(has(runs[2].result.out, "\"reason\":\"agent_hung\"")) << runs[2].result.out;
+}
+
 TEST_F(LeaseTool, TheWholeCycleInJson) {
     auto r = run({"--json"});
     EXPECT_EQ(r.exitCode, 0) << r.out;

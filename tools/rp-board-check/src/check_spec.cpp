@@ -39,7 +39,8 @@ auto makeCheck() -> Check {
     c.hDetails = f("holders[].details", FieldType::Any, "For programs: the application, the unit, the tool and its pid, the lease owner");
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Io});
-    spec.example({"--image stream_app --for streaming-server --json", "Can the streaming server take the FPGA now?", false});
+    // runnableOnMock: reads files only; the unit test runs it on an empty tree (runExamples)
+    spec.example({"--image stream_app --for streaming-server --json", "Can the streaming server take the FPGA now?", true});
     spec.example({"--image v0.94 --for scpi-server --report /run/redpitaya/scpi/start_check.json", "The check of redpitaya_scpi.service before it loads v0.94", false});
     spec.addStandardOptions();
     return c;

@@ -1913,7 +1913,7 @@
     {
       "args": "--json",
       "help": "16384 samples of every input now: levels, frequency, preview",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "-n 16384 --decimation 8 -t ch1_pe -l 0.1 --timeout 2s --json",
@@ -1948,7 +1948,7 @@
     {
       "args": "--status --json",
       "help": "What the acquisition does now",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     }
   ]
 }

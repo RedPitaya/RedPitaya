@@ -2335,12 +2335,12 @@
     {
       "args": "--status --json",
       "help": "What the outputs generate now",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "--stop",
       "help": "Turn every output off",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     }
   ]
 }

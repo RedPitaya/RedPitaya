@@ -371,7 +371,7 @@
     {
       "args": "--image stream_app --for streaming-server --json",
       "help": "Can the streaming server take the FPGA now?",
-      "runnable_on_mock": false
+      "runnable_on_mock": true
     },
     {
       "args": "--image v0.94 --for scpi-server --report /run/redpitaya/scpi/start_check.json",

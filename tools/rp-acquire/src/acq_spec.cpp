@@ -184,14 +184,16 @@ auto makeAcquire(const board::Context& ctx) -> Acquire {
     a.status.axiEnd = st("dma[].end", FieldType::UInt, "The address after the last byte");
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Timeout, rp::cli::Exit::Hw, rp::cli::Exit::Unsupported, rp::cli::Exit::Interrupted});
-    spec.example({"--json", "16384 samples of every input now: levels, frequency, preview", false});
+    // runnableOnMock: a capture now and --status (no trigger to wait for, no file); the unit test runs
+    // them on FakeHw (runExamples)
+    spec.example({"--json", "16384 samples of every input now: levels, frequency, preview", true});
     spec.example({"-n 16384 --decimation 8 -t ch1_pe -l 0.1 --timeout 2s --json", "Wait at most 2 s for a rising edge of input 1 at 0.1 V", false});
     spec.example({"--decimation 64 --out /root/cap.bin --json", "Write the samples to a BIN file (rpsa_client -c converts it)", false});
     spec.example({"--trigger1 ch1_pe --level1 0.1 --trigger2 ch2_ne --level2 -0.1 --json", "Each input by its own trigger (split trigger)", false});
     spec.example({"--axi --samples 1M --out tcp://192.168.1.10:9000 --json", "A million samples per input into the DMA buffer, sent to a host", false});
     spec.example({"--series --count 20 -t ext_pe -n 2048 --out /root/series.bin --json", "20 captures on the external trigger into one file", false});
     spec.example({"-t ch1_pe -l 0.2 --pre-trigger-time 10us --averaging off --json", "10 us before the trigger, without averaging", false});
-    spec.example({"--status --json", "What the acquisition does now", false});
+    spec.example({"--status --json", "What the acquisition does now", true});
     spec.addStandardOptions();
     return a;
 }
