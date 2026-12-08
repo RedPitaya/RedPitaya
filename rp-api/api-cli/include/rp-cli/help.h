@@ -21,6 +21,13 @@ auto renderVersion(const ToolSpec& spec) -> std::string;
 // {"tool": ..., "version": ..., "revision": ...}
 auto versionJson(const ToolSpec& spec) -> Json;
 
+// A README from a --describe document (rp-cli-describe/1): `intro` (written by hand: what the tool
+// does, its particulars; empty: "# <tool>" and the summary), then the reference part made from the
+// description: actions, options by group ("Other" for the ones without a group), the standard
+// options in one line, examples, exit codes and the result fields. No version, date or terminal
+// width: the same description gives the same text. tools/golden keeps the READMEs up to date.
+auto renderMarkdown(const Json& describe, const std::string& intro = "") -> std::string;
+
 }  // namespace rp::cli
 
 #endif  // RP_CLI_HELP_H

@@ -359,6 +359,72 @@ class DescribeChecker {
 
 }  // namespace
 
+auto splitArgs(const std::string& args) -> std::vector<std::string> {
+    std::vector<std::string> words;
+    std::string word;
+    bool inWord = false;
+    char quote = 0;
+    for (const char c : args) {
+        if (quote != 0) {
+            if (c == quote) {
+                quote = 0;
+            } else {
+                word += c;
+            }
+        } else if (c == '\'' || c == '"') {
+            quote = c;
+            inWord = true;
+        } else if (std::isspace(static_cast<unsigned char>(c)) != 0) {
+            if (inWord) {
+                words.push_back(word);
+                word.clear();
+                inWord = false;
+            }
+        } else {
+            word += c;
+            inWord = true;
+        }
+    }
+    if (quote != 0) {
+        throw std::invalid_argument("an unclosed quote in: " + args);
+    }
+    if (inWord) {
+        words.push_back(word);
+    }
+    return words;
+}
+
+auto runExamples(const ToolSpec& spec, const SpecBody& body, std::vector<ExampleRun>* runs) -> std::vector<std::string> {
+    std::vector<std::string> problems;
+    const std::string head = "{\"schema\":\"rp-cli/1\",\"tool\":" + toString(Json(spec.name())) + ",\"ok\":true,";
+    for (const auto& example : spec.examples()) {
+        if (!example.runnableOnMock) {
+            continue;
+        }
+        std::vector<std::string> args;
+        try {
+            args = splitArgs(example.args);
+        } catch (const std::exception& e) {
+            problems.push_back(example.args + ": " + e.what());
+            continue;
+        }
+        if (std::find(args.begin(), args.end(), "--json") == args.end()) {
+            args.emplace_back("--json");
+        }
+        const RunResult r = runInProcess(spec, args, body);
+        const std::string where = example.args + ": ";
+        if (r.exitCode != 0) {
+            problems.push_back(where + "exit code " + std::to_string(r.exitCode) + ", stdout: " + r.out + "stderr: " + r.err);
+        } else if (r.out.rfind(head, 0) != 0 || r.out.empty() || r.out.back() != '\n' || r.out.find('\n') != r.out.size() - 1) {
+            problems.push_back(where + "not one rp-cli/1 envelope with \"ok\":true on stdout: " + r.out);
+        }
+        if (runs != nullptr) {
+            runs->push_back({example.args, r});
+        }
+    }
+    return problems;
+}
+
 auto checkDescribe(const Json& describe) -> std::vector<std::string> {
     return DescribeChecker().run(describe);
 }

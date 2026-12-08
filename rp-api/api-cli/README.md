@@ -69,6 +69,10 @@ An old tool can move step by step: `run(name, argc, argv, body)` without a table
 
 ## Rules for tool authors
 
+The rules of the whole repository for console tools (golden files, generated README, runnable
+examples, host checks) are in [CONTRIBUTING.md](../../CONTRIBUTING.md); these are the ones of the
+code.
+
 1. **In JSON mode print nothing to stdout yourself.** stdout carries one line, the envelope; messages
    go to stderr through `out.info()`, `out.debug()`, `out.warn()`. The library does not catch a
    `printf` to stdout in JSON mode.
@@ -334,6 +338,11 @@ a name that breaks the rules of `rp-cli/lint.h`:
 The table of a tool lives in its own source that needs no librp, so the golden files are made on
 the build host. See `tools/golden/README.md`.
 
+`renderMarkdown(describe, intro)` (`rp-cli/help.h`) makes a README from a description: the intro
+written by hand, then actions, options by group, the standard options, examples, exit codes and
+result fields. It needs only the JSON class, so the description of `rpsa_client` renders the same
+way; `tools/golden` keeps `README.md` of every tool up to date with it.
+
 ## Tests
 
 - The library: `cmake -S rp-api/api-cli -B build -DBUILD_UNIT_TESTS=ON` on the build host (the
@@ -347,6 +356,10 @@ the build host. See `tools/golden/README.md`.
   through `validate.py`; skipped where `jsonschema` is missing. In the board image:
   `rp_cli_samples envelopes | python3 schema/validate.py schema/envelope.schema.json -`.
   `testing::checkDescribe(json)` is a dependency-free structure check for unit tests.
+- The examples: `testing::runExamples(spec, body)` runs every example marked `runnableOnMock`
+  (with `--json` added) through `runInProcess` and returns a problem per example that does not end
+  with exit 0 and one `rp-cli/1` envelope; the unit tests of a tool call it with the body on its
+  fakes.
 - On a board: `redpitaya-regress/src/sh/clicompat.sh` (text mode unchanged) and a host test of the
   JSON mode (`redpitaya-regress/src/host/profilesjson.py` for `profiles`, which also checks every
   JSON line and `--describe` against the schemas on the board).

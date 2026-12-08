@@ -25,6 +25,8 @@ add_executable(rp_cli_tests
     test_spec.cpp
     test_parse.cpp
     test_help.cpp
+    test_markdown.cpp
+    test_examples.cpp
     test_parse_fuzz.cpp
     test_describe.cpp
     test_result.cpp
