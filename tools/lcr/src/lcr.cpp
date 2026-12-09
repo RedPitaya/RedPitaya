@@ -10,6 +10,7 @@
 
 #include "apiApp/lcrApp.h"
 #include "common/version.h"
+#include "legacy.h"
 #include "rp.h"
 
 #include "rp_hw_calib.h"
@@ -95,7 +96,8 @@ char GetPrefix(float value, float* new_value) {
     return 0;
 }
 
-int main(int argc, char* argv[]) {
+/** LCR meter: the positional form, unchanged (main.cpp chooses the form) */
+int legacyMain(int argc, char* argv[]) {
 
     int freq = 0;
     int r_shunt = 0;

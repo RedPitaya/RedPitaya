@@ -1,0 +1,740 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "bode",
+  "version": "",
+  "revision": "",
+  "summary": "Bode analyzer: sweep a sine over a frequency range on output 1, return the gain and phase of IN2 against IN1.",
+  "description": "Output 1 drives the device under test: IN1 is connected to its input, IN2 to its output. For every frequency of the sweep the generator gives a sine, the inputs capture 8 of its periods, the gain (IN2/IN1, dB) and the phase (IN2 - IN1, deg) are measured; the output is off between the points and afterwards. The correction of the calibration file /tmp/ba_calib.data (bode -calib or --calibrate) is subtracted. The positional form of the old tool works as before, by the old code; an argument that starts with -- selects the named form. The named form ends with E_BUSY while a web application, a server, another tool on the fast ADC or DAC or another lease holds the board.",
+  "model": {
+    "id": 32,
+    "name": "STEMlab 125-14 Pro BO v2.0"
+  },
+  "actions": [],
+  "options": [
+    {
+      "name": "start_freq",
+      "forms": [
+        "--start_freq",
+        "--start-freq"
+      ],
+      "type": "float",
+      "unit": "Hz",
+      "minimum": 1,
+      "maximum": 62500000,
+      "enum": null,
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Sweep",
+      "standard": false,
+      "help": "Lower frequency of the sweep",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "stop_freq",
+      "forms": [
+        "--stop_freq",
+        "--stop-freq"
+      ],
+      "type": "float",
+      "unit": "Hz",
+      "minimum": 1,
+      "maximum": 62500000,
+      "enum": null,
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Sweep",
+      "standard": false,
+      "help": "Upper frequency of the sweep (not below the lower one)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "steps",
+      "forms": [
+        "--steps"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 2,
+      "maximum": 10000,
+      "enum": null,
+      "default": 50,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Sweep",
+      "standard": false,
+      "help": "Points of the sweep, both limits included",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "scale",
+      "forms": [
+        "--scale"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "log",
+        "lin"
+      ],
+      "default": "log",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Sweep",
+      "standard": false,
+      "help": "Spacing of the points: logarithmic or linear",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "averaging",
+      "forms": [
+        "--averaging"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 10000,
+      "enum": null,
+      "default": 1,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Sweep",
+      "standard": false,
+      "help": "Measurements per point; their gains in dB are averaged, the phase is the one of the last",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "amplitude",
+      "forms": [
+        "--amplitude"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": 0,
+      "maximum": 2,
+      "enum": null,
+      "default": 0.5,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "Peak amplitude of the sine on output 1 (1 V: 2 Vpp)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "offset",
+      "forms": [
+        "--offset",
+        "--dc-bias"
+      ],
+      "type": "float",
+      "unit": "V",
+      "minimum": -2,
+      "maximum": 2,
+      "enum": null,
+      "default": 0,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Stimulus",
+      "standard": false,
+      "help": "DC bias of the sine; |amplitude| + |offset| within the output range",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "probe",
+      "forms": [
+        "--probe"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 1,
+      "maximum": 1000,
+      "enum": null,
+      "default": 1,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Inputs",
+      "standard": false,
+      "help": "Attenuation of the probes on both inputs (1 or 10 ...)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "calibration",
+      "forms": [
+        "--calibration"
+      ],
+      "type": "bool",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": true,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Calibration",
+      "standard": false,
+      "help": "Subtract the correction of /tmp/ba_calib.data (if there is one)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "calibrate",
+      "forms": [
+        "--calibrate"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Calibration",
+      "standard": false,
+      "help": "Calibration sweep: OUT1 to IN1 and IN2 directly; the raw response replaces /tmp/ba_calib.data at the end (as bode -calib)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "calibration"
+      ],
+      "infinite": false
+    },
+    {
+      "name": "out",
+      "forms": [
+        "--out"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Write the data to this file on the board (whole or not at all), or send it to a host: tcp://HOST:PORT. Without it the result has only the summary",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "format",
+      "forms": [
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "csv"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Format of --out (csv); by default from the extension, else csv",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "force",
+      "forms": [
+        "--force"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Replace a file that is there",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "sha256",
+      "forms": [
+        "--sha256"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Compute the SHA-256 of the data (files[].sha256; slower: 38 MB/s on the board)",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
+    },
+    {
+      "path": "files[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "bin (the BIN stream file of rpsa_client) or csv"
+    },
+    {
+      "path": "files[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": null,
+      "help": "Bytes written or sent"
+    },
+    {
+      "path": "files[].sha256",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
+    },
+    {
+      "path": "stimulus.channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The output of the stimulus (always 1)"
+    },
+    {
+      "path": "stimulus.amplitude_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "Peak amplitude"
+    },
+    {
+      "path": "stimulus.offset_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": null,
+      "help": "DC bias"
+    },
+    {
+      "path": "sweep.start_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": null,
+      "help": "Lower frequency"
+    },
+    {
+      "path": "sweep.stop_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": null,
+      "help": "Upper frequency"
+    },
+    {
+      "path": "sweep.steps",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Points asked for"
+    },
+    {
+      "path": "sweep.scale",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "log or lin"
+    },
+    {
+      "path": "sweep.averaging",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Measurements per point"
+    },
+    {
+      "path": "sweep.probe",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Attenuation of the probes"
+    },
+    {
+      "path": "sweep.periods",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Periods of the stimulus per capture"
+    },
+    {
+      "path": "sweep.calibration",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "used (the correction of /tmp/ba_calib.data subtracted), missing (no file), off (--no-calibration), written (--calibrate)"
+    },
+    {
+      "path": "sweep.skipped_points",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Points left out: no measurement of theirs gave a number (no signal on an input)"
+    },
+    {
+      "path": "points[].frequency_hz",
+      "type": "float",
+      "unit": "Hz",
+      "nullable": false,
+      "action": null,
+      "help": "Frequency of the point"
+    },
+    {
+      "path": "points[].gain_db",
+      "type": "float",
+      "unit": "dB",
+      "nullable": true,
+      "action": null,
+      "help": "Gain IN2/IN1 (corrected unless --calibrate); null if not a number"
+    },
+    {
+      "path": "points[].phase_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": true,
+      "action": null,
+      "help": "Phase IN2 - IN1 (corrected unless --calibrate); null if not a number"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 7,
+      "name": "E_UNSUPPORTED",
+      "remedy": "This board model does not have the function: see 'profiles --json'."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--start-freq 1k --stop-freq 1M --steps 20 --json",
+      "help": "20 points from 1kHz to 1MHz, logarithmic",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--start-freq 100 --stop-freq 10k --steps 10 --scale lin --amplitude 0.2 --averaging 4 --json",
+      "help": "Linear, 0.2 V, 4 measurements per point",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--start-freq 1k --stop-freq 1M --steps 50 --out /tmp/bode.csv --json",
+      "help": "The table into a CSV file",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--start-freq 1k --stop-freq 1M --steps 100 --calibrate",
+      "help": "Calibration: OUT1 looped to IN1 and IN2",
+      "runnable_on_mock": false
+    }
+  ]
+}

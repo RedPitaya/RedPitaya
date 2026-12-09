@@ -1,0 +1,46 @@
+# Cases for the before/after check of bode (clicompat.sh format): every old (positional) form must
+# behave as before. No factory script uses bode (production-scripts: no match); the documentation
+# (bode_util.rst) and user scripts do. One case per line, "(none)" without arguments.
+# No case has an argument that starts with "--": those select the named form.
+#
+# The usage, the argument errors and their exit codes are compared exactly (the first block).
+# The sweeps (the second block) measure: their numbers differ from run to run, so compare them by
+# their shape, not with clicompat.sh:
+# - the header line "Frequency [Hz]         Amplitude [dB]        Phase [deg]" exactly;
+# - the number of rows (= steps, minus the points without a number) and the frequency column
+#   exactly ("%.2f", it depends only on the arguments);
+# - the format "%.2f    %.10f    %.10f" of every row; gain within 0.5 dB, phase within 5 deg on a
+#   loop cable (OUT1 -> IN1 and IN2);
+# - stderr and the exit code (1 after a sweep, as before) the same;
+# - the files under /tmp/bode_data/ written as before.
+# Board free (no web application).
+#
+# the first line of the usage names the build
+!ignore ^Bode analyzer version
+# usage and argument errors (exact)
+(none)
+-h
+1
+1 0.5 0 1 10 1000 100000
+1 0.5 0 1 10 1000 100000 1
+3 0.5 0 1 10 1000 100000 1 1
+1 2 0 1 10 1000 100000 1 1
+1 -0.1 0 1 10 1000 100000 1 1
+1 0.5 2 1 10 1000 100000 1 1
+1 0.8 0.5 1 10 1000 100000 1 1
+1 0 0 1 10 1000 100000 1 1
+1 0.5 0 0 10 1000 100000 1 1
+1 0.5 0 1 1 1000 100000 1 1
+1 0.5 0 1 10 1 100000 1 1
+1 0.5 0 1 10 1000 100e6 1 1
+1 0.5 0 1 10 100000 1000 1 1
+1 0.5 0 1 10 1000 100000 2 1
+1 0.5 0 1 10 1000 100000 1 0
+1 0.5 0 1 10 1000 100000 1 1001
+-calibx
+# sweeps (shape check, see above; OUT1 -> IN1 and OUT1 -> IN2)
+#   1 0.5 0 1 10 1000 100000 1 1
+#   2 0.5 0 1 10 1000 100000 0 1
+#   1 0.2 0.3 2 5 10000 1000000 1 1
+#   1 0.5 0 1 2 1000 1000 0 1
+#   -calib            (rewrites /tmp/ba_calib.data: run last, then delete the file)

@@ -357,6 +357,7 @@ TEST_F(BoardLoad, FromBoardReadsTheProfile) {
     EXPECT_FALSE(f.slowDacSigned[3]);
     EXPECT_EQ(f.gpioP, 8);
     EXPECT_TRUE(f.xStreaming);
+    EXPECT_EQ(f.spectrumMaxHz, 125000000u) << "the value of the fake hw-profiles";
     EXPECT_TRUE(same(genFrequency(ctx), 0, 62.5e6));
     const auto v = versions();
     EXPECT_EQ(v.fpga.value_or(""), "z10_125");

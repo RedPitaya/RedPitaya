@@ -96,14 +96,18 @@ class CLACallback {
     virtual ~CLACallback() {}
     // A callback function that is called after data is captured on the FPGA.
     // Called after the function: runAsync(uint32_t timeoutMs)
-    virtual void captureStatus(CLAController* controller, bool isTimeout, uint32_t numBytes, uint64_t numSamples, uint64_t preTriggerSamples, uint64_t postTriggerSamples) {}
+    virtual void captureStatus(CLAController* controller, bool isTimeout, uint32_t numBytes, uint64_t numSamples, uint64_t preTriggerSamples, uint64_t postTriggerSamples) {
+        (void)controller, (void)isTimeout, (void)numBytes, (void)numSamples, (void)preTriggerSamples, (void)postTriggerSamples;
+    }
 
     // A callback function that is called after a block of data uploaded by the user has been decoded.
     // Called after the function: loadFromFileAndDecode(std::string file, bool isRLE, uint64_t triggerSamplePosition)
-    virtual void decodeStatus(CLAController* controller, uint32_t numBytes, uint64_t numSamples, uint64_t preTriggerSamples, uint64_t postTriggerSamples) {}
+    virtual void decodeStatus(CLAController* controller, uint32_t numBytes, uint64_t numSamples, uint64_t preTriggerSamples, uint64_t postTriggerSamples) {
+        (void)controller, (void)numBytes, (void)numSamples, (void)preTriggerSamples, (void)postTriggerSamples;
+    }
 
     // A callback function that is called after each of the configured decoders has been decoded.
-    virtual void decodeDone(CLAController* controller, std::string name) {}
+    virtual void decodeDone(CLAController* controller, std::string name) { (void)controller, (void)name; }
 };
 
 class CLAController {

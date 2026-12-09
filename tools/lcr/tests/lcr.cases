@@ -1,0 +1,33 @@
+# Cases for the before/after check of lcr (clicompat.sh format): every old (positional) form must
+# behave as before. No factory script uses lcr (production-scripts: no match); the documentation
+# (lcr_util.rst) and user scripts do. One case per line, "(none)" without arguments.
+# No case has an argument that starts with "--": those select the named form.
+#
+# The usage and the argument errors are compared exactly (the first block).
+# Without the LCR extension module every measurement prints "Extension module is not connected!"
+# and exits 0: compared exactly too (the second block), on a board without the module.
+# With the module (the third block) the values differ from run to run: compare the shape (the
+# lines and their labels, the number formats " %.1f    %.3e ..." and "%lf", the frequency and the
+# shunt exactly, |Z| within 5 % on a known resistor), stderr and the exit code the same.
+# "-s N" sets the shunt relay over I2C and returns the lcr code: only with the module.
+#
+# the first line of the usage names the build
+!ignore ^LCR meter version
+# usage and argument errors (exact)
+(none)
+-h
+1000
+0 100
+-5 100
+1000 47
+# without the module (exact)
+1000 100
+1000 0
+1000 0 -v
+100000 10000 -v
+1000 abc
+# with the module (shape check; a 1 kOhm resistor on the module)
+#   1000 1000
+#   1000 0 -v
+#   100000 0
+#   -s 3

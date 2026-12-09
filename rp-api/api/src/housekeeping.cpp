@@ -539,6 +539,42 @@ int house_GetSourceTrigOutput(rp_outTiggerMode_t* mode) {
     }
 }
 
+int house_GetExtTriggerReg(uint32_t* value) {
+    hk_version_t ver = house_getHKVersion();
+    switch (ver) {
+        case HK_V1: {
+            volatile housekeeping_control_v1_t* hk_v1 = (volatile housekeeping_control_v1_t*)hk;
+            if (hk_v1 == NULL)
+                return RP_EANI;
+            *value = hk_v1->ext_trigger.reg_full;
+            return RP_OK;
+        }
+        case HK_V2: {
+            volatile housekeeping_control_v2_t* hk_v2 = (volatile housekeeping_control_v2_t*)hk;
+            if (hk_v2 == NULL)
+                return RP_EANI;
+            *value = hk_v2->ext_trigger.reg_full;
+            return RP_OK;
+        }
+        case HK_V3: {
+            volatile housekeeping_control_v3_t* hk_v3 = (volatile housekeeping_control_v3_t*)hk;
+            if (hk_v3 == NULL)
+                return RP_EANI;
+            *value = hk_v3->ext_trigger.reg_full;
+            return RP_OK;
+        }
+        case HK_V4: {
+            volatile housekeeping_control_v4_t* hk_v4 = (volatile housekeeping_control_v4_t*)hk;
+            if (hk_v4 == NULL)
+                return RP_EANI;
+            *value = hk_v4->ext_trigger.reg_full;
+            return RP_OK;
+        }
+        default:
+            return RP_NOTS;
+    }
+}
+
 int house_SetCANModeEnable(bool _enable) {
     hk_version_t ver = house_getHKVersion();
     switch (ver) {

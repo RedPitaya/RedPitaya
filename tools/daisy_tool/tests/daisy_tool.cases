@@ -1,0 +1,27 @@
+# Cases of clicompat.sh for daisy_tool: the old form must not change at all. Run on rp30 (no daisy
+# chain cables on the bench; rp32 DIO0_N feeds rp33, so not there). The settings are restored by the
+# last case: -e=Off -o=Off -t=ADC -a500 -g500 (the values after the v0.94 load may differ: read them
+# first with "-e -c -o -t -a -g" and edit the last line if so).
+-e -c -o -t -a -g
+-e=On -o=On -t=DAC -a2.2
+-e -o -t -a
+-e=Off
+-o=Off -t=ADC
+-a500 -g500
+-a -g
+-g1.5 -a0.25
+-a -g
+# clock sync: reading only (-c=On needs the cables; on models without it the old code reports the error)
+-c
+# -c=On
+# debug mode prints the registers
+-d -e
+# errors and odd forms
+(none)
+-e=on
+-t=XYZ
+-a-1
+-x
+-a abc
+-- -e
+-e=Off -o=Off -t=ADC -a500 -g500

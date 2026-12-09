@@ -70,6 +70,7 @@ auto readFacts() -> BoardFacts {
     read("rp_HPGetIsDAC50OhmMode", rp_HPGetIsDAC50OhmMode, f.dacLoad50Ohm);
     read("rp_HPGetGenMinSpeedHz", rp_HPGetGenMinSpeedHz, f.genMinHz);
     read("rp_HPGetGenMaxSpeedHz", rp_HPGetGenMaxSpeedHz, f.genMaxHz);
+    read("rp_HPGetSpectrumFastADCSpeedHz", rp_HPGetSpectrumFastADCSpeedHz, f.spectrumMaxHz);
 
     read("rp_HPGetIsExternalTriggerLevelPresent", rp_HPGetIsExternalTriggerLevelPresent, f.extTriggerLevel);
     read("rp_HPGetIsExternalTriggerFullScale", rp_HPGetIsExternalTriggerFullScale, f.extTriggerFullScaleV);

@@ -182,6 +182,16 @@ TEST(OutputOptions, Target) {
     EXPECT_EQ(codeOf([&] { files::outputTarget(parseArgs(s, {"--out", "tcp://h:9", "--force"}), d); }), Exit::Param);
 }
 
+TEST(OutputOptions, BinFreqIsABinFile) {
+    rp::cli::ToolSpec s("tool", "A tool.");
+    const auto d = files::addOutputOptions(s, {Format::Csv, Format::Bin, Format::BinFreq});
+    s.addStandardOptions();
+    EXPECT_EQ(files::outputTarget(parseArgs(s, {"--out", "s.bin"}), d)->format, Format::Bin);
+    EXPECT_EQ(files::outputTarget(parseArgs(s, {"--out", "s.bin", "--format", "bin_freq"}), d)->format, Format::BinFreq);
+    EXPECT_EQ(files::outputTarget(parseArgs(s, {"--out", "s.dat", "--format", "bin_freq"}), d)->format, Format::BinFreq);
+    EXPECT_EQ(codeOf([&] { files::outputTarget(parseArgs(s, {"--out", "s.csv", "--format", "bin_freq"}), d); }), Exit::Param);
+}
+
 // ---- files
 
 TEST_F(Dir, TheFileAppearsOnlyAtCommit) {

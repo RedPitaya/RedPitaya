@@ -1,0 +1,29 @@
+# Cases of clicompat.sh for led_control: the old form must not change at all (the OS, nginx and the
+# production scripts call it). Run on rp30 (no E3 module). The forms of the scripts come first:
+# production (-y=Off -r=Off -e=Off, -y=On -r=On -e=On), nginx and settings.sh (-z), then reads,
+# errors and odd forms. Every LED is on again after the last case.
+-z
+-y=Off -r=Off -e=Off
+-z
+-y -r -e
+-y=On -r=On -e=On
+-z
+-y=On -e=On -r=On
+-y=Off -e=Off -r=Off
+-y=On -e=On -r=On
+# reads
+-y
+-r
+-e
+-r -y
+# odd forms of the old parser
+(none)
+-yOn
+-y=on
+-y=Onwards
+-r=On -f
+-x
+-y extra
+-- -y
+# the HB guard needs an E3 module: never "-r=Off -f" on an E3 board
+-y=On -r=On -e=On

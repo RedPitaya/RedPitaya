@@ -66,8 +66,10 @@ auto sha256File(const std::string& path) -> std::string;
 
 // Bin: BIN v1 of the streaming server; Csv; Rle: the logic analyzer words as captured (a byte count-1,
 // a byte of 8 lines), the file of la_pro; Vcd: value change dump (PulseView, GTKWave).
-enum class Format { Bin, Csv, Rle, Vcd };
-auto formatName(Format format) -> const char*;  // "bin", "csv", "rle", "vcd"
+// BinFreq: a BIN file whose first channel is a column of its own (e.g. the frequencies of a
+// spectrum), so the file reads without the result; its file extension is .bin as well
+enum class Format { Bin, Csv, Rle, Vcd, BinFreq };
+auto formatName(Format format) -> const char*;  // "bin", "csv", "rle", "vcd", "bin_freq"
 
 // The options and the result fields of a tool that writes data.
 struct OutputDecl {

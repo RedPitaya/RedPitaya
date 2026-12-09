@@ -3,6 +3,17 @@
  *
  * @brief Simple program to read/write from/to any location in memory.
  *
+ * The old command line of monitor (every form without an argument that starts with "--"), kept
+ * as it was: the factory test scripts and the OS scripts parse its output. Changes against the
+ * old monitor.cpp, none of them visible on the board:
+ *  - main() is legacyMain();
+ *  - /dev/mem is opened and mapped through memPort() (devmem.h), so the unit tests can give a
+ *    buffer instead of the physical memory;
+ *  - FATAL() of rp_log.h printed the line, the file and the function of the old main(): the same
+ *    text is printed by LEGACY_FATAL with the old line numbers;
+ *  - the register write stores a uint32_t (it stored an unsigned long: the same 4 bytes on the
+ *    32-bit board, 8 bytes on a 64-bit host).
+ *
  * @Author Crt Valentincic <crt.valentincic@redpitaya.com>
  *
  * (c) Red Pitaya  http://www.redpitaya.com
@@ -33,11 +44,22 @@
 
 #include "ams_monitor.h"
 #include "dac_control.h"
+#include "devmem.h"
+#include "legacy.h"
 #include "rp_session.h"
 #include "signal_handler.h"
 
+// The text of the old FATAL("...") in main() of monitor.cpp, at its old line `line`.
+#define LEGACY_FATAL(line, message)                                                                        \
+    {                                                                                                      \
+        fprintf(stderr, "Fatal error at line %d, file monitor.cpp:int main(int, char**) %s\n", line, message); \
+        exit(1);                                                                                           \
+    }
+
 #define MAP_SIZE 4096UL
 #define MAP_MASK (MAP_SIZE - 1)
+
+namespace {
 
 uint32_t read_value(uint32_t a_addr);
 void read_value(uint32_t a_addr, uint32_t count);
@@ -126,7 +148,9 @@ CommandParams parse_args(int argc, char** argv) {
     return params;
 }
 
-int main(int argc, char** argv) {
+}  // namespace
+
+int monitor::legacyMain(int argc, char** argv) {
     int fd = -1;
     int retval = EXIT_SUCCESS;
 
@@ -328,15 +352,15 @@ int main(int argc, char** argv) {
         return rp_PrintDaisyRegset();
     }
 
-    if ((fd = open("/dev/mem", O_RDWR | O_SYNC)) == -1)
-        FATAL("Error open device");
+    if ((fd = monitor::memPort().open()) == -1)
+        LEGACY_FATAL(332, "Error open device");
 
     auto info = parse_args(argc, argv);
 
     /* Map one page */
-    map_base = mmap(0, MAP_SIZE, PROT_READ | PROT_WRITE, MAP_SHARED, fd, info.address & ~MAP_MASK);
+    map_base = monitor::memPort().map(fd, info.address & ~MAP_MASK, MAP_SIZE);
     if (map_base == (void*)-1)
-        FATAL("Error map memory");
+        LEGACY_FATAL(339, "Error map memory");
 
     if (info.type != info.NONE) {
         if (info.type == info.SINGLE) {
@@ -348,24 +372,26 @@ int main(int argc, char** argv) {
         }
     }
     if (map_base != (void*)(-1)) {
-        if (munmap(map_base, MAP_SIZE) == -1)
-            FATAL("Error unmap memory");
+        if (monitor::memPort().unmap(map_base, MAP_SIZE) == -1)
+            LEGACY_FATAL(352, "Error unmap memory");
         map_base = (void*)(-1);
     }
 
     if (map_base != (void*)(-1)) {
-        if (munmap(map_base, MAP_SIZE) == -1)
-            FATAL("Error unmap memory");
+        if (monitor::memPort().unmap(map_base, MAP_SIZE) == -1)
+            LEGACY_FATAL(358, "Error unmap memory");
     }
     if (fd != -1) {
-        close(fd);
+        monitor::memPort().close(fd);
     }
     cleanup();
     return retval;
 }
 
+namespace {
+
 uint32_t read_value(uint32_t a_addr) {
-    void* virt_addr = map_base + (a_addr & MAP_MASK);
+    void* virt_addr = (char*)map_base + (a_addr & MAP_MASK);
     uint32_t read_result = 0;
     read_result = *((uint32_t*)virt_addr);
     printf("0x%08x\n", read_result);
@@ -376,7 +402,7 @@ uint32_t read_value(uint32_t a_addr) {
 void read_value(uint32_t a_addr, uint32_t count) {
     for (uint32_t i = 0; i < count; i++) {
         auto a = (a_addr + i * 0x4);
-        void* virt_addr = map_base + (a & MAP_MASK);
+        void* virt_addr = (char*)map_base + (a & MAP_MASK);
         uint32_t read_result = 0;
         read_result = *((uint32_t*)virt_addr);
         printf("0x%08x 0x%08x\n", a, read_result);
@@ -385,6 +411,8 @@ void read_value(uint32_t a_addr, uint32_t count) {
 }
 
 void write_values(uint32_t a_addr, uint32_t a_values) {
-    void* virt_addr = map_base + (a_addr & MAP_MASK);
-    *((unsigned long*)virt_addr) = a_values;
+    void* virt_addr = (char*)map_base + (a_addr & MAP_MASK);
+    *((uint32_t*)virt_addr) = a_values;
 }
+
+}  // namespace

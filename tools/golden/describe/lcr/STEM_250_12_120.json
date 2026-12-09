@@ -1,0 +1,463 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "lcr",
+  "version": "",
+  "revision": "",
+  "summary": "LCR meter: impedance of the device on the LCR extension module at one frequency (|Z|, phase, L, C, R, Q, D).",
+  "description": "Needs the LCR extension module (its I2C expander at 0x20 on /dev/i2c-0 selects the shunt): without it E_HW. Output 1 drives a sine of 0.5 V through the device and the shunt, IN1 and IN2 measure across them; the inputs are DC coupled where the model has the setting. With --shunt auto the meter changes the shunt until it stays the same for 0.5 s (within --timeout), with a fixed shunt it measures after 0.5 s. The open/short correction files of the LCR application are used when both exist. Both outputs are off afterwards. The positional form of the old tool works as before, by the old code; an argument that starts with -- selects the named form. The named form ends with E_BUSY while a web application, a server, another tool on the fast ADC or DAC or another lease holds the board.",
+  "model": {
+    "id": 14,
+    "name": "SIGNALlab 250-12/120"
+  },
+  "actions": [],
+  "options": [
+    {
+      "name": "freq",
+      "forms": [
+        "--freq"
+      ],
+      "type": "uint",
+      "unit": "Hz",
+      "minimum": 1,
+      "maximum": 1000000,
+      "enum": null,
+      "default": null,
+      "required": true,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Measurement",
+      "standard": false,
+      "help": "Frequency of the measurement (whole Hz)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "shunt",
+      "forms": [
+        "--shunt"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "auto",
+        "10",
+        "100",
+        "1k",
+        "10k",
+        "100k",
+        "1M"
+      ],
+      "default": "auto",
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Measurement",
+      "standard": false,
+      "help": "Shunt resistor of the module, Ohm; auto: the meter chooses it",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "timeout",
+      "forms": [
+        "--timeout"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": 10,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "How long to wait before giving up with E_TIMEOUT: 500ms, 10s, 2min",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": true
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "frequency_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": false,
+      "action": null,
+      "help": "Frequency"
+    },
+    {
+      "path": "shunt_ohm",
+      "type": "float",
+      "unit": "Ohm",
+      "nullable": false,
+      "action": null,
+      "help": "Shunt in use (the 1M position is 1.3 MOhm)"
+    },
+    {
+      "path": "shunt_auto",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The meter chose the shunt"
+    },
+    {
+      "path": "correction",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The open/short correction files of the LCR application were there (both)"
+    },
+    {
+      "path": "z_ohm",
+      "type": "float",
+      "unit": "Ohm",
+      "nullable": true,
+      "action": null,
+      "help": "|Z|; null if not a number"
+    },
+    {
+      "path": "phase_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": true,
+      "action": null,
+      "help": "Phase of Z; null if not a number"
+    },
+    {
+      "path": "ls_h",
+      "type": "float",
+      "unit": "H",
+      "nullable": true,
+      "action": null,
+      "help": "Series inductance; null if not a number"
+    },
+    {
+      "path": "cs_f",
+      "type": "float",
+      "unit": "F",
+      "nullable": true,
+      "action": null,
+      "help": "Series capacitance; null if not a number"
+    },
+    {
+      "path": "rs_ohm",
+      "type": "float",
+      "unit": "Ohm",
+      "nullable": true,
+      "action": null,
+      "help": "Series resistance; null if not a number"
+    },
+    {
+      "path": "lp_h",
+      "type": "float",
+      "unit": "H",
+      "nullable": true,
+      "action": null,
+      "help": "Parallel inductance; null if not a number"
+    },
+    {
+      "path": "cp_f",
+      "type": "float",
+      "unit": "F",
+      "nullable": true,
+      "action": null,
+      "help": "Parallel capacitance; null if not a number"
+    },
+    {
+      "path": "rp_ohm",
+      "type": "float",
+      "unit": "Ohm",
+      "nullable": true,
+      "action": null,
+      "help": "Parallel resistance; null if not a number"
+    },
+    {
+      "path": "q",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Quality factor; null if not a number"
+    },
+    {
+      "path": "d",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Dissipation factor; null if not a number"
+    },
+    {
+      "path": "xs_ohm",
+      "type": "float",
+      "unit": "Ohm",
+      "nullable": true,
+      "action": null,
+      "help": "Series reactance (the old text calls it Xs [H]); null if not a number"
+    },
+    {
+      "path": "gp_siemens",
+      "type": "float",
+      "unit": "S",
+      "nullable": true,
+      "action": null,
+      "help": "Parallel conductance; null if not a number"
+    },
+    {
+      "path": "bp_siemens",
+      "type": "float",
+      "unit": "S",
+      "nullable": true,
+      "action": null,
+      "help": "Parallel susceptance; null if not a number"
+    },
+    {
+      "path": "y_abs_siemens",
+      "type": "float",
+      "unit": "S",
+      "nullable": true,
+      "action": null,
+      "help": "|Y|; null if not a number"
+    },
+    {
+      "path": "phase_y_deg",
+      "type": "float",
+      "unit": "deg",
+      "nullable": true,
+      "action": null,
+      "help": "Phase of Y (-phase of Z); null if not a number"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 5,
+      "name": "E_TIMEOUT",
+      "remedy": "The event did not happen in time: increase --timeout or check the signal."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 7,
+      "name": "E_UNSUPPORTED",
+      "remedy": "This board model does not have the function: see 'profiles --json'."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--freq 1k --json",
+      "help": "One measurement at 1 kHz, the shunt chosen by the meter",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--freq 100k --shunt 100 --json",
+      "help": "At 100 kHz with the 100 Ohm shunt",
+      "runnable_on_mock": true
+    }
+  ]
+}

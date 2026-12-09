@@ -1,0 +1,427 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "daisy_tool",
+  "version": "",
+  "revision": "",
+  "summary": "The daisy chain (SATA) connectors and the trigger output: trigger and clock sync, DIO0_N trigger output, debouncers.",
+  "description": "Without options the settings are read; each option changes one setting, and the settings after the change are returned. The settings stay after the tool ends (FPGA registers, not reset). The old form (-e, -c, -o, -t, -a, -g, -d) works as before, by the old code; an argument that starts with -- selects the named form. The named form needs the v0.94 image and ends with E_BUSY while a web application, the SCPI or streaming server or another lease holds the board; a change takes the fast_adc and fast_dac locks it touches. Clock sync only on models that have it (E_UNSUPPORTED on the others).",
+  "model": {
+    "id": 24,
+    "name": "STEMlab 125-14-Z7020 Pro v1.0"
+  },
+  "actions": [],
+  "options": [
+    {
+      "name": "trig_sync",
+      "forms": [
+        "--trig_sync",
+        "--trig-sync"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "on",
+        "off"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Settings",
+      "standard": false,
+      "help": "Share the external trigger over the daisy chain connectors (old -e)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "clock_sync",
+      "forms": [
+        "--clock_sync",
+        "--clock-sync"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "on",
+        "off"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Settings",
+      "standard": false,
+      "help": "Clock over the daisy chain connectors, transmit and receive (old -c; models with daisy clock sync)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "trigger_out",
+      "forms": [
+        "--trigger_out",
+        "--trigger-out"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "off",
+        "adc",
+        "dac"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Settings",
+      "standard": false,
+      "help": "What DIO0_N gives out: the trigger of the acquisition (adc), of the generator (dac), or nothing (off) (old -o and -t)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "adc_debounce",
+      "forms": [
+        "--adc_debounce",
+        "--adc-debounce"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 0,
+      "maximum": 0.0083886,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Settings",
+      "standard": false,
+      "help": "Debouncer of the external trigger of the acquisition, e.g. 2.2us (old -a, in us; a bare number is seconds here)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "dac_debounce",
+      "forms": [
+        "--dac_debounce",
+        "--dac-debounce"
+      ],
+      "type": "duration",
+      "unit": "s",
+      "minimum": 0,
+      "maximum": 0.0083886,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Settings",
+      "standard": false,
+      "help": "Debouncer of the external trigger of the generator, e.g. 500us (old -g; models with a DAC)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "trig_sync",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The external trigger is shared over the daisy chain"
+    },
+    {
+      "path": "clock_sync",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "The clock goes over the daisy chain; null on a model without it"
+    },
+    {
+      "path": "trigger_out",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "What DIO0_N gives out: off, adc or dac"
+    },
+    {
+      "path": "trigger_out_source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "The source selected for DIO0_N (also while off): adc or dac; null if unknown"
+    },
+    {
+      "path": "adc_debounce_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": false,
+      "action": null,
+      "help": "Debouncer of the acquisition trigger"
+    },
+    {
+      "path": "dac_debounce_s",
+      "type": "float",
+      "unit": "s",
+      "nullable": true,
+      "action": null,
+      "help": "Debouncer of the generator trigger; null without a DAC"
+    },
+    {
+      "path": "changed[]",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "The options this call set, in the order they were applied"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 7,
+      "name": "E_UNSUPPORTED",
+      "remedy": "This board model does not have the function: see 'profiles --json'."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "The settings of the daisy chain and the trigger output",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--trig-sync on --trigger-out adc --adc-debounce 2.2us",
+      "help": "As daisy_tool -e=On -o=On -t=ADC -a2.2",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--trigger-out off --json",
+      "help": "DIO0_N no longer gives out a trigger",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--clock-sync on",
+      "help": "The clock over the daisy chain (a model that has it, cables connected)",
+      "runnable_on_mock": false
+    }
+  ]
+}

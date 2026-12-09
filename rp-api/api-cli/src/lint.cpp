@@ -25,7 +25,7 @@ constexpr UnitRule kUnits[] = {
     {"A", "a"},     {"mA", "ma"},   {"W", "w"},     {"Ohm", "ohm"}, {"s", "s"},       {"ms", "ms"},
     {"us", "us"},   {"ns", "ns"},   {"bit", "bits"}, {"B", "bytes"}, {"kB", "kb"},    {"MB", "mb"},
     {"samples", "samples"},         {"%", "pct"},   {"dB", "db"},   {"deg", "deg"},   {"C", "c"},
-    {"ppm", "ppm"},
+    {"ppm", "ppm"}, {"dBm", "dbm"}, {"H", "h"},     {"F", "f"},     {"S", "siemens"},
 };
 
 auto isSnake(const std::string& name) -> bool {

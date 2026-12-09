@@ -665,6 +665,13 @@ int rp_GenSetExtTriggerDebouncerUs(double value);
 int rp_GenGetExtTriggerDebouncerUs(double* value);
 
 /**
+ * Gets the ext. trigger debouncer register of the generator as it is: DAC clocks (20 bits).
+ * @param value Register value.
+ * @return RP_OK; RP_EIPV for a null pointer; RP_NOTS on a model without DAC.
+ */
+int rp_GenGetExtTriggerDebouncerRaw(uint32_t* value);
+
+/**
  * Sets the load mode for the generator output. Only works with Redpitaya 250-12 otherwise returns RP_NOTS
  * @param mode Load mode.
  * @return If the function is successful, the return value is RP_OK.

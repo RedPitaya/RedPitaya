@@ -1,0 +1,51 @@
+# Cases of clicompat.sh for monitor (text mode). Every old form runs the old code unchanged
+# (legacy.cpp); only arguments starting with "--" select the new form. Run as root.
+# No case writes a register or the slow DAC: the factory write forms (ADDR VALUE, ADDR w VALUE)
+# would change the DIO/LED state of the bench board; they are covered by the unit tests.
+# -ams: the readings drift between two runs; compare the columns that do not move
+!ignore ^[0-9]+\s+(Temp|AI|VCC|AO)
+# -c: the clock counter varies by a few Hz between runs
+!ignore ^[0-9]{6,}$
+# the first line of the usage names the build
+!ignore ^[^ ]+ version [0-9]
+# factory and OS forms (production-scripts, getsysinfo.sh, bug_report.sh, resizeDMA.sh, regress)
+-ams
+-c
+-f
+-d
+-n
+-i
+-r
+-ph
+-posc
+-pasg
+-pams
+-pdaisy
+0x40000000
+0x40000004
+0x40000008
+0x40000010
+0x40000014
+0x40000018
+0x4000001C
+0x40000030
+0x40000050
+0x40000054
+0x40000058
+0x40000000-8
+0x40100090
+# odd forms: the old answers stay (no output, 0; a map of the page of address 0)
+(none)
+-ams extra
+-h
+-x
+""
+0x40000000 w
+-pasg_ch1
+-pasg_ch2
+# the new form: expected differences against the old build (it mapped address 0, printed nothing)
+~ --help
+~ --json
+~ -ams --json
+~ --read 0x40000000 4
+~ --versions

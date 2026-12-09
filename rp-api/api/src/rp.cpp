@@ -1125,6 +1125,28 @@ int rp_GetEnableDaisyChainClockSync(bool* state) {
     return ret;
 }
 
+int rp_GetDaisyChainTrigReg(uint32_t* value) {
+    if (value == NULL)
+        return RP_EIPV;
+    std::shared_lock lock(g_initMutex);
+    std::lock_guard lockHP(g_hpMutex);
+    return house_GetExtTriggerReg(value);
+}
+
+int rp_GetDaisyChainClockSyncTxRx(bool* tx, bool* rx) {
+    if (tx == NULL || rx == NULL)
+        return RP_EIPV;
+    std::shared_lock lock(g_initMutex);
+    std::lock_guard lockHP(g_hpMutex);
+    if (!rp_HPGetIsDaisyChainClockAvailableOrDefault())
+        return RP_NOTS;
+    int ret = daisy_GetTXEnable(tx);
+    if (ret != RP_OK) {
+        return ret;
+    }
+    return daisy_GetRXEnable(rx);
+}
+
 int rp_SetDpinEnableTrigOutput(bool enable) {
     std::shared_lock lock(g_initMutex);
     std::lock_guard lockHP(g_hpMutex);
@@ -2570,6 +2592,14 @@ int rp_AcqGetExtTriggerDebouncerUs(double* value) {
     return acq_GetExtTriggerDebouncerUs(value);
 }
 
+int rp_AcqGetExtTriggerDebouncerRaw(uint32_t* value) {
+    if (value == NULL)
+        return RP_EIPV;
+    std::shared_lock lock(g_initMutex);
+    std::lock_guard lockACQ(g_acqMutex);
+    return osc_GetExtTriggerDebouncer(value);
+}
+
 int rp_AcqSetSplitTrigger(bool enable) {
     if (rp_HPGetFastADCIsSplitTriggerOrDefault()) {
         std::shared_lock lock(g_initMutex);
@@ -3177,6 +3207,16 @@ int rp_GenGetExtTriggerDebouncerUs(double* value) {
     std::shared_lock lock(g_initMutex);
     std::lock_guard lockGEN(g_genMutex);
     return gen_GetExtTriggerDebouncerUs(value);
+}
+
+int rp_GenGetExtTriggerDebouncerRaw(uint32_t* value) {
+    if (value == NULL)
+        return RP_EIPV;
+    if (!rp_HPIsFastDAC_PresentOrDefault())
+        return RP_NOTS;
+    std::shared_lock lock(g_initMutex);
+    std::lock_guard lockGEN(g_genMutex);
+    return generate_GetTriggerDebouncer(value);
 }
 
 int rp_GenSetLoadMode(rp_channel_t channel, rp_gen_load_mode_t mode) {

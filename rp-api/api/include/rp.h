@@ -432,6 +432,24 @@ int rp_SetEnableDaisyChainClockSync(bool enable);
  */
 int rp_GetEnableDaisyChainClockSync(bool* state);
 
+/**
+ * Reads the whole external trigger register of the housekeeping block (0x40001000), reserved
+ * bits included: bit 0 trigger sync over the daisy chain, bit 1 DIO0_N trigger output, bit 2 the
+ * source of the trigger output (0 ADC, 1 DAC).
+ * @param value Register value.
+ * @return RP_OK; RP_EIPV for a null pointer; RP_NOTS for an unknown housekeeping version.
+ */
+int rp_GetDaisyChainTrigReg(uint32_t* value);
+
+/**
+ * Reads the transmitter and receiver enable bits of the daisy chain clock sync separately
+ * (rp_GetEnableDaisyChainClockSync returns both of them ANDed).
+ * @param tx Transmitter enable bit.
+ * @param rx Receiver enable bit.
+ * @return RP_OK; RP_EIPV for a null pointer; RP_NOTS on a model without daisy chain clock sync.
+ */
+int rp_GetDaisyChainClockSyncTxRx(bool* tx, bool* rx);
+
 ///@}
 
 /** @name Analog Inputs/Outputs

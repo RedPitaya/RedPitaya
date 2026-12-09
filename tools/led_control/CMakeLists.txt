@@ -9,6 +9,20 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
 
 project(led_control)
 
+option(BUILD_UNIT_TESTS "Build and run the unit tests (host only)" OFF)
+
+## On the board (ARM) the tool itself is built. On the build host only its unit tests are built
+## (against fakes of rp_hw/librp).
+if(NOT ${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm")
+    if(BUILD_UNIT_TESTS AND NOT CMAKE_CROSSCOMPILING)
+        enable_testing()
+        add_subdirectory(tests)
+    else()
+        message(STATUS "led_control: nothing to build on ${CMAKE_SYSTEM_PROCESSOR} without BUILD_UNIT_TESTS")
+    endif()
+    return()
+endif()
+
 if(NOT DEFINED INSTALL_DIR)
     message(FATAL_ERROR,"Installation path not set.")
 endif()
@@ -53,7 +67,8 @@ include_directories(${INSTALL_DIR}/include)
 file(GLOB SOURCES "src/*.cpp")
 file(GLOB RP_HEADERS "src/*.h")
 
-add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC)
+# -Wno-psabi: GCC notes about the ARM ABI change of GCC 7.1 (rp-cli JSON templates), as in dio
+add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC -Wno-psabi)
 add_compile_definitions(ARCH_ARM)
 add_compile_options($<$<CONFIG:Debug>:-DTRACE_ENABLE>)
 add_compile_options(-Wall -Wpedantic -Wextra -DVERSION=${VERSION} -DREVISION=${REVISION} $<$<CONFIG:Debug>:-g3> $<$<CONFIG:Release>:-Os>  -ffunction-sections -fdata-sections)
@@ -62,6 +77,9 @@ add_compile_options(-Wall -Wpedantic -Wextra -DVERSION=${VERSION} -DREVISION=${R
 add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_directories(${PROJECT_NAME} PRIVATE ${INSTALL_DIR}/lib)
+
+# rp-cli-board: the board model, the lease, the locks; rp-cli-core: option table, JSON output (rp-api/api-cli)
+target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-board rp-cli-core)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE rp-hw-profiles rp-hw i2c m stdc++ pthread)
 

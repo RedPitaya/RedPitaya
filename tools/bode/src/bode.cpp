@@ -29,6 +29,7 @@
 
 #include "bodeApp.h"
 #include "common/version.h"
+#include "legacy.h"
 #include "rp.h"
 
 const char* g_argv0 = NULL;  // Program name
@@ -71,8 +72,8 @@ void usage() {
     fprintf(stderr, format, VERSION_STR, __TIMESTAMP__, g_argv0, g_argv0);
 }
 
-/** Bode analyzer */
-int main(int argc, char* argv[]) {
+/** Bode analyzer: the positional form, unchanged (main.cpp chooses the form) */
+int legacyMain(int argc, char* argv[]) {
 
     bool calibMode = false;
     unsigned int ch = 0;

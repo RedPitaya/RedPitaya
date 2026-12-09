@@ -1,0 +1,771 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "monitor",
+  "version": "",
+  "revision": "",
+  "summary": "Read the analog monitoring (XADC) and the board identity, set the slow DAC, read and write FPGA registers.",
+  "description": "Every old command line (no argument starting with --) runs the old code unchanged: monitor ADDR, ADDR-COUNT, ADDR VALUE, ADDR w VALUE, -ams, -ams_graph, -sdac, -c, -f, -d, -n, -i, -ph, -posc, -pasg, -pasg_ch1, -pasg_ch2, -pams, -pdaisy, -r; the factory test scripts and the OS scripts read their output, and their exit codes stay as they were. An argument starting with -- selects the new form: the long names of the actions, --read and --write for the registers, --json, --describe, --help. The old single-dash names work there too (-ams --json). --read and --write take a 4-byte aligned address and stay inside one 4 KiB page; monitor does not check who else uses the FPGA.",
+  "model": {
+    "id": 7,
+    "name": "STEMlab 125-14-Z7020 LN v1.1"
+  },
+  "actions": [
+    {
+      "name": "ams",
+      "forms": [
+        "-ams",
+        "--ams"
+      ],
+      "kind": "read",
+      "default": true,
+      "help": "Read the analog mixed signals: the Zynq temperature, the slow analog inputs, the supply voltages (XADC), the slow analog outputs",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "ams_graph",
+      "forms": [
+        "-ams_graph",
+        "--ams-graph"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Show the AMS readings as live gauges until Ctrl+C (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "sdac",
+      "forms": [
+        "-sdac",
+        "--sdac"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Set the slow analog outputs",
+      "args": [
+        {
+          "name": "voltage",
+          "type": "float",
+          "required": false,
+          "variadic": true,
+          "minimum": 0,
+          "maximum": 1.8,
+          "enum": null,
+          "help": "AOUT0 [AOUT1 [AOUT2 [AOUT3]]] in V, from AOUT0 on"
+        }
+      ],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "clock",
+      "forms": [
+        "-c",
+        "--clock"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Measure the clock of the FPGA (Hz)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "fpga",
+      "forms": [
+        "-f",
+        "--fpga"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the FPGA configuration name of the model",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "dts",
+      "forms": [
+        "-d",
+        "--dts"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the device tree name of the FPGA configuration",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "name",
+      "forms": [
+        "-n",
+        "--name"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the model name",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "id",
+      "forms": [
+        "-i",
+        "--id"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the model id",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "versions",
+      "forms": [
+        "--versions"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "The versions of the ecosystem, the OS, the FPGA configuration and the model (JSON or text)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "print_house",
+      "forms": [
+        "-ph",
+        "--print-house"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the registers of the housekeeping block (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "print_osc",
+      "forms": [
+        "-posc",
+        "--print-osc"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the registers of the oscilloscope (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "print_asg",
+      "forms": [
+        "-pasg",
+        "--print-asg"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the registers of the arbitrary signal generator (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "print_asg_ch1",
+      "forms": [
+        "-pasg_ch1",
+        "--print-asg-ch1"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the signal buffer of generator channel 1 (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "print_asg_ch2",
+      "forms": [
+        "-pasg_ch2",
+        "--print-asg-ch2"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the signal buffer of generator channel 2 (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "print_ams",
+      "forms": [
+        "-pams",
+        "--print-ams"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the registers of the analog mixed signals block (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "print_daisy",
+      "forms": [
+        "-pdaisy",
+        "--print-daisy"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the registers of the daisy chain block (no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "reserved",
+      "forms": [
+        "-r",
+        "--reserved"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Show the memory reserved for DMA",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "read",
+      "forms": [
+        "--read"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Read 32-bit registers (the old 'monitor ADDR' and 'monitor ADDR-COUNT')",
+      "args": [
+        {
+          "name": "address",
+          "type": "uint",
+          "required": true,
+          "variadic": false,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "enum": null,
+          "help": "Physical address, 4-byte aligned (0x40000000)"
+        },
+        {
+          "name": "count",
+          "type": "uint",
+          "required": false,
+          "variadic": false,
+          "minimum": 1,
+          "maximum": 1024,
+          "enum": null,
+          "help": "32-bit words from the address on (1 by default), within its 4 KiB page"
+        }
+      ],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "write",
+      "forms": [
+        "--write"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Write a 32-bit register (the old 'monitor ADDR VALUE'); any address of the physical memory, no check",
+      "args": [
+        {
+          "name": "address",
+          "type": "uint",
+          "required": true,
+          "variadic": false,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "enum": null,
+          "help": "Physical address, 4-byte aligned"
+        },
+        {
+          "name": "value",
+          "type": "uint",
+          "required": true,
+          "variadic": false,
+          "minimum": 0,
+          "maximum": 4294967295,
+          "enum": null,
+          "help": "The 32-bit word (0x1F or decimal)"
+        }
+      ],
+      "options": [],
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "channels[].id",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "ams",
+      "help": "The #ID column of -ams"
+    },
+    {
+      "path": "channels[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "ams",
+      "help": "temp, ai0..ai4, vccpint, vccpaux, vccbram, vccint, vccaux, vccddr, ao0..ao3"
+    },
+    {
+      "path": "channels[].description",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "ams",
+      "help": "The Desc column of -ams: the name and the nominal value, e.g. VCCDDR(1V5)"
+    },
+    {
+      "path": "channels[].value",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "ams",
+      "help": "The reading in the unit of the channel; null if it could not be read"
+    },
+    {
+      "path": "channels[].unit",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "ams",
+      "help": "C for temp, V for the others"
+    },
+    {
+      "path": "channels[].raw",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "ams",
+      "help": "The converter code; null if it could not be read"
+    },
+    {
+      "path": "channels[].ok",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "ams",
+      "help": "The reading succeeded (the ERROR of -ams otherwise)"
+    },
+    {
+      "path": "frequency_hz",
+      "type": "uint",
+      "unit": "Hz",
+      "nullable": false,
+      "action": "clock",
+      "help": "The clock the FPGA counts (the frequency meter of the housekeeping block)"
+    },
+    {
+      "path": "start",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "reserved",
+      "help": "First address of the memory reserved for DMA"
+    },
+    {
+      "path": "end",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "reserved",
+      "help": "The address after the last one"
+    },
+    {
+      "path": "size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "reserved",
+      "help": "Its size"
+    },
+    {
+      "path": "fpga",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "fpga",
+      "help": "FPGA configuration name of the model (the directory of its bitstreams)"
+    },
+    {
+      "path": "dts",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "dts",
+      "help": "Device tree name of the FPGA configuration"
+    },
+    {
+      "path": "name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "name",
+      "help": "Model name"
+    },
+    {
+      "path": "model_id",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "id",
+      "help": "Model id (the enum of the hardware profiles)"
+    },
+    {
+      "path": "tool",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "versions",
+      "help": "VERSION-REVISION of this build of monitor"
+    },
+    {
+      "path": "ecosystem",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "versions",
+      "help": "Version of the ecosystem (/opt/redpitaya/version.txt)"
+    },
+    {
+      "path": "ecosystem_build",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "versions",
+      "help": "Build of the ecosystem"
+    },
+    {
+      "path": "os",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "versions",
+      "help": "Version of the OS image (/root/.version)"
+    },
+    {
+      "path": "fpga",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "versions",
+      "help": "FPGA configuration name of the model"
+    },
+    {
+      "path": "dts",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "versions",
+      "help": "Device tree name of the FPGA configuration"
+    },
+    {
+      "path": "model_name",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "versions",
+      "help": "Model name"
+    },
+    {
+      "path": "model_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "versions",
+      "help": "Model id"
+    },
+    {
+      "path": "outputs[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "sdac",
+      "help": "AOUT0 .."
+    },
+    {
+      "path": "outputs[].value_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "sdac",
+      "help": "The voltage it was set to"
+    },
+    {
+      "path": "registers[].address",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Physical address"
+    },
+    {
+      "path": "registers[].value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "The 32-bit word read there"
+    },
+    {
+      "path": "address",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Physical address"
+    },
+    {
+      "path": "value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "The 32-bit word written there"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "The AMS readings (temperature, supplies, slow analog inputs and outputs) as JSON",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-ams",
+      "help": "The same as the old table (the factory scripts read it)",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--clock --json",
+      "help": "The FPGA clock as measured by the FPGA",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--versions --json",
+      "help": "Ecosystem, OS, FPGA configuration and model",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--read 0x40000000 4 --json",
+      "help": "Four registers of the housekeeping block from its id register on",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--sdac 0.5 1.2",
+      "help": "AOUT0 to 0.5 V and AOUT1 to 1.2 V",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--write 0x40000030 0x0F",
+      "help": "Turn LED0..LED3 on through the housekeeping register",
+      "runnable_on_mock": false
+    }
+  ]
+}

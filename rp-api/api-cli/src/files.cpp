@@ -120,6 +120,8 @@ auto formatName(Format format) -> const char* {
             return "rle";
         case Format::Vcd:
             return "vcd";
+        case Format::BinFreq:
+            return "bin_freq";
     }
     return "?";
 }
@@ -190,10 +192,13 @@ auto lower(std::string s) -> std::string {
     return s;
 }
 
+// the file extension of a format: bin_freq is a BIN file
+auto extensionOf(Format f) -> std::string { return f == Format::BinFreq ? ".bin" : std::string(".") + formatName(f); }
+
 auto formatOfExtension(const std::string& path, const std::vector<Format>& formats) -> std::optional<Format> {
     const std::string ext = lower(fs::path(path).extension().string());
     for (const Format f : formats) {
-        if (ext == std::string(".") + formatName(f)) {
+        if (ext == extensionOf(f)) {
             return f;
         }
     }
@@ -260,7 +265,7 @@ auto outputTarget(const Values& values, const OutputDecl& decl) -> std::optional
     const auto byExt = formatOfExtension(t.path, decl.formats);
     if (!formatGiven) {
         t.format = byExt.value_or(decl.formats.front());
-    } else if (!fs::path(t.path).extension().empty() && byExt && *byExt != t.format) {
+    } else if (!fs::path(t.path).extension().empty() && byExt && extensionOf(*byExt) != extensionOf(t.format)) {
         fail(Exit::Param, std::string("--out ") + out + " has the extension of " + formatName(*byExt) + ", --format is " + formatName(t.format),
              obj({{"option", "format"}, {"value", formatName(t.format)}}), "make the extension and --format agree");
     }

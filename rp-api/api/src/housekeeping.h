@@ -236,6 +236,9 @@ int house_SetSourceTrigOutput(rp_outTiggerMode_t mode);
 
 int house_GetSourceTrigOutput(rp_outTiggerMode_t* mode);
 
+// The whole external trigger register (0x1000), reserved bits included
+int house_GetExtTriggerReg(uint32_t* value);
+
 int house_SetCANModeEnable(bool _enable);
 
 int house_GetCANModeEnable(bool* _enable);

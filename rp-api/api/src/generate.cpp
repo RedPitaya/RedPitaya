@@ -923,6 +923,9 @@ int generate_SetTriggerDebouncer(uint32_t value) {
 }
 
 int generate_GetTriggerDebouncer(uint32_t* value) {
+    if (generate == NULL) {
+        return RP_EMMD;
+    }
     *value = generate->trig_dbc;
     cmn_Debug("[generate_GetTriggerDebouncer] osc_reg.trig_dbc_t -> 0x%X", *value);
     return RP_OK;

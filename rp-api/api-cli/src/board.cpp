@@ -179,6 +179,7 @@ auto factsJson(const BoardFacts& f) -> Json {
     j["dac_load_50ohm"] = f.dacLoad50Ohm;
     j["gen_min_hz"] = f.genMinHz;
     j["gen_max_hz"] = f.genMaxHz;
+    j["spectrum_max_hz"] = f.spectrumMaxHz;
     j["ext_trigger_level"] = f.extTriggerLevel;
     j["ext_trigger_full_scale_v"] = floatToDouble(f.extTriggerFullScaleV);
     j["ext_trigger_signed"] = f.extTriggerSigned;

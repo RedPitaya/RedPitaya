@@ -1194,6 +1194,13 @@ int rp_AcqSetExtTriggerDebouncerUs(double value);
 int rp_AcqGetExtTriggerDebouncerUs(double* value);
 
 /**
+ * Gets the ext. trigger debouncer register of the acquisition as it is: ADC clocks (20 bits).
+ * @param value Register value.
+ * @return RP_OK; RP_EIPV for a null pointer; RP_EMMD if the registers are not mapped.
+ */
+int rp_AcqGetExtTriggerDebouncerRaw(uint32_t* value);
+
+/**
 * Sets the AC / DC modes for input.
 * Only works with Redpitaya 250-12 otherwise returns RP_NOTS
 * @param channel Channel A or B.

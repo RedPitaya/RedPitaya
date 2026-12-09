@@ -1,0 +1,341 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "led_control",
+  "version": "",
+  "revision": "",
+  "summary": "The system LEDs: SD card activity (MMC), heartbeat (HB), Ethernet connector (ETH): read, turn on or off.",
+  "description": "Every board model has the same three LEDs; the user LEDs LED0..LED7 are set with dio. An LED that is on shows its function (SD card activity, heartbeat, Ethernet link and activity); off, it stays dark until it is turned on again or the board reboots. The old form (-y, -r, -e with =On or =Off, -z, -f) works as before, by the old code: its output and exit codes do not change (the OS, the web server and the production scripts read them). An argument that starts with -- selects the named form. On a board with the E3 extension module connected, turning HB off reboots the board (the module resets it when the heartbeat stops): refused without --force.",
+  "model": null,
+  "actions": [
+    {
+      "name": "get",
+      "forms": [
+        "--get"
+      ],
+      "kind": "read",
+      "default": true,
+      "help": "Read the LEDs: on (showing their function) or off",
+      "args": [
+        {
+          "name": "led",
+          "type": "enum",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "MMC",
+            "HB",
+            "ETH"
+          ],
+          "help": "LEDs to read (all by default)"
+        }
+      ],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "set",
+      "forms": [
+        "--set"
+      ],
+      "kind": "configure",
+      "default": false,
+      "help": "Turn LEDs on or off; the state after the change is returned",
+      "args": [
+        {
+          "name": "led",
+          "type": "key_value",
+          "required": false,
+          "variadic": true,
+          "minimum": null,
+          "maximum": null,
+          "enum": [
+            "MMC",
+            "HB",
+            "ETH"
+          ],
+          "help": "LED=on|off (also 1|0)"
+        }
+      ],
+      "options": [
+        "force"
+      ],
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "force",
+      "forms": [
+        "--force"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "destructive",
+      "group": null,
+      "standard": false,
+      "help": "Turn HB off also with the E3 extension module connected: the module then reboots the board (old -f)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "leds[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "get",
+      "help": "MMC (LED8, yellow), HB (LED9, red) or ETH (the Ethernet connector)"
+    },
+    {
+      "path": "leds[].enabled",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "get",
+      "help": "The LED shows its function (SD card activity, heartbeat, link and activity); false: it stays dark"
+    },
+    {
+      "path": "leds[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "set",
+      "help": "MMC (LED8, yellow), HB (LED9, red) or ETH (the Ethernet connector)"
+    },
+    {
+      "path": "leds[].enabled",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "set",
+      "help": "The LED shows its function (SD card activity, heartbeat, link and activity); false: it stays dark"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "Every LED: on or off",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--get HB",
+      "help": "Is the heartbeat LED on",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--set MMC=off HB=off ETH=off",
+      "help": "Every LED dark (as led_control -y=Off -r=Off -e=Off)",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--set ETH=on --json",
+      "help": "The LEDs of the Ethernet connector on again",
+      "runnable_on_mock": true
+    }
+  ]
+}

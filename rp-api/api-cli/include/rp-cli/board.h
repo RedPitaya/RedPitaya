@@ -60,6 +60,7 @@ struct BoardFacts {
     bool dacLoad50Ohm = false;
     uint32_t genMinHz = 0;  // the frequency range the applications offer (not a limit of librp)
     uint32_t genMaxHz = 0;
+    uint32_t spectrumMaxHz = 0;  // the highest frequency of the spectrum analyzer (rp_HPGetSpectrumFastADCSpeedHz)
 
     bool extTriggerLevel = false;
     float extTriggerFullScaleV = 0;
