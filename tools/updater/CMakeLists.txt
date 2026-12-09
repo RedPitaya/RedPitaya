@@ -10,6 +10,26 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
 
 project(updater)
 
+option(BUILD_UNIT_TESTS "Build and run the unit tests of the rp-cli side (host only)" OFF)
+
+## On the board (ARM) the tool itself is built. On the build host only the unit tests of the option
+## table, the router and the JSON listings are built, with a fake of the updater library.
+if(${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm")
+    set(UPDATER_BUILD_TOOL ON)
+else()
+    set(UPDATER_BUILD_TOOL OFF)
+endif()
+
+if(NOT UPDATER_BUILD_TOOL)
+    if(BUILD_UNIT_TESTS AND NOT CMAKE_CROSSCOMPILING)
+        enable_testing()
+        add_subdirectory(tests)
+    else()
+        message(STATUS "updater: nothing to build on ${CMAKE_SYSTEM_PROCESSOR} without BUILD_UNIT_TESTS")
+    endif()
+    return()
+endif()
+
 if(NOT DEFINED INSTALL_DIR)
     message(FATAL_ERROR,"Installation path not set.")
 endif()
@@ -55,7 +75,8 @@ include_directories(${INSTALL_DIR}/include/common)
 file(GLOB SOURCES "src/*.cpp")
 file(GLOB RP_HEADERS "src/*.h")
 
-add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC)
+# -Wno-psabi: GCC notes about the ARM ABI change of GCC 7.1 (rp-cli JSON templates), as in profiles
+add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC -Wno-psabi)
 add_compile_definitions(ARCH_ARM)
 add_compile_options($<$<CONFIG:Debug>:-DTRACE_ENABLE>)
 add_compile_options(-Wall -Wpedantic -Wextra -Wno-unused-parameter -Wno-unused-result -DVERSION=${VERSION} -DREVISION=${REVISION} $<$<CONFIG:Debug>:-g3> $<$<CONFIG:Release>:-Os>  -ffunction-sections -fdata-sections)
@@ -65,7 +86,9 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 target_link_directories(${PROJECT_NAME} PRIVATE ${INSTALL_DIR}/lib ${INSTALL_DIR}/lib/web)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE -l:librp-updater.a -l:librp-websocket.a -lzip -lssl -lcrypto -lcurl -lm pthread)
+# rp-cli-core (option table, JSON output, exit codes; rp-api/api-cli) is static like the other two:
+# no new shared library under /opt/redpitaya/lib, which an install replaces while the updater runs
+target_link_libraries(${PROJECT_NAME} PRIVATE -l:librp-updater.a -l:librp-websocket.a -l:librp-cli-core.a -lzip -lssl -lcrypto -lcurl -lm pthread)
 
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${INSTALL_DIR}/bin)
 

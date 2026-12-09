@@ -1,0 +1,2733 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "calib",
+  "version": "",
+  "revision": "",
+  "summary": "Read the calibration of the fast ADC and DAC in the EEPROM: values, layout and where they come from.",
+  "description": "The EEPROM holds two zones: the user zone, which librp loads, and the factory zone written at production. read compares them with each other and with the defaults of the model and tells per set and channel where the values come from. The old forms (-r, -rv, -rf, -u, -fu, -rb, -s FILE, -w, -wb, -d, -i, -o with their modifiers) run as before, without a confirmation: the factory scripts use them. The new form is used when an argument starts with \"--\"; its destructive actions need --yes and run the same old code. Needs root (the EEPROM).",
+  "model": {
+    "id": 25,
+    "name": "STEMlab 125-14 LL v1.1"
+  },
+  "actions": [
+    {
+      "name": "read",
+      "forms": [
+        "--read",
+        "-r",
+        "-u"
+      ],
+      "kind": "read",
+      "default": true,
+      "help": "Show the calibration of the user zone (--factory: of the factory zone), both zones and the source of every set",
+      "args": [],
+      "options": [
+        "factory"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "backup",
+      "forms": [
+        "--backup"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Save the user zone (--factory: the factory zone) to the file --out, as the old -rb: MD5, model, MAC, time and the raw zone; restore writes it back",
+      "args": [],
+      "options": [
+        "factory",
+        "out",
+        "force",
+        "sha256",
+        "format"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "backup_info",
+      "forms": [
+        "--backup-info"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Show the header of a backup file and check its MD5, as the old -s FILE; does not read the EEPROM",
+      "args": [
+        {
+          "name": "file",
+          "type": "path",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": null,
+          "help": "A backup file made by --backup or the old -rb"
+        }
+      ],
+      "options": null,
+      "deprecated": null
+    },
+    {
+      "name": "write",
+      "forms": [
+        "--write"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Write calibration values read from stdin, as the old -w: VALUE... in the old layout, ID VALUE... with --new_format",
+      "args": [],
+      "options": [
+        "factory",
+        "new_format",
+        "modify",
+        "yes"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "restore",
+      "forms": [
+        "--restore"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Write a backup made by --backup or the old -rb (stdin) after checking its model, MAC and MD5, as the old -wb",
+      "args": [],
+      "options": [
+        "factory",
+        "yes"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "factory_reset",
+      "forms": [
+        "--factory-reset"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Copy the factory zone into the user zone, as the old -d (--new_format: convert to the universal layout, -dn)",
+      "args": [],
+      "options": [
+        "new_format",
+        "yes"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "defaults",
+      "forms": [
+        "--defaults"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Write the defaults of the model (no calibration), as the old -i",
+      "args": [],
+      "options": [
+        "factory",
+        "new_format",
+        "filter_zero",
+        "format_version",
+        "yes"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "to_old",
+      "forms": [
+        "--to-old"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Convert the user zone to the old layout of the model (ecosystems 0.98..1.04), as the old -o",
+      "args": [],
+      "options": [
+        "yes"
+      ],
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "out",
+      "forms": [
+        "--out"
+      ],
+      "type": "path",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Write the data to this file on the board (whole or not at all), or send it to a host: tcp://HOST:PORT. Without it the result has only the summary",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "format",
+      "forms": [
+        "--format"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "bin"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Format of --out (bin); by default from the extension, else bin",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "force",
+      "forms": [
+        "--force"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Output",
+      "standard": false,
+      "help": "Replace a file that is there",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "sha256",
+      "forms": [
+        "--sha256"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": false,
+      "help": "Compute the SHA-256 of the data (files[].sha256; slower: 38 MB/s on the board)",
+      "deprecated": null,
+      "requires": [
+        "out"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "factory",
+      "forms": [
+        "-f",
+        "--factory"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "The factory zone instead of the user zone (old -f)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "new_format",
+      "forms": [
+        "--new_format",
+        "--new-format"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "The universal layout (old -n)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "modify",
+      "forms": [
+        "--modify"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Change only the parameters given as ID VALUE and keep the others (old -m)",
+      "deprecated": null,
+      "requires": [
+        "new_format"
+      ],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "filter_zero",
+      "forms": [
+        "--filter_zero",
+        "--filter-zero"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Defaults with the ADC filter of the FPGA disabled (old -e)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "format_version",
+      "forms": [
+        "--format_version",
+        "--format-version"
+      ],
+      "type": "uint",
+      "unit": null,
+      "minimum": 5,
+      "maximum": 6,
+      "enum": null,
+      "default": 6,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Universal layout of the defaults: 5 calibration in the API, 6 in the FPGA (old -5, -6)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "yes",
+      "forms": [
+        "--yes"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "destructive",
+      "group": null,
+      "standard": false,
+      "help": "Confirm a destructive action: without it write, restore, factory_reset, defaults and to_old end with E_PARAM",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "The file on the board (absolute path) or tcp://HOST:PORT; files is empty without --out"
+    },
+    {
+      "path": "files[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "bin (the BIN stream file of rpsa_client) or csv"
+    },
+    {
+      "path": "files[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "backup",
+      "help": "Bytes written or sent"
+    },
+    {
+      "path": "files[].sha256",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "SHA-256 of the bytes, 64 hex digits (as sha256sum); null without --sha256"
+    },
+    {
+      "path": "model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Board model (hw-profiles)"
+    },
+    {
+      "path": "zone",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "The zone of the EEPROM the sets[] come from: user (what librp loads) or factory"
+    },
+    {
+      "path": "source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Where the values of the zone come from: factory (as in the factory zone), user (changed after the factory), default (the defaults of the model: no calibration), mixed (some sets factory, some default)"
+    },
+    {
+      "path": "in_use",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "librp applies the values of this zone; false for the factory zone and for a user zone librp rejects (it then applies the defaults)"
+    },
+    {
+      "path": "same_as_factory",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "The user zone holds the same bytes as the factory zone; null when one can not be read"
+    },
+    {
+      "path": "zones[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "user or factory"
+    },
+    {
+      "path": "zones[].readable",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "The zone could be read"
+    },
+    {
+      "path": "zones[].format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Layout of the data (dataStructureId): 1..4 old per-model layouts, 5 and 6 universal"
+    },
+    {
+      "path": "zones[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Name of the layout: v1_125_14, v2_250_12, v3_125_14_4ch, v4_122_16, v5_universal, v6_universal_fpga; null: unknown"
+    },
+    {
+      "path": "zones[].write_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "The counter of writes (wpCheck), 0..255"
+    },
+    {
+      "path": "zones[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "read",
+      "help": "Bytes of calibration data in the zone"
+    },
+    {
+      "path": "zones[].timestamp",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "When it was written (universal layouts), UTC ISO 8601"
+    },
+    {
+      "path": "zones[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Commit of the software that wrote it (universal layouts), hex"
+    },
+    {
+      "path": "zones[].broken",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "The data is not a valid calibration (unknown layout, missing parameters)"
+    },
+    {
+      "path": "zones[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Source of the zone as \"source\" above; null when it can not be read"
+    },
+    {
+      "path": "zones[].params[].id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Id of a universal parameter; null in the old layouts"
+    },
+    {
+      "path": "zones[].params[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Name of the stored parameter"
+    },
+    {
+      "path": "zones[].params[].value",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Stored value (raw, as calib -rv prints it)"
+    },
+    {
+      "path": "sets[].set",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "adc_lv (1:1 input), adc_hv (1:20), adc_lv_ac, adc_hv_ac (AC coupling), dac_x1, dac_x5 (output gain)"
+    },
+    {
+      "path": "sets[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Channel, from 1"
+    },
+    {
+      "path": "sets[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Gain correction (1.0: none)"
+    },
+    {
+      "path": "sets[].offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Offset correction in ADC or DAC codes"
+    },
+    {
+      "path": "sets[].base_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "read",
+      "help": "Base of the stored gain value"
+    },
+    {
+      "path": "sets[].calib_value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Stored gain value (gain * base)"
+    },
+    {
+      "path": "sets[].filter_aa",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Coefficient AA of the equalization filter in the FPGA; null: no filter"
+    },
+    {
+      "path": "sets[].filter_bb",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Coefficient BB of the filter"
+    },
+    {
+      "path": "sets[].filter_pp",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Coefficient PP of the filter"
+    },
+    {
+      "path": "sets[].filter_kk",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Coefficient KK of the filter"
+    },
+    {
+      "path": "sets[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "factory, user or default (see \"source\")"
+    },
+    {
+      "path": "sets[].factory_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Gain in the factory zone; null when it has none"
+    },
+    {
+      "path": "sets[].factory_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "read",
+      "help": "Offset in the factory zone"
+    },
+    {
+      "path": "sets[].default_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Default gain of the model"
+    },
+    {
+      "path": "sets[].default_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "read",
+      "help": "Default offset of the model"
+    },
+    {
+      "path": "model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Board model (hw-profiles)"
+    },
+    {
+      "path": "zone",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "The zone of the EEPROM the sets[] come from: user (what librp loads) or factory"
+    },
+    {
+      "path": "source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Where the values of the zone come from: factory (as in the factory zone), user (changed after the factory), default (the defaults of the model: no calibration), mixed (some sets factory, some default)"
+    },
+    {
+      "path": "in_use",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "librp applies the values of this zone; false for the factory zone and for a user zone librp rejects (it then applies the defaults)"
+    },
+    {
+      "path": "same_as_factory",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "The user zone holds the same bytes as the factory zone; null when one can not be read"
+    },
+    {
+      "path": "zones[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "user or factory"
+    },
+    {
+      "path": "zones[].readable",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "The zone could be read"
+    },
+    {
+      "path": "zones[].format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Layout of the data (dataStructureId): 1..4 old per-model layouts, 5 and 6 universal"
+    },
+    {
+      "path": "zones[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Name of the layout: v1_125_14, v2_250_12, v3_125_14_4ch, v4_122_16, v5_universal, v6_universal_fpga; null: unknown"
+    },
+    {
+      "path": "zones[].write_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "The counter of writes (wpCheck), 0..255"
+    },
+    {
+      "path": "zones[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "backup",
+      "help": "Bytes of calibration data in the zone"
+    },
+    {
+      "path": "zones[].timestamp",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "When it was written (universal layouts), UTC ISO 8601"
+    },
+    {
+      "path": "zones[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Commit of the software that wrote it (universal layouts), hex"
+    },
+    {
+      "path": "zones[].broken",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "The data is not a valid calibration (unknown layout, missing parameters)"
+    },
+    {
+      "path": "zones[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Source of the zone as \"source\" above; null when it can not be read"
+    },
+    {
+      "path": "zones[].params[].id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Id of a universal parameter; null in the old layouts"
+    },
+    {
+      "path": "zones[].params[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Name of the stored parameter"
+    },
+    {
+      "path": "zones[].params[].value",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Stored value (raw, as calib -rv prints it)"
+    },
+    {
+      "path": "sets[].set",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "adc_lv (1:1 input), adc_hv (1:20), adc_lv_ac, adc_hv_ac (AC coupling), dac_x1, dac_x5 (output gain)"
+    },
+    {
+      "path": "sets[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Channel, from 1"
+    },
+    {
+      "path": "sets[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Gain correction (1.0: none)"
+    },
+    {
+      "path": "sets[].offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Offset correction in ADC or DAC codes"
+    },
+    {
+      "path": "sets[].base_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "backup",
+      "help": "Base of the stored gain value"
+    },
+    {
+      "path": "sets[].calib_value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Stored gain value (gain * base)"
+    },
+    {
+      "path": "sets[].filter_aa",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Coefficient AA of the equalization filter in the FPGA; null: no filter"
+    },
+    {
+      "path": "sets[].filter_bb",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Coefficient BB of the filter"
+    },
+    {
+      "path": "sets[].filter_pp",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Coefficient PP of the filter"
+    },
+    {
+      "path": "sets[].filter_kk",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Coefficient KK of the filter"
+    },
+    {
+      "path": "sets[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "factory, user or default (see \"source\")"
+    },
+    {
+      "path": "sets[].factory_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Gain in the factory zone; null when it has none"
+    },
+    {
+      "path": "sets[].factory_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Offset in the factory zone"
+    },
+    {
+      "path": "sets[].default_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Default gain of the model"
+    },
+    {
+      "path": "sets[].default_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Default offset of the model"
+    },
+    {
+      "path": "model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Board model (hw-profiles)"
+    },
+    {
+      "path": "zone",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "The zone of the EEPROM the sets[] come from: user (what librp loads) or factory"
+    },
+    {
+      "path": "source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Where the values of the zone come from: factory (as in the factory zone), user (changed after the factory), default (the defaults of the model: no calibration), mixed (some sets factory, some default)"
+    },
+    {
+      "path": "in_use",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "librp applies the values of this zone; false for the factory zone and for a user zone librp rejects (it then applies the defaults)"
+    },
+    {
+      "path": "same_as_factory",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "The user zone holds the same bytes as the factory zone; null when one can not be read"
+    },
+    {
+      "path": "zones[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "user or factory"
+    },
+    {
+      "path": "zones[].readable",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "The zone could be read"
+    },
+    {
+      "path": "zones[].format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Layout of the data (dataStructureId): 1..4 old per-model layouts, 5 and 6 universal"
+    },
+    {
+      "path": "zones[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Name of the layout: v1_125_14, v2_250_12, v3_125_14_4ch, v4_122_16, v5_universal, v6_universal_fpga; null: unknown"
+    },
+    {
+      "path": "zones[].write_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "The counter of writes (wpCheck), 0..255"
+    },
+    {
+      "path": "zones[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "write",
+      "help": "Bytes of calibration data in the zone"
+    },
+    {
+      "path": "zones[].timestamp",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "When it was written (universal layouts), UTC ISO 8601"
+    },
+    {
+      "path": "zones[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Commit of the software that wrote it (universal layouts), hex"
+    },
+    {
+      "path": "zones[].broken",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "The data is not a valid calibration (unknown layout, missing parameters)"
+    },
+    {
+      "path": "zones[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Source of the zone as \"source\" above; null when it can not be read"
+    },
+    {
+      "path": "zones[].params[].id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Id of a universal parameter; null in the old layouts"
+    },
+    {
+      "path": "zones[].params[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Name of the stored parameter"
+    },
+    {
+      "path": "zones[].params[].value",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Stored value (raw, as calib -rv prints it)"
+    },
+    {
+      "path": "sets[].set",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "adc_lv (1:1 input), adc_hv (1:20), adc_lv_ac, adc_hv_ac (AC coupling), dac_x1, dac_x5 (output gain)"
+    },
+    {
+      "path": "sets[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Channel, from 1"
+    },
+    {
+      "path": "sets[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Gain correction (1.0: none)"
+    },
+    {
+      "path": "sets[].offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Offset correction in ADC or DAC codes"
+    },
+    {
+      "path": "sets[].base_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "write",
+      "help": "Base of the stored gain value"
+    },
+    {
+      "path": "sets[].calib_value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Stored gain value (gain * base)"
+    },
+    {
+      "path": "sets[].filter_aa",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Coefficient AA of the equalization filter in the FPGA; null: no filter"
+    },
+    {
+      "path": "sets[].filter_bb",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Coefficient BB of the filter"
+    },
+    {
+      "path": "sets[].filter_pp",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Coefficient PP of the filter"
+    },
+    {
+      "path": "sets[].filter_kk",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Coefficient KK of the filter"
+    },
+    {
+      "path": "sets[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "factory, user or default (see \"source\")"
+    },
+    {
+      "path": "sets[].factory_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Gain in the factory zone; null when it has none"
+    },
+    {
+      "path": "sets[].factory_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "write",
+      "help": "Offset in the factory zone"
+    },
+    {
+      "path": "sets[].default_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Default gain of the model"
+    },
+    {
+      "path": "sets[].default_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "Default offset of the model"
+    },
+    {
+      "path": "model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Board model (hw-profiles)"
+    },
+    {
+      "path": "zone",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "The zone of the EEPROM the sets[] come from: user (what librp loads) or factory"
+    },
+    {
+      "path": "source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Where the values of the zone come from: factory (as in the factory zone), user (changed after the factory), default (the defaults of the model: no calibration), mixed (some sets factory, some default)"
+    },
+    {
+      "path": "in_use",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "librp applies the values of this zone; false for the factory zone and for a user zone librp rejects (it then applies the defaults)"
+    },
+    {
+      "path": "same_as_factory",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "The user zone holds the same bytes as the factory zone; null when one can not be read"
+    },
+    {
+      "path": "zones[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "user or factory"
+    },
+    {
+      "path": "zones[].readable",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "The zone could be read"
+    },
+    {
+      "path": "zones[].format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Layout of the data (dataStructureId): 1..4 old per-model layouts, 5 and 6 universal"
+    },
+    {
+      "path": "zones[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Name of the layout: v1_125_14, v2_250_12, v3_125_14_4ch, v4_122_16, v5_universal, v6_universal_fpga; null: unknown"
+    },
+    {
+      "path": "zones[].write_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "The counter of writes (wpCheck), 0..255"
+    },
+    {
+      "path": "zones[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "restore",
+      "help": "Bytes of calibration data in the zone"
+    },
+    {
+      "path": "zones[].timestamp",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "When it was written (universal layouts), UTC ISO 8601"
+    },
+    {
+      "path": "zones[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Commit of the software that wrote it (universal layouts), hex"
+    },
+    {
+      "path": "zones[].broken",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "The data is not a valid calibration (unknown layout, missing parameters)"
+    },
+    {
+      "path": "zones[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Source of the zone as \"source\" above; null when it can not be read"
+    },
+    {
+      "path": "zones[].params[].id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Id of a universal parameter; null in the old layouts"
+    },
+    {
+      "path": "zones[].params[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Name of the stored parameter"
+    },
+    {
+      "path": "zones[].params[].value",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Stored value (raw, as calib -rv prints it)"
+    },
+    {
+      "path": "sets[].set",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "adc_lv (1:1 input), adc_hv (1:20), adc_lv_ac, adc_hv_ac (AC coupling), dac_x1, dac_x5 (output gain)"
+    },
+    {
+      "path": "sets[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Channel, from 1"
+    },
+    {
+      "path": "sets[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Gain correction (1.0: none)"
+    },
+    {
+      "path": "sets[].offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Offset correction in ADC or DAC codes"
+    },
+    {
+      "path": "sets[].base_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "restore",
+      "help": "Base of the stored gain value"
+    },
+    {
+      "path": "sets[].calib_value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Stored gain value (gain * base)"
+    },
+    {
+      "path": "sets[].filter_aa",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Coefficient AA of the equalization filter in the FPGA; null: no filter"
+    },
+    {
+      "path": "sets[].filter_bb",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Coefficient BB of the filter"
+    },
+    {
+      "path": "sets[].filter_pp",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Coefficient PP of the filter"
+    },
+    {
+      "path": "sets[].filter_kk",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Coefficient KK of the filter"
+    },
+    {
+      "path": "sets[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "factory, user or default (see \"source\")"
+    },
+    {
+      "path": "sets[].factory_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Gain in the factory zone; null when it has none"
+    },
+    {
+      "path": "sets[].factory_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "restore",
+      "help": "Offset in the factory zone"
+    },
+    {
+      "path": "sets[].default_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Default gain of the model"
+    },
+    {
+      "path": "sets[].default_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "Default offset of the model"
+    },
+    {
+      "path": "model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Board model (hw-profiles)"
+    },
+    {
+      "path": "zone",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "The zone of the EEPROM the sets[] come from: user (what librp loads) or factory"
+    },
+    {
+      "path": "source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Where the values of the zone come from: factory (as in the factory zone), user (changed after the factory), default (the defaults of the model: no calibration), mixed (some sets factory, some default)"
+    },
+    {
+      "path": "in_use",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "librp applies the values of this zone; false for the factory zone and for a user zone librp rejects (it then applies the defaults)"
+    },
+    {
+      "path": "same_as_factory",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "The user zone holds the same bytes as the factory zone; null when one can not be read"
+    },
+    {
+      "path": "zones[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "user or factory"
+    },
+    {
+      "path": "zones[].readable",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "The zone could be read"
+    },
+    {
+      "path": "zones[].format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Layout of the data (dataStructureId): 1..4 old per-model layouts, 5 and 6 universal"
+    },
+    {
+      "path": "zones[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Name of the layout: v1_125_14, v2_250_12, v3_125_14_4ch, v4_122_16, v5_universal, v6_universal_fpga; null: unknown"
+    },
+    {
+      "path": "zones[].write_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "The counter of writes (wpCheck), 0..255"
+    },
+    {
+      "path": "zones[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Bytes of calibration data in the zone"
+    },
+    {
+      "path": "zones[].timestamp",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "When it was written (universal layouts), UTC ISO 8601"
+    },
+    {
+      "path": "zones[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Commit of the software that wrote it (universal layouts), hex"
+    },
+    {
+      "path": "zones[].broken",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "The data is not a valid calibration (unknown layout, missing parameters)"
+    },
+    {
+      "path": "zones[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Source of the zone as \"source\" above; null when it can not be read"
+    },
+    {
+      "path": "zones[].params[].id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Id of a universal parameter; null in the old layouts"
+    },
+    {
+      "path": "zones[].params[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Name of the stored parameter"
+    },
+    {
+      "path": "zones[].params[].value",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Stored value (raw, as calib -rv prints it)"
+    },
+    {
+      "path": "sets[].set",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "adc_lv (1:1 input), adc_hv (1:20), adc_lv_ac, adc_hv_ac (AC coupling), dac_x1, dac_x5 (output gain)"
+    },
+    {
+      "path": "sets[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Channel, from 1"
+    },
+    {
+      "path": "sets[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Gain correction (1.0: none)"
+    },
+    {
+      "path": "sets[].offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Offset correction in ADC or DAC codes"
+    },
+    {
+      "path": "sets[].base_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Base of the stored gain value"
+    },
+    {
+      "path": "sets[].calib_value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Stored gain value (gain * base)"
+    },
+    {
+      "path": "sets[].filter_aa",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Coefficient AA of the equalization filter in the FPGA; null: no filter"
+    },
+    {
+      "path": "sets[].filter_bb",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Coefficient BB of the filter"
+    },
+    {
+      "path": "sets[].filter_pp",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Coefficient PP of the filter"
+    },
+    {
+      "path": "sets[].filter_kk",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Coefficient KK of the filter"
+    },
+    {
+      "path": "sets[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "factory, user or default (see \"source\")"
+    },
+    {
+      "path": "sets[].factory_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Gain in the factory zone; null when it has none"
+    },
+    {
+      "path": "sets[].factory_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "factory_reset",
+      "help": "Offset in the factory zone"
+    },
+    {
+      "path": "sets[].default_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Default gain of the model"
+    },
+    {
+      "path": "sets[].default_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "Default offset of the model"
+    },
+    {
+      "path": "model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Board model (hw-profiles)"
+    },
+    {
+      "path": "zone",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "The zone of the EEPROM the sets[] come from: user (what librp loads) or factory"
+    },
+    {
+      "path": "source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Where the values of the zone come from: factory (as in the factory zone), user (changed after the factory), default (the defaults of the model: no calibration), mixed (some sets factory, some default)"
+    },
+    {
+      "path": "in_use",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "librp applies the values of this zone; false for the factory zone and for a user zone librp rejects (it then applies the defaults)"
+    },
+    {
+      "path": "same_as_factory",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "The user zone holds the same bytes as the factory zone; null when one can not be read"
+    },
+    {
+      "path": "zones[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "user or factory"
+    },
+    {
+      "path": "zones[].readable",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "The zone could be read"
+    },
+    {
+      "path": "zones[].format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Layout of the data (dataStructureId): 1..4 old per-model layouts, 5 and 6 universal"
+    },
+    {
+      "path": "zones[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Name of the layout: v1_125_14, v2_250_12, v3_125_14_4ch, v4_122_16, v5_universal, v6_universal_fpga; null: unknown"
+    },
+    {
+      "path": "zones[].write_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "The counter of writes (wpCheck), 0..255"
+    },
+    {
+      "path": "zones[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "defaults",
+      "help": "Bytes of calibration data in the zone"
+    },
+    {
+      "path": "zones[].timestamp",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "When it was written (universal layouts), UTC ISO 8601"
+    },
+    {
+      "path": "zones[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Commit of the software that wrote it (universal layouts), hex"
+    },
+    {
+      "path": "zones[].broken",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "The data is not a valid calibration (unknown layout, missing parameters)"
+    },
+    {
+      "path": "zones[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Source of the zone as \"source\" above; null when it can not be read"
+    },
+    {
+      "path": "zones[].params[].id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Id of a universal parameter; null in the old layouts"
+    },
+    {
+      "path": "zones[].params[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Name of the stored parameter"
+    },
+    {
+      "path": "zones[].params[].value",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Stored value (raw, as calib -rv prints it)"
+    },
+    {
+      "path": "sets[].set",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "adc_lv (1:1 input), adc_hv (1:20), adc_lv_ac, adc_hv_ac (AC coupling), dac_x1, dac_x5 (output gain)"
+    },
+    {
+      "path": "sets[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Channel, from 1"
+    },
+    {
+      "path": "sets[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Gain correction (1.0: none)"
+    },
+    {
+      "path": "sets[].offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Offset correction in ADC or DAC codes"
+    },
+    {
+      "path": "sets[].base_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "defaults",
+      "help": "Base of the stored gain value"
+    },
+    {
+      "path": "sets[].calib_value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Stored gain value (gain * base)"
+    },
+    {
+      "path": "sets[].filter_aa",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Coefficient AA of the equalization filter in the FPGA; null: no filter"
+    },
+    {
+      "path": "sets[].filter_bb",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Coefficient BB of the filter"
+    },
+    {
+      "path": "sets[].filter_pp",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Coefficient PP of the filter"
+    },
+    {
+      "path": "sets[].filter_kk",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Coefficient KK of the filter"
+    },
+    {
+      "path": "sets[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "factory, user or default (see \"source\")"
+    },
+    {
+      "path": "sets[].factory_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Gain in the factory zone; null when it has none"
+    },
+    {
+      "path": "sets[].factory_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "defaults",
+      "help": "Offset in the factory zone"
+    },
+    {
+      "path": "sets[].default_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Default gain of the model"
+    },
+    {
+      "path": "sets[].default_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "Default offset of the model"
+    },
+    {
+      "path": "model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Board model (hw-profiles)"
+    },
+    {
+      "path": "zone",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "The zone of the EEPROM the sets[] come from: user (what librp loads) or factory"
+    },
+    {
+      "path": "source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Where the values of the zone come from: factory (as in the factory zone), user (changed after the factory), default (the defaults of the model: no calibration), mixed (some sets factory, some default)"
+    },
+    {
+      "path": "in_use",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "librp applies the values of this zone; false for the factory zone and for a user zone librp rejects (it then applies the defaults)"
+    },
+    {
+      "path": "same_as_factory",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "The user zone holds the same bytes as the factory zone; null when one can not be read"
+    },
+    {
+      "path": "zones[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "user or factory"
+    },
+    {
+      "path": "zones[].readable",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "The zone could be read"
+    },
+    {
+      "path": "zones[].format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Layout of the data (dataStructureId): 1..4 old per-model layouts, 5 and 6 universal"
+    },
+    {
+      "path": "zones[].format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Name of the layout: v1_125_14, v2_250_12, v3_125_14_4ch, v4_122_16, v5_universal, v6_universal_fpga; null: unknown"
+    },
+    {
+      "path": "zones[].write_count",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "The counter of writes (wpCheck), 0..255"
+    },
+    {
+      "path": "zones[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "to_old",
+      "help": "Bytes of calibration data in the zone"
+    },
+    {
+      "path": "zones[].timestamp",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "When it was written (universal layouts), UTC ISO 8601"
+    },
+    {
+      "path": "zones[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Commit of the software that wrote it (universal layouts), hex"
+    },
+    {
+      "path": "zones[].broken",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "The data is not a valid calibration (unknown layout, missing parameters)"
+    },
+    {
+      "path": "zones[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Source of the zone as \"source\" above; null when it can not be read"
+    },
+    {
+      "path": "zones[].params[].id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Id of a universal parameter; null in the old layouts"
+    },
+    {
+      "path": "zones[].params[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Name of the stored parameter"
+    },
+    {
+      "path": "zones[].params[].value",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Stored value (raw, as calib -rv prints it)"
+    },
+    {
+      "path": "sets[].set",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "adc_lv (1:1 input), adc_hv (1:20), adc_lv_ac, adc_hv_ac (AC coupling), dac_x1, dac_x5 (output gain)"
+    },
+    {
+      "path": "sets[].channel",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Channel, from 1"
+    },
+    {
+      "path": "sets[].gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Gain correction (1.0: none)"
+    },
+    {
+      "path": "sets[].offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Offset correction in ADC or DAC codes"
+    },
+    {
+      "path": "sets[].base_scale_v",
+      "type": "float",
+      "unit": "V",
+      "nullable": false,
+      "action": "to_old",
+      "help": "Base of the stored gain value"
+    },
+    {
+      "path": "sets[].calib_value",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Stored gain value (gain * base)"
+    },
+    {
+      "path": "sets[].filter_aa",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Coefficient AA of the equalization filter in the FPGA; null: no filter"
+    },
+    {
+      "path": "sets[].filter_bb",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Coefficient BB of the filter"
+    },
+    {
+      "path": "sets[].filter_pp",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Coefficient PP of the filter"
+    },
+    {
+      "path": "sets[].filter_kk",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Coefficient KK of the filter"
+    },
+    {
+      "path": "sets[].source",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "factory, user or default (see \"source\")"
+    },
+    {
+      "path": "sets[].factory_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Gain in the factory zone; null when it has none"
+    },
+    {
+      "path": "sets[].factory_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "to_old",
+      "help": "Offset in the factory zone"
+    },
+    {
+      "path": "sets[].default_gain",
+      "type": "float",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Default gain of the model"
+    },
+    {
+      "path": "sets[].default_offset",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "Default offset of the model"
+    },
+    {
+      "path": "backup.md5",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "MD5 of the header and the data, hex, as stored in the file"
+    },
+    {
+      "path": "backup.hash_valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "The stored MD5 matches the content"
+    },
+    {
+      "path": "backup.model_id",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Model id of the board the backup was made on (rp_HPeModels_t)"
+    },
+    {
+      "path": "backup.model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "Model name of that board"
+    },
+    {
+      "path": "backup.mac",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "MAC address of that board, XX:XX:XX:XX:XX:XX"
+    },
+    {
+      "path": "backup.created",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup",
+      "help": "When the backup was made, UTC ISO 8601"
+    },
+    {
+      "path": "backup.calib_size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "backup",
+      "help": "Bytes of calibration data in the file"
+    },
+    {
+      "path": "backup.format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Layout of the calibration data (see zones[].format_id); null: unknown"
+    },
+    {
+      "path": "backup.format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "backup",
+      "help": "Name of the layout; null: unknown"
+    },
+    {
+      "path": "backup.md5",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup_info",
+      "help": "MD5 of the header and the data, hex, as stored in the file"
+    },
+    {
+      "path": "backup.hash_valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "backup_info",
+      "help": "The stored MD5 matches the content"
+    },
+    {
+      "path": "backup.model_id",
+      "type": "int",
+      "unit": null,
+      "nullable": false,
+      "action": "backup_info",
+      "help": "Model id of the board the backup was made on (rp_HPeModels_t)"
+    },
+    {
+      "path": "backup.model",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup_info",
+      "help": "Model name of that board"
+    },
+    {
+      "path": "backup.mac",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup_info",
+      "help": "MAC address of that board, XX:XX:XX:XX:XX:XX"
+    },
+    {
+      "path": "backup.created",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup_info",
+      "help": "When the backup was made, UTC ISO 8601"
+    },
+    {
+      "path": "backup.calib_size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "backup_info",
+      "help": "Bytes of calibration data in the file"
+    },
+    {
+      "path": "backup.format_id",
+      "type": "int",
+      "unit": null,
+      "nullable": true,
+      "action": "backup_info",
+      "help": "Layout of the calibration data (see zones[].format_id); null: unknown"
+    },
+    {
+      "path": "backup.format",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "backup_info",
+      "help": "Name of the layout; null: unknown"
+    },
+    {
+      "path": "backup.file",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "backup_info",
+      "help": "The backup file"
+    },
+    {
+      "path": "backup.size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": false,
+      "action": "backup_info",
+      "help": "Size of the file"
+    },
+    {
+      "path": "backup.matches_model",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "backup_info",
+      "help": "The backup is of the model of this board (restore checks it)"
+    },
+    {
+      "path": "backup.matches_mac",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "backup_info",
+      "help": "The backup is of this board: its MAC address (restore checks it); null: unknown"
+    },
+    {
+      "path": "ran",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "write",
+      "help": "The old form that was run, e.g. \"calib -wnm\""
+    },
+    {
+      "path": "ran",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "restore",
+      "help": "The old form that was run, e.g. \"calib -wnm\""
+    },
+    {
+      "path": "ran",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "factory_reset",
+      "help": "The old form that was run, e.g. \"calib -wnm\""
+    },
+    {
+      "path": "ran",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "defaults",
+      "help": "The old form that was run, e.g. \"calib -wnm\""
+    },
+    {
+      "path": "ran",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "to_old",
+      "help": "The old form that was run, e.g. \"calib -wnm\""
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 6,
+      "name": "E_HW",
+      "remedy": "Hardware or driver error: see details.call."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--json",
+      "help": "The calibration of the user zone, both zones and the source of every set",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--factory --json",
+      "help": "The calibration of the factory zone",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "--backup --out /root/calib_backup.bin --json",
+      "help": "Save the user zone to a file (as calib -rb > FILE)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--backup-info /root/calib_backup.bin --json",
+      "help": "Check a backup file (as calib -s FILE)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-r",
+      "help": "The old form: the stored values in one line, as the factory scripts read them",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--defaults --yes --new_format --json",
+      "help": "Reset the user zone to the defaults of the model (as calib -in)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--factory-reset --yes --json",
+      "help": "Copy the factory zone into the user zone (as calib -d)",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "--write --yes --new_format --modify --json",
+      "help": "Change some universal parameters, ID VALUE pairs from stdin (as calib -wnm)",
+      "runnable_on_mock": false
+    }
+  ]
+}

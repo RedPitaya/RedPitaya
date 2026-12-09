@@ -203,7 +203,9 @@ TEST_F(DaisyTool, LegacyErrors) {
 TEST_F(DaisyTool, NamedRead) {
     auto r = named({"--json"});
     ASSERT_EQ(r.exitCode, 0) << r.out << r.err;
-    EXPECT_TRUE(has(r.out, R"("trig_sync":false,"clock_sync":false,"trigger_out":"off","trigger_out_source":"adc","adc_debounce_s":5e-07,"dac_debounce_s":0.0005,"changed":[])")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("trig_sync":false,"clock_sync":false,"trigger_out":"off","trigger_out_source":"adc","adc_debounce_s":5e-07,"dac_debounce_s":0.0005,")")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("changed":[])")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("registers":{"ext_trigger":0,"adc_debounce":63,"dac_debounce":62500,"clock_sync_tx":false,"clock_sync_rx":false})")) << r.out;
     EXPECT_TRUE(fakerp::state().calls.empty());
     EXPECT_FALSE(fakerp::state().inited) << "librp released";
 
@@ -215,8 +217,17 @@ TEST_F(DaisyTool, NamedRead) {
     fakerp::state().clockSupported = false;
     r = named({"--json"}, Model::M125_10);
     EXPECT_TRUE(has(r.out, R"("clock_sync":null)")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("clock_sync_tx":null,"clock_sync_rx":null)")) << r.out;
     r = named({"--json"}, Model::M4IN);
     EXPECT_TRUE(has(r.out, R"("dac_debounce_s":null)")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("dac_debounce":null)")) << r.out;
+    fakerp::state().clockSupported = true;
+    fakerp::state().clockTx = true;  // only one half on: clock_sync false, the bits tell why
+    fakerp::state().extReserved = 0x100;
+    r = named({"--json"});
+    EXPECT_TRUE(has(r.out, R"("clock_sync":false)")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("ext_trigger":256)")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("clock_sync_tx":true,"clock_sync_rx":false)")) << r.out;
     r = named({}, Model::M4IN);
     EXPECT_TRUE(has(r.out, "dac_debounce  -\n")) << r.out;
 }
@@ -228,6 +239,7 @@ TEST_F(DaisyTool, NamedSet) {
                                             "rp_SetDpinEnableTrigOutput(1)", "rp_AcqSetExtTriggerDebouncerUs(2.2)"};
     EXPECT_EQ(fakerp::state().calls, calls);
     EXPECT_TRUE(has(r.out, R"("trig_sync":true,"clock_sync":true,"trigger_out":"dac")")) << r.out;
+    EXPECT_TRUE(has(r.out, R"("ext_trigger":7,"adc_debounce":275)")) << r.out;
     EXPECT_TRUE(has(r.out, R"("changed":["clock_sync","trig_sync","trigger_out","adc_debounce"])")) << r.out;
 
     fakerp::state().calls.clear();

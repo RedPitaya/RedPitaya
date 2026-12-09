@@ -4,6 +4,7 @@
 
 #include "fake_rp.h"
 
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 
@@ -96,7 +97,8 @@ int rp_SetEnableDaisyChainClockSync(bool enable) {
     if (!state().clockSupported) {
         return RP_NOTS;
     }
-    state().clockSync = enable;
+    state().clockTx = enable;
+    state().clockRx = enable;
     return RP_OK;
 }
 
@@ -104,7 +106,7 @@ int rp_GetEnableDaisyChainClockSync(bool* s) {
     if (!state().clockSupported) {
         return RP_NOTS;
     }
-    *s = state().clockSync;
+    *s = state().clockTx && state().clockRx;
     return RP_OK;
 }
 
@@ -152,5 +154,30 @@ int rp_GenSetExtTriggerDebouncerUs(double v) {
 
 int rp_GenGetExtTriggerDebouncerUs(double* v) {
     *v = state().dacUs;
+    return RP_OK;
+}
+
+int rp_GetDaisyChainTrigReg(uint32_t* value) {
+    *value = (state().trigSync ? 1u : 0u) | (state().trigOut ? 2u : 0u) | (state().source == 1 ? 4u : 0u) | state().extReserved;
+    return RP_OK;
+}
+
+int rp_GetDaisyChainClockSyncTxRx(bool* tx, bool* rx) {
+    if (!state().clockSupported) {
+        return RP_NOTS;
+    }
+    *tx = state().clockTx;
+    *rx = state().clockRx;
+    return RP_OK;
+}
+
+// the registers hold clocks of 125 MHz (the facts of the tests)
+int rp_AcqGetExtTriggerDebouncerRaw(uint32_t* value) {
+    *value = static_cast<uint32_t>(std::llround(state().adcUs * 125));
+    return RP_OK;
+}
+
+int rp_GenGetExtTriggerDebouncerRaw(uint32_t* value) {
+    *value = static_cast<uint32_t>(std::llround(state().dacUs * 125));
     return RP_OK;
 }

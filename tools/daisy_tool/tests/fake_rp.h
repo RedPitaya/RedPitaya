@@ -5,6 +5,7 @@
 #ifndef DAISY_TOOL_FAKE_RP_H
 #define DAISY_TOOL_FAKE_RP_H
 
+#include <cstdint>
 #include <set>
 #include <string>
 #include <vector>
@@ -13,7 +14,9 @@ namespace fakerp {
 
 struct State {
     bool trigSync = false;
-    bool clockSync = false;
+    bool clockTx = false;  // the two enable bits of the clock sync
+    bool clockRx = false;
+    uint32_t extReserved = 0;  // reserved bits of the external trigger register
     bool clockSupported = true;  // false: the clock calls give RP_NOTS, as librp on a model without it
     bool trigOut = false;
     int source = 0;  // OUT_TR_ADC

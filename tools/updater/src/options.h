@@ -1,6 +1,8 @@
 #ifndef __OPTIONS_H
 #define __OPTIONS_H
 
+#include <getopt.h>
+
 #include <string>
 #include <vector>
 
@@ -45,6 +47,9 @@ struct Options {
 };
 
 auto usage(char const* progName) -> void;
+// The table of the old getopt parser (parse()): the router of main.cpp and the unit tests read it.
+auto legacyShortOptions() -> const char*;
+auto legacyLongOptions() -> const struct option*;  // ends with an entry of name nullptr
 auto parse(int argc, char* argv[]) -> Options;
 std::vector<std::string> split(const std::string& s, char seperator);
 

@@ -1,0 +1,25 @@
+# Cases of clicompat.sh for updater: only forms that read (listings, md5, help, errors).
+# Never add -e, -n, -i, -d, -t, -w: they download or install. "(none)" is left out (bench notes:
+# it hangs; check by hand with "timeout 10").
+!ignore ^updater Version: [0-9]
+-l
+-v -l
+--list
+-r
+--list_nb
+-p
+-m /opt/redpitaya/version.txt
+-m /opt/redpitaya/version.txt,/nonexistent
+# the table rejects these with rp-cli errors (exit 2); the old parser had its own text
+~ -l -r
+~ -x
+~ -a nocolon -p
+~ --verb -l
+~ --verbose -l
+# new forms
+~ --help
+~ --version
+~ --current
+~ -l --json
+~ -r --json
+~ -m /opt/redpitaya/version.txt --json

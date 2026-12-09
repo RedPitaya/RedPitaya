@@ -60,8 +60,12 @@ auto run(const Lcr& l, const board::Context& ctx, const Values& v, rp::cli::Outp
     if (!modelSupported(ctx, &why)) {
         fail(Exit::Unsupported, "lcr does not work here: " + why);
     }
-    const auto freq = v.get<unsigned>("freq");
-    const std::string shuntName = v.get<std::string>("shunt");
+    const bool onlyShunt = v.has("set_shunt");
+    if (!onlyShunt && !v.has("freq")) {
+        fail(Exit::Param, "Give --freq (a measurement) or --set-shunt (only the shunt relay)");
+    }
+    const auto freq = onlyShunt ? 0u : v.get<unsigned>("freq");
+    const std::string shuntName = v.get<std::string>(onlyShunt ? "set_shunt" : "shunt");
     const int shunt = shuntIndex(shuntName);
     const bool autoShunt = shunt < 0;
     const auto deadline = rp::cli::Deadline::after(v.get<rp::cli::Duration>("timeout"));
@@ -73,6 +77,22 @@ auto run(const Lcr& l, const board::Context& ctx, const Values& v, rp::cli::Outp
     if (!hw.moduleConnected()) {
         fail(Exit::Hw, "The LCR extension module is not connected (no answer of its I2C expander at 0x20 on /dev/i2c-0)", Json::object(),
              "Plug the LCR extension module into the extension connector of the board.");
+    }
+    if (onlyShunt) {
+        // the old lcr -s N: lcrApp_LcrSetShunt only (I2C), no librp, no generator
+        if (const int c = hw.setShunt(shunt); c != 0) {
+            fail(Exit::Hw, "Cannot select the shunt " + shuntName + " on the module (" + std::to_string(c) + ")", codeDetails("lcrApp_LcrSetShunt", c));
+        }
+        out.set(l.shuntOhm, shuntOhm(shunt));
+        out.set(l.shuntAuto, false);
+        for (const auto* f : {&l.frequencyHz, &l.correction, &l.zOhm, &l.phaseDeg, &l.lsH, &l.csF, &l.rsOhm, &l.lpH, &l.cpF, &l.rpOhm, &l.q, &l.d,
+                              &l.xsOhm, &l.gpS, &l.bpS, &l.yAbsS, &l.phaseYDeg}) {
+            out.set(*f, Json());
+        }
+        if (!out.isJson()) {
+            std::fprintf(out.text(), "Shunt      %s\n", rp::cli::formatSi(shuntOhm(shunt), "Ohm").c_str());
+        }
+        return 0;
     }
     const auto calib = std::filesystem::path(hw.root()) / "opt/redpitaya/www/apps/lcr_meter";
     std::error_code ec;

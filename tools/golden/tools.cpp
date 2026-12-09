@@ -12,14 +12,22 @@
 #include "tools.h"
 
 #include "acq_spec.h"
+#include "bode_spec.h"
+#include "calib_spec.h"
 #include "check_spec.h"
 #include "dio_spec.h"
+#include "daisy_spec.h"
 #include "gen_spec.h"
 #include "la_spec.h"
+#include "lcr_spec.h"
 #include "lease_spec.h"
+#include "led_spec.h"
 #include "meas_spec.h"
+#include "monitor_spec.h"
 #include "option_table.h"
 #include "profiles_spec.h"
+#include "spectrum_spec.h"
+#include "updater_spec.h"
 
 namespace golden {
 
@@ -33,6 +41,14 @@ auto tools() -> std::vector<Tool> {
         {"rp-measure", [](const rp::cli::board::Context& ctx) { return meastool::makeMeasure(ctx).spec; }, "tools/rp-measure"},
         {"dio", [](const rp::cli::board::Context& ctx) { return diotool::makeDio(ctx).spec; }, "tools/dio"},
         {"rp-la", [](const rp::cli::board::Context& ctx) { return latool::makeLa(ctx).spec; }, "tools/rp-la"},
+        {"monitor", [](const rp::cli::board::Context& ctx) { return monitor::makeMonitor(ctx).spec; }, "tools/monitor"},
+        {"rp-spectrum", [](const rp::cli::board::Context& ctx) { return spectool::makeSpectrum(ctx).spec; }, "tools/rp-spectrum"},
+        {"bode", [](const rp::cli::board::Context& ctx) { return bodetool::makeBode(ctx).spec; }, "tools/bode"},
+        {"lcr", [](const rp::cli::board::Context& ctx) { return lcrtool::makeLcr(ctx).spec; }, "tools/lcr"},
+        {"led_control", [](const rp::cli::board::Context&) { return ledtool::makeLedControl().spec; }, "tools/led_control"},
+        {"daisy_tool", [](const rp::cli::board::Context& ctx) { return daisytool::makeDaisy(ctx).spec; }, "tools/daisy_tool"},
+        {"updater", [](const rp::cli::board::Context&) { return updater::makeUpdater().spec; }, "tools/updater"},
+        {"calib", [](const rp::cli::board::Context& ctx) { return calibtool::makeCalib(ctx).spec; }, "tools/calib"},
         // the streaming client (host and board): its own table, the same description format
         {"rpsa_client", {}, "apps-tools/streaming_manager/src/rpsa_client", [] { return ClientOptions::describe("", ""); }},
     };

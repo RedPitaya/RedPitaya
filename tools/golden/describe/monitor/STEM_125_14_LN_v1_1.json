@@ -4,7 +4,7 @@
   "version": "",
   "revision": "",
   "summary": "Read the analog monitoring (XADC) and the board identity, set the slow DAC, read and write FPGA registers.",
-  "description": "Every old command line (no argument starting with --) runs the old code unchanged: monitor ADDR, ADDR-COUNT, ADDR VALUE, ADDR w VALUE, -ams, -ams_graph, -sdac, -c, -f, -d, -n, -i, -ph, -posc, -pasg, -pasg_ch1, -pasg_ch2, -pams, -pdaisy, -r; the factory test scripts and the OS scripts read their output, and their exit codes stay as they were. An argument starting with -- selects the new form: the long names of the actions, --read and --write for the registers, --json, --describe, --help. The old single-dash names work there too (-ams --json). --read and --write take a 4-byte aligned address and stay inside one 4 KiB page; monitor does not check who else uses the FPGA.",
+  "description": "Every old command line (no argument starting with --) runs the old code unchanged: monitor ADDR, ADDR-COUNT, ADDR VALUE, ADDR w VALUE, -ams, -ams_graph, -sdac, -c, -f, -d, -n, -i, -ph, -posc, -pasg, -pasg_ch1, -pasg_ch2, -pams, -pdaisy, -r; the factory test scripts and the OS scripts read their output, and their exit codes stay as they were. An argument starting with -- selects the new form: the long names of the actions, --read and --write for the registers, --json, --describe, --help. The old single-dash names work there too (-ams --json). --read and --write take a 4-byte aligned address and stay inside one 4 KiB page. --write and --sdac stop with E_BUSY under another owner's lease (RP_LEASE_TOKEN); the FPGA image and the locks are not checked. The old forms reject odd command lines (usage, exit 1), ADDR-COUNT reads across pages, -sdac rejects a value that is not a number.",
   "model": {
     "id": 5,
     "name": "STEMlab 125-14 LN v1.1"
@@ -709,6 +709,11 @@
       "code": 3,
       "name": "E_RANGE",
       "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 4,
+      "name": "E_BUSY",
+      "remedy": "The device is used by another application or process: see details.owner."
     },
     {
       "code": 6,

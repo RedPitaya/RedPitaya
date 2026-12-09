@@ -13,6 +13,11 @@ the external trigger.
 - The named form needs the v0.94 image, ends with E_BUSY while a web application, the SCPI or
   streaming server or another lease holds the board, and takes the `fast_adc`/`fast_dac` locks of
   what it changes.
+- `--json` also gives the registers as the FPGA holds them (`registers.*`): the external trigger
+  register (housekeeping 0x1000, reserved bits included), the two debouncers in clocks and the
+  transmitter and receiver bits of the clock sync. They need a librp with
+  `rp_GetDaisyChainTrigReg`, `rp_GetDaisyChainClockSyncTxRx`, `rp_AcqGetExtTriggerDebouncerRaw`
+  and `rp_GenGetExtTriggerDebouncerRaw`.
 
 
 ## Options
@@ -81,4 +86,9 @@ With `--json` the result is one JSON envelope (`schema` `rp-cli/1`); its fields 
 | `trigger_out_source` | string or null |  |  | The source selected for DIO0_N (also while off): adc or dac; null if unknown |
 | `adc_debounce_s` | float | s |  | Debouncer of the acquisition trigger |
 | `dac_debounce_s` | float or null | s |  | Debouncer of the generator trigger; null without a DAC |
+| `registers.ext_trigger` | uint |  |  | Housekeeping 0x1000 as read, reserved bits included: bit 0 trig sync, bit 1 DIO0_N trigger output, bit 2 source (1 = dac) |
+| `registers.adc_debounce` | uint |  |  | Debouncer register of the acquisition as read (20 bit), ADC clocks |
+| `registers.dac_debounce` | uint or null |  |  | Debouncer register of the generator as read (20 bit), DAC clocks; null without a DAC |
+| `registers.clock_sync_tx` | bool or null |  |  | Daisy chain clock transmitter enable bit; null on a model without clock sync |
+| `registers.clock_sync_rx` | bool or null |  |  | Daisy chain clock receiver enable bit; null on a model without clock sync |
 | `changed[]` | string |  |  | The options this call set, in the order they were applied |

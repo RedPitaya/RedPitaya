@@ -22,14 +22,14 @@
       "maximum": 1000000,
       "enum": null,
       "default": null,
-      "required": true,
+      "required": false,
       "repeatable": false,
       "positional": null,
       "attached_value": false,
       "kind": "read",
       "group": "Measurement",
       "standard": false,
-      "help": "Frequency of the measurement (whole Hz)",
+      "help": "Frequency of the measurement (whole Hz); needed unless --set-shunt",
       "deprecated": null,
       "requires": [],
       "conflicts": [],
@@ -65,6 +65,41 @@
       "deprecated": null,
       "requires": [],
       "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "set_shunt",
+      "forms": [
+        "--set_shunt",
+        "--set-shunt"
+      ],
+      "type": "enum",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": [
+        "10",
+        "100",
+        "1k",
+        "10k",
+        "100k",
+        "1M"
+      ],
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "configure",
+      "group": "Module",
+      "standard": false,
+      "help": "Only select the shunt relay of the module and end, no measurement (as the old lcr -s N)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [
+        "freq",
+        "shunt"
+      ],
       "infinite": false
     },
     {
@@ -242,9 +277,9 @@
       "path": "frequency_hz",
       "type": "uint",
       "unit": "Hz",
-      "nullable": false,
+      "nullable": true,
       "action": null,
-      "help": "Frequency"
+      "help": "Frequency; null with --set-shunt"
     },
     {
       "path": "shunt_ohm",
@@ -266,9 +301,9 @@
       "path": "correction",
       "type": "bool",
       "unit": null,
-      "nullable": false,
+      "nullable": true,
       "action": null,
-      "help": "The open/short correction files of the LCR application were there (both)"
+      "help": "The open/short correction files of the LCR application were there (both); null with --set-shunt"
     },
     {
       "path": "z_ohm",

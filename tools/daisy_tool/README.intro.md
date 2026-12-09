@@ -13,3 +13,8 @@ the external trigger.
 - The named form needs the v0.94 image, ends with E_BUSY while a web application, the SCPI or
   streaming server or another lease holds the board, and takes the `fast_adc`/`fast_dac` locks of
   what it changes.
+- `--json` also gives the registers as the FPGA holds them (`registers.*`): the external trigger
+  register (housekeeping 0x1000, reserved bits included), the two debouncers in clocks and the
+  transmitter and receiver bits of the clock sync. They need a librp with
+  `rp_GetDaisyChainTrigReg`, `rp_GetDaisyChainClockSyncTxRx`, `rp_AcqGetExtTriggerDebouncerRaw`
+  and `rp_GenGetExtTriggerDebouncerRaw`.

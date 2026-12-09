@@ -45,7 +45,7 @@ auto isNamedForm(int argc, char** argv) -> bool {
 }
 
 auto makeDaisy(const board::Context& ctx) -> Daisy {
-    Daisy d{ToolSpec("daisy_tool", "The daisy chain (SATA) connectors and the trigger output: trigger and clock sync, DIO0_N trigger output, debouncers."), {}, {}, {}, {}, {}, {}, {}};
+    Daisy d{ToolSpec("daisy_tool", "The daisy chain (SATA) connectors and the trigger output: trigger and clock sync, DIO0_N trigger output, debouncers."), {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
     ToolSpec& spec = d.spec;
     board::applyModel(spec, ctx);
     spec.usageLine(
@@ -79,6 +79,12 @@ auto makeDaisy(const board::Context& ctx) -> Daisy {
     d.triggerOutSource = spec.field("trigger_out_source", FieldType::String, "The source selected for DIO0_N (also while off): adc or dac; null if unknown").nullable();
     d.adcDebounceS = spec.field("adc_debounce_s", FieldType::Float, "Debouncer of the acquisition trigger").unit("s");
     d.dacDebounceS = spec.field("dac_debounce_s", FieldType::Float, "Debouncer of the generator trigger; null without a DAC").unit("s").nullable();
+    d.regExtTrigger = spec.field("registers.ext_trigger", FieldType::UInt,
+                                 "Housekeeping 0x1000 as read, reserved bits included: bit 0 trig sync, bit 1 DIO0_N trigger output, bit 2 source (1 = dac)");
+    d.regAdcDebounce = spec.field("registers.adc_debounce", FieldType::UInt, "Debouncer register of the acquisition as read (20 bit), ADC clocks");
+    d.regDacDebounce = spec.field("registers.dac_debounce", FieldType::UInt, "Debouncer register of the generator as read (20 bit), DAC clocks; null without a DAC").nullable();
+    d.regClockTx = spec.field("registers.clock_sync_tx", FieldType::Bool, "Daisy chain clock transmitter enable bit; null on a model without clock sync").nullable();
+    d.regClockRx = spec.field("registers.clock_sync_rx", FieldType::Bool, "Daisy chain clock receiver enable bit; null on a model without clock sync").nullable();
     d.changed = spec.field("changed[]", FieldType::String, "The options this call set, in the order they were applied");
 
     spec.exitCodes({rp::cli::Exit::Busy, rp::cli::Exit::Hw, rp::cli::Exit::Unsupported});

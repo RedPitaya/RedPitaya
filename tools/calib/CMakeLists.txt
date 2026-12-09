@@ -7,6 +7,27 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/output)
 
 project(calib)
 
+option(BUILD_UNIT_TESTS "Build and run the unit tests of the new form (host only)" OFF)
+
+## On the board (ARM) the tool itself is built. On the build host only the unit tests of the new
+## form are built, against the calibration library compiled from its sources, a fake hardware
+## profile and a fake EEPROM (tests/).
+if(${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm")
+    set(CALIB_BUILD_TOOL ON)
+else()
+    set(CALIB_BUILD_TOOL OFF)
+endif()
+
+if(NOT CALIB_BUILD_TOOL)
+    if(BUILD_UNIT_TESTS AND NOT CMAKE_CROSSCOMPILING)
+        enable_testing()
+        add_subdirectory(tests)
+    else()
+        message(STATUS "calib: nothing to build on ${CMAKE_SYSTEM_PROCESSOR} without BUILD_UNIT_TESTS")
+    endif()
+    return()
+endif()
+
 if(NOT DEFINED INSTALL_DIR)
     message(FATAL_ERROR,"Installation path not set.")
 endif()
@@ -58,7 +79,8 @@ list(APPEND r_paths
 
 set(CMAKE_INSTALL_RPATH ${r_paths})
 
-add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC)
+# -Wno-psabi: GCC notes about the ARM ABI change of GCC 7.1 (rp-cli JSON templates)
+add_compile_options(-mcpu=cortex-a9 -mfpu=neon-fp16 -fPIC -Wno-psabi)
 add_compile_definitions(ARCH_ARM)
 add_compile_options($<$<CONFIG:Debug>:-DTRACE_ENABLE>)
 add_compile_options(-Wall -Wpedantic -Wextra -DVERSION=${VERSION} -DREVISION=${REVISION} $<$<CONFIG:Debug>:-g3> $<$<CONFIG:Release>:-Os>)
@@ -67,7 +89,9 @@ add_executable(${PROJECT_NAME} ${SOURCES})
 
 
 target_link_directories(${PROJECT_NAME} PRIVATE ${INSTALL_DIR}/lib)
-target_link_libraries(${PROJECT_NAME} PRIVATE  rp rp-updater rp-hw-calib rp-hw-profiles m)
+# rp-cli-board, rp-cli-files, rp-cli-core: the new form (option table, JSON output, exit codes, the
+# --out file of --backup; rp-api/api-cli); crypto: MD5 of the backup file (as rp-updater)
+target_link_libraries(${PROJECT_NAME} PRIVATE rp-cli-board rp-cli-files rp-cli-core rp rp-updater rp-hw-calib rp-hw-profiles crypto m)
 
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${INSTALL_DIR}/bin)
 

@@ -332,6 +332,7 @@ BOARD_CHECK_DIR    = tools/rp-board-check
 DIO_DIR            = tools/dio
 RP_GENERATE_DIR    = tools/rp-generate
 RP_ACQUIRE_DIR     = tools/rp-acquire
+RP_SPECTRUM_DIR    = tools/rp-spectrum
 RP_MEASURE_DIR     = tools/rp-measure
 RP_LA_DIR          = tools/rp-la
 ACQUIRE_DIR        = tools/acquire
@@ -349,9 +350,9 @@ PTCC_CONTROL_DIR   = tools/ptcc_control
 STARTUPSH          = $(INSTALL_DIR)/sbin/startup.sh
 
 .PHONY: examples fpgautils
-.PHONY: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_measure rp_la generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+.PHONY: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_spectrum rp_measure rp_la generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
-examples: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_measure rp_la calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+examples: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_spectrum rp_measure rp_la calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
 
 lcr: api
@@ -393,6 +394,10 @@ rp_generate: api
 rp_acquire: api
 	cmake -B$(abspath $(RP_ACQUIRE_DIR)/build) -S$(abspath $(RP_ACQUIRE_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(RP_ACQUIRE_DIR)/build install -j$(CPU_CORES)
+
+rp_spectrum: api
+	cmake -B$(abspath $(RP_SPECTRUM_DIR)/build) -S$(abspath $(RP_SPECTRUM_DIR)) $(CMAKEVAR)
+	$(MAKE) -C $(RP_SPECTRUM_DIR)/build install -j$(CPU_CORES)
 
 rp_measure: api
 	cmake -B$(abspath $(RP_MEASURE_DIR)/build) -S$(abspath $(RP_MEASURE_DIR)) $(CMAKEVAR)
@@ -450,7 +455,7 @@ ptcc_control: api web-api
 	cmake -B$(abspath $(PTCC_CONTROL_DIR)/build) -S$(abspath $(PTCC_CONTROL_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(PTCC_CONTROL_DIR)/build install -j$(CPU_CORES)
 
-updater_tool: librpupdater librpwebsocket
+updater_tool: librpupdater librpwebsocket librp_cli
 	cmake -B$(abspath $(UPDATER_DIR)/build) -S$(abspath $(UPDATER_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(UPDATER_DIR)/build install -j$(CPU_CORES)
 

@@ -81,6 +81,32 @@ auto report(const Daisy& d, const board::Context& ctx, rp::cli::Output& out, con
     out.set(d.triggerOutSource, source);
     out.set(d.adcDebounceS, adcUs * 1e-6);
     out.set(d.dacDebounceS, dacS ? Json(*dacS) : Json(nullptr));
+    // the raw register values as librp reads them from the FPGA
+    uint32_t extReg = 0;
+    RP_CLI_TRY(rp_GetDaisyChainTrigReg(&extReg));
+    uint32_t adcReg = 0;
+    RP_CLI_TRY(rp_AcqGetExtTriggerDebouncerRaw(&adcReg));
+    Json dacReg = nullptr;
+    if (dacS) {
+        uint32_t r = 0;
+        RP_CLI_TRY(rp_GenGetExtTriggerDebouncerRaw(&r));
+        dacReg = static_cast<uint64_t>(r);
+    }
+    Json tx = nullptr;
+    Json rx = nullptr;
+    if (clock) {
+        bool t = false;
+        bool r = false;
+        if (rp_GetDaisyChainClockSyncTxRx(&t, &r) == RP_OK) {
+            tx = t;
+            rx = r;
+        }
+    }
+    out.set(d.regExtTrigger, static_cast<uint64_t>(extReg));
+    out.set(d.regAdcDebounce, static_cast<uint64_t>(adcReg));
+    out.set(d.regDacDebounce, dacReg);
+    out.set(d.regClockTx, tx);
+    out.set(d.regClockRx, rx);
     out.result()["changed"] = Json::array();  // also when nothing was set
     for (size_t i = 0; i < changed.size(); ++i) {
         out.set(d.changed, {i}, changed[i]);

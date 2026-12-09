@@ -18,7 +18,9 @@
 #include "ams_readers.h"
 #include "devmem.h"
 #include "legacy.h"
+#include "rp-cli/error.h"
 #include "rp-cli/help.h"
+#include "rp-cli/lease.h"
 #include "rp-cli/rp_codes.h"
 #include "rp.h"
 #include "rp_hw-profiles.h"
@@ -32,6 +34,23 @@ using rp::cli::Json;
 using rp::cli::Values;
 
 namespace {
+
+std::string g_leaseRoot = "/";
+
+// --write and --sdac change the board: another owner's active lease gives E_BUSY. The FPGA image
+// and the locks are not checked (monitor is a low-level tool; user decision 2026-12-09).
+auto checkLease() -> void {
+    if (auto h = board::leaseHolder(board::callerLeaseToken(), g_leaseRoot)) {
+        Json d = h->details;
+        Json x = h->details;
+        x["message"] = h->message;
+        x["remedy"] = h->remedy;
+        Json list = Json::array();
+        list.pushBack(std::move(x));
+        d["holders"] = std::move(list);
+        throw rp::cli::CliError(rp::cli::Error{rp::cli::Exit::Busy, h->message, h->remedy, std::move(d)});
+    }
+}
 
 // The old form of an action ("-ams") with its arguments, run by the old code.
 auto runLegacy(std::vector<std::string> args) -> int {
@@ -318,6 +337,10 @@ auto legacyForm(const std::string& action) -> std::string {
 
 }  // namespace
 
+auto setLeaseRoot(const std::string& root) -> void {
+    g_leaseRoot = root;
+}
+
 auto run(const Monitor& m, const board::Context& ctx, const Values& v, rp::cli::Output& out) -> int {
     const MonitorFields& f = m.fields;
     const std::string& action = v.action();
@@ -328,6 +351,9 @@ auto run(const Monitor& m, const board::Context& ctx, const Values& v, rp::cli::
     }
     if (action == "read") {
         return actionRead(f, v, out);
+    }
+    if (action == "write" || action == "sdac") {
+        checkLease();
     }
     if (action == "write") {
         return actionWrite(f, v, out);

@@ -2,6 +2,10 @@
  *
  * @brief Red Pitaya updater utility.
  *
+ * The option table (updater_spec.cpp) parses the command line. In the text mode an action runs the
+ * old body (legacyMain) with its old form, so its text and exit codes stay as they were; the JSON
+ * mode runs on the updater library (cli.cpp, backend.cpp).
+ *
  * (c) Red Pitaya  http://www.redpitaya.com
  */
 
@@ -23,8 +27,12 @@
 #include <thread>
 #include <vector>
 
+#include "backend.h"
+#include "cli.h"
 #include "options.h"
+#include "rp-cli/run.h"
 #include "rp_updater.h"
+#include "updater_spec.h"
 
 #include "web/rp_websocket.h"
 
@@ -335,8 +343,8 @@ int install(Options option) {
     return g_returnValue;
 }
 
-/** Acquire utility main */
-int main(int argc, char* argv[]) {
+/** The old body; its getopt parser only sees the old form made by legacyArgs() */
+static int legacyMain(int argc, char* argv[]) {
 
     g_argv0 = argv[0];
     auto option = parse(argc, argv);
@@ -586,4 +594,30 @@ int main(int argc, char* argv[]) {
 
     rp_UpdaterRelease();
     return g_returnValue;
+}
+
+/** A text-mode run of the option table: the old body with the old form of the command line */
+static int legacyFromArgs(const char* argv0, const std::vector<std::string>& args) {
+    // the old body ends on SIGINT/SIGTERM as before (a download sets its own handler), not through
+    // the cooperative stop of rp-cli
+    signal(SIGINT, SIG_DFL);
+    signal(SIGTERM, SIG_DFL);
+    std::vector<std::string> words;
+    words.emplace_back(argv0);
+    words.insert(words.end(), args.begin(), args.end());
+    std::vector<char*> legacyArgv;
+    for (auto& w : words) {
+        legacyArgv.push_back(w.data());
+    }
+    legacyArgv.push_back(nullptr);
+    return legacyMain(static_cast<int>(words.size()), legacyArgv.data());
+}
+
+int main(int argc, char* argv[]) {
+    const updater::Updater tool = updater::makeUpdater();
+    updater::LibraryBackend backend;
+    const char* argv0 = argv[0];
+    return rp::cli::run(tool.spec, argc, argv, [&](const rp::cli::Values& values, rp::cli::Output& out) {
+        return updater::dispatch(tool, values, out, backend, [argv0](const std::vector<std::string>& args) { return legacyFromArgs(argv0, args); });
+    });
 }

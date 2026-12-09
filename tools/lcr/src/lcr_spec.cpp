@@ -70,7 +70,7 @@ auto makeLcr(const board::Context& ctx) -> Lcr {
           {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
     ToolSpec& spec = l.spec;
     board::applyModel(spec, ctx);
-    spec.usageLine("lcr --freq FREQ [--shunt auto|10|100|1k|10k|100k|1M] [OPTIONS]\n       lcr FREQ R_SHUNT [-v]\n       lcr -s SHUNT_INDEX");
+    spec.usageLine("lcr --freq FREQ [--shunt auto|10|100|1k|10k|100k|1M] [OPTIONS]\n       lcr --set-shunt 10|100|1k|10k|100k|1M\n       lcr FREQ R_SHUNT [-v]\n       lcr -s SHUNT_INDEX");
     spec.description(
         "Needs the LCR extension module (its I2C expander at 0x20 on /dev/i2c-0 selects the shunt): without it E_HW. "
         "Output 1 drives a sine of 0.5 V through the device and the shunt, IN1 and IN2 measure across them; the inputs are "
@@ -88,16 +88,20 @@ auto makeLcr(const board::Context& ctx) -> Lcr {
     if (const auto g = board::genFrequency(ctx)) {
         freq->max = std::min(freq->max, g->max);
     }
-    spec.option("freq").group("Measurement").type(Type::UInt).unit("Hz").range(freq).required().help("Frequency of the measurement (whole Hz)");
+    spec.option("freq").group("Measurement").type(Type::UInt).unit("Hz").range(freq).help("Frequency of the measurement (whole Hz); needed unless --set-shunt");
     spec.option("shunt").group("Measurement").type(Type::Enum).choices(shuntChoices()).def(std::string("auto"))
         .help("Shunt resistor of the module, Ohm; auto: the meter chooses it");
+    spec.option("set_shunt").alias("--set-shunt").group("Module").type(Type::Enum)
+        .choices(std::vector<std::string>(shuntChoices().begin() + 1, shuntChoices().end()))
+        .kind(rp::cli::Kind::Configure).conflictsWith("freq").conflictsWith("shunt")
+        .help("Only select the shunt relay of the module and end, no measurement (as the old lcr -s N)");
     spec.addTimeoutOption("10s");
 
     const auto f = [&](const char* name, FieldType type, const char* help) { return spec.field(name, type, help); };
-    l.frequencyHz = f("frequency_hz", FieldType::UInt, "Frequency").unit("Hz");
+    l.frequencyHz = f("frequency_hz", FieldType::UInt, "Frequency; null with --set-shunt").unit("Hz").nullable();
     l.shuntOhm = f("shunt_ohm", FieldType::Float, "Shunt in use (the 1M position is 1.3 MOhm)").unit("Ohm");
     l.shuntAuto = f("shunt_auto", FieldType::Bool, "The meter chose the shunt");
-    l.correction = f("correction", FieldType::Bool, "The open/short correction files of the LCR application were there (both)");
+    l.correction = f("correction", FieldType::Bool, "The open/short correction files of the LCR application were there (both); null with --set-shunt").nullable();
     const auto v = [&](const char* name, const char* help, const char* unit) {
         auto d = spec.field(name, FieldType::Float, std::string(help) + "; null if not a number");
         if (unit[0] != '\0') {
@@ -126,6 +130,7 @@ auto makeLcr(const board::Context& ctx) -> Lcr {
     if (modelSupported(ctx)) {
         spec.example({"--freq 1k --json", "One measurement at 1 kHz, the shunt chosen by the meter", true});
         spec.example({"--freq 100k --shunt 100 --json", "At 100 kHz with the 100 Ohm shunt", true});
+        spec.example({"--set-shunt 1k --json", "Only switch the module to the 1 kOhm shunt", true});
     }
     spec.addStandardOptions();
     return l;

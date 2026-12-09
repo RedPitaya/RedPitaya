@@ -37,6 +37,7 @@
 #include <sys/mman.h>
 #include <sys/types.h>
 
+#include <algorithm>
 #include <stdexcept>
 #include "common/version.h"
 #include "rp.h"
@@ -66,6 +67,7 @@ void read_value(uint32_t a_addr, uint32_t count);
 void write_values(uint32_t a_addr, uint32_t a_values);
 
 void* map_base = (void*)(-1);
+size_t map_len = MAP_SIZE;  // whole pages from the page of the address; ADDR-COUNT may span several
 
 struct CommandParams {
     enum Type { SINGLE, RANGE, WRITE, NONE };
@@ -148,6 +150,36 @@ CommandParams parse_args(int argc, char** argv) {
     return params;
 }
 
+void printUsage(const char* name) {
+    fprintf(stderr,
+            "%s version %s-%s\n"
+            "\nUsage:\n"
+            "\tread addr: address\n"
+            "\tread addr: address-count\n"
+            "\twrite addr: address value\n"
+            "\twrite addr: address w value\n"
+            "\tread analog mixed signals: -ams\n"
+            "\tShowing graph of analog mixed signals: -ams_graph\n"
+            "\tset slow DAC: -sdac AO0 AO1 AO2 AO3 [V]\n"
+            "\tClock frequency meter: -c\n"
+            "\tPrint fpga version: -f\n"
+            "\tPrint DTS version: -d\n"
+            "\tPrint model name: -n\n"
+            "\tPrint model id: -i\n"
+            "\tPrint Housekeeping regset: -ph\n"
+            "\tPrint Oscilloscope regset: -posc\n"
+            "\tPrint Arbitrary Signal Generator regset: -pasg\n"
+            "\tPrint Arbitrary Signal Generator signal from ch1: -pasg_ch1\n"
+            "\tPrint Arbitrary Signal Generator signal from ch2: -pasg_ch2\n"
+            "\tPrint Analog Mixed Signals regset: -pams\n"
+            "\tPrint Daisy Chain regset: -pdaisy\n"
+            "\tReserved memory for DMA: -r\n",
+
+            name,
+            VERSION_STR,
+            REVISION_STR);
+}
+
 }  // namespace
 
 int monitor::legacyMain(int argc, char** argv) {
@@ -155,33 +187,7 @@ int monitor::legacyMain(int argc, char** argv) {
     int retval = EXIT_SUCCESS;
 
     if (argc < 2) {
-        fprintf(stderr,
-                "%s version %s-%s\n"
-                "\nUsage:\n"
-                "\tread addr: address\n"
-                "\tread addr: address-count\n"
-                "\twrite addr: address value\n"
-                "\twrite addr: address w value\n"
-                "\tread analog mixed signals: -ams\n"
-                "\tShowing graph of analog mixed signals: -ams_graph\n"
-                "\tset slow DAC: -sdac AO0 AO1 AO2 AO3 [V]\n"
-                "\tClock frequency meter: -c\n"
-                "\tPrint fpga version: -f\n"
-                "\tPrint DTS version: -d\n"
-                "\tPrint model name: -n\n"
-                "\tPrint model id: -i\n"
-                "\tPrint Housekeeping regset: -ph\n"
-                "\tPrint Oscilloscope regset: -posc\n"
-                "\tPrint Arbitrary Signal Generator regset: -pasg\n"
-                "\tPrint Arbitrary Signal Generator signal from ch1: -pasg_ch1\n"
-                "\tPrint Arbitrary Signal Generator signal from ch2: -pasg_ch2\n"
-                "\tPrint Analog Mixed Signals regset: -pams\n"
-                "\tPrint Daisy Chain regset: -pdaisy\n"
-                "\tReserved memory for DMA: -r\n",
-
-                argv[0],
-                VERSION_STR,
-                REVISION_STR);
+        printUsage(argv[0]);
         return EXIT_FAILURE;
     }
 
@@ -193,7 +199,14 @@ int monitor::legacyMain(int argc, char** argv) {
         ssize_t val_count = 0;
         val = (float*)calloc(argc - 2, sizeof(float));
         for (int i = 2; i < argc; ++i, ++val_count) {
-            val[val_count] = strtof(argv[i], 0);
+            char* end = nullptr;
+            val[val_count] = strtof(argv[i], &end);
+            if (end == argv[i] || *end != '\0') {
+                // Was 0 V without a word before iteration 25.
+                fprintf(stderr, "Invalid voltage: %s\n", argv[i]);
+                free(val);
+                return EXIT_FAILURE;
+            }
         }
 
         if (val_count > 4) {
@@ -352,33 +365,48 @@ int monitor::legacyMain(int argc, char** argv) {
         return rp_PrintDaisyRegset();
     }
 
+    auto info = parse_args(argc, argv);
+    if (info.type == info.NONE) {
+        // Before iteration 25 /dev/mem was opened, the page at address 0 mapped and the exit was 0.
+        fprintf(stderr, "Invalid arguments\n");
+        printUsage(argv[0]);
+        return EXIT_FAILURE;
+    }
+    map_len = MAP_SIZE;
+    if (info.type == info.RANGE) {
+        // Before iteration 25 the read wrapped inside the first page; now it maps every page it reads.
+        uint64_t first = info.address & ~MAP_MASK;
+        uint64_t last = (uint64_t)info.address + (uint64_t)info.count_or_value * 4;
+        if (last > 0x100000000ULL) {
+            fprintf(stderr, "Range 0x%08x-%u is past the end of the address space\n", info.address, info.count_or_value);
+            return EXIT_FAILURE;
+        }
+        map_len = std::max<uint64_t>(MAP_SIZE, (last - first + MAP_MASK) & ~(uint64_t)MAP_MASK);
+    }
+
     if ((fd = monitor::memPort().open()) == -1)
         LEGACY_FATAL(332, "Error open device");
 
-    auto info = parse_args(argc, argv);
-
-    /* Map one page */
-    map_base = monitor::memPort().map(fd, info.address & ~MAP_MASK, MAP_SIZE);
+    /* Map the pages */
+    map_base = monitor::memPort().map(fd, info.address & ~MAP_MASK, map_len);
     if (map_base == (void*)-1)
         LEGACY_FATAL(339, "Error map memory");
 
-    if (info.type != info.NONE) {
-        if (info.type == info.SINGLE) {
-            read_value(info.address);
-        } else if (info.type == info.RANGE) {
-            read_value(info.address, info.count_or_value);
-        } else {
-            write_values(info.address, info.count_or_value);
-        }
+    if (info.type == info.SINGLE) {
+        read_value(info.address);
+    } else if (info.type == info.RANGE) {
+        read_value(info.address, info.count_or_value);
+    } else {
+        write_values(info.address, info.count_or_value);
     }
     if (map_base != (void*)(-1)) {
-        if (monitor::memPort().unmap(map_base, MAP_SIZE) == -1)
+        if (monitor::memPort().unmap(map_base, map_len) == -1)
             LEGACY_FATAL(352, "Error unmap memory");
         map_base = (void*)(-1);
     }
 
     if (map_base != (void*)(-1)) {
-        if (monitor::memPort().unmap(map_base, MAP_SIZE) == -1)
+        if (monitor::memPort().unmap(map_base, map_len) == -1)
             LEGACY_FATAL(358, "Error unmap memory");
     }
     if (fd != -1) {
@@ -402,7 +430,7 @@ uint32_t read_value(uint32_t a_addr) {
 void read_value(uint32_t a_addr, uint32_t count) {
     for (uint32_t i = 0; i < count; i++) {
         auto a = (a_addr + i * 0x4);
-        void* virt_addr = (char*)map_base + (a & MAP_MASK);
+        void* virt_addr = (char*)map_base + (a - (a_addr & ~MAP_MASK));
         uint32_t read_result = 0;
         read_result = *((uint32_t*)virt_addr);
         printf("0x%08x 0x%08x\n", a, read_result);

@@ -1,5 +1,7 @@
-# Cases of clicompat.sh for monitor (text mode). Every old form runs the old code unchanged
-# (legacy.cpp); only arguments starting with "--" select the new form. Run as root.
+# Cases of clicompat.sh for monitor (text mode). Every old form runs the old code (legacy.cpp);
+# only arguments starting with "--" select the new form. Run as root. Three old defects are fixed
+# (user decision 2026-12-09), their cases are marked "~": odd forms, ADDR-COUNT across a page,
+# -sdac with a word that is not a number (not run here: the old build would set 0 V).
 # No case writes a register or the slow DAC: the factory write forms (ADDR VALUE, ADDR w VALUE)
 # would change the DIO/LED state of the bench board; they are covered by the unit tests.
 # -ams: the readings drift between two runs; compare the columns that do not move
@@ -34,13 +36,16 @@
 0x40000058
 0x40000000-8
 0x40100090
-# odd forms: the old answers stay (no output, 0; a map of the page of address 0)
+# odd forms: the usage stays for no arguments; extra words after a key are ignored as before
 (none)
 -ams extra
--h
--x
-""
-0x40000000 w
+# no form matched: was no output, 0 (a map of the page of address 0); now "Invalid arguments", usage, 1
+~ -h
+~ -x
+~ ""
+~ 0x40000000 w
+# ADDR-COUNT across a page: the old build wrapped to 0x40000000 for the second word
+~ 0x40000ffc-2
 -pasg_ch1
 -pasg_ch2
 # the new form: expected differences against the old build (it mapped address 0, printed nothing)

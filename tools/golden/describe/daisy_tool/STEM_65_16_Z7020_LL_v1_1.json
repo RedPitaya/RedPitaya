@@ -342,6 +342,46 @@
       "help": "Debouncer of the generator trigger; null without a DAC"
     },
     {
+      "path": "registers.ext_trigger",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Housekeeping 0x1000 as read, reserved bits included: bit 0 trig sync, bit 1 DIO0_N trigger output, bit 2 source (1 = dac)"
+    },
+    {
+      "path": "registers.adc_debounce",
+      "type": "uint",
+      "unit": null,
+      "nullable": false,
+      "action": null,
+      "help": "Debouncer register of the acquisition as read (20 bit), ADC clocks"
+    },
+    {
+      "path": "registers.dac_debounce",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Debouncer register of the generator as read (20 bit), DAC clocks; null without a DAC"
+    },
+    {
+      "path": "registers.clock_sync_tx",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Daisy chain clock transmitter enable bit; null on a model without clock sync"
+    },
+    {
+      "path": "registers.clock_sync_rx",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": null,
+      "help": "Daisy chain clock receiver enable bit; null on a model without clock sync"
+    },
+    {
       "path": "changed[]",
       "type": "string",
       "unit": null,

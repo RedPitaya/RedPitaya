@@ -1,0 +1,970 @@
+{
+  "schema": "rp-cli-describe/1",
+  "tool": "updater",
+  "version": "",
+  "revision": "",
+  "summary": "List, download and install the ecosystem of the board.",
+  "description": "The whole command line is parsed by the option table: separate options only (-e -v, not -ve; -n 902, not -n902). -v/--progress shows the progress of a download, an unzip and an install (the old -v); --verbose is the one of rp-cli. Without --json every action prints its old text through the old code. With --json every action but -w gives one JSON line; download, install and -e change the board (Destructive). An unreachable server is E_IO.",
+  "model": null,
+  "actions": [
+    {
+      "name": "current",
+      "forms": [
+        "--current"
+      ],
+      "kind": "read",
+      "default": true,
+      "help": "Show the installed ecosystem (version, build, commit) and the OS version",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    },
+    {
+      "name": "list",
+      "forms": [
+        "-l",
+        "--list"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "List the ecosystems downloaded to the board (/home/redpitaya/ecosystems) and check them",
+      "args": [],
+      "options": [
+        "progress",
+        "short_progress"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "list_nb",
+      "forms": [
+        "-r",
+        "--list_nb"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "List the nightly builds on the server (needs the network)",
+      "args": [],
+      "options": [
+        "progress",
+        "short_progress"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "list_prod",
+      "forms": [
+        "-p",
+        "--list_prod"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "List the production builds on the server (needs the network and a login)",
+      "args": [],
+      "options": [
+        "progress",
+        "short_progress",
+        "auth"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "md5",
+      "forms": [
+        "-m",
+        "--md5"
+      ],
+      "kind": "read",
+      "default": false,
+      "help": "Print the md5 of the files",
+      "args": [
+        {
+          "name": "files",
+          "type": "string",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": null,
+          "help": "Files, comma-separated"
+        }
+      ],
+      "options": [
+        "progress",
+        "short_progress"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "download",
+      "forms": [
+        "-d",
+        "--download"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Download a file to /home/redpitaya/ecosystems",
+      "args": [
+        {
+          "name": "url",
+          "type": "string",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": null,
+          "help": "URL of an ecosystem .zip (http or https)"
+        }
+      ],
+      "options": [
+        "progress",
+        "short_progress"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "download_nb",
+      "forms": [
+        "-n",
+        "--download_nb"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Download a nightly build by its number or file name",
+      "args": [
+        {
+          "name": "build",
+          "type": "string",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": null,
+          "help": "Build number or file name of the ecosystem"
+        }
+      ],
+      "options": [
+        "progress",
+        "short_progress"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "download_prod",
+      "forms": [
+        "-t",
+        "--download_prod"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Download a production build by its number or file name",
+      "args": [
+        {
+          "name": "build",
+          "type": "string",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": null,
+          "help": "Build number or file name of the ecosystem"
+        }
+      ],
+      "options": [
+        "progress",
+        "short_progress",
+        "auth"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "install",
+      "forms": [
+        "-i",
+        "--install"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Install a downloaded ecosystem on the SD card; stops nginx, needs a reboot",
+      "args": [
+        {
+          "name": "build",
+          "type": "string",
+          "required": true,
+          "variadic": false,
+          "minimum": null,
+          "maximum": null,
+          "enum": null,
+          "help": "Build number or file name of a downloaded ecosystem"
+        }
+      ],
+      "options": [
+        "progress",
+        "short_progress"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "last",
+      "forms": [
+        "-e",
+        "--last"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Download the newest nightly build (if not there yet) and install it; needs a reboot",
+      "args": [],
+      "options": [
+        "progress",
+        "short_progress"
+      ],
+      "deprecated": null
+    },
+    {
+      "name": "webcontrol",
+      "forms": [
+        "-w",
+        "--webcontrol"
+      ],
+      "kind": "destructive",
+      "default": false,
+      "help": "Websocket control mode on port 9092 for the updater web application (a service; no JSON form)",
+      "args": [],
+      "options": [],
+      "deprecated": null
+    }
+  ],
+  "options": [
+    {
+      "name": "progress",
+      "forms": [
+        "-v",
+        "--progress"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Show the progress of a download, an unzip and an install (the old -v)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "short_progress",
+      "forms": [
+        "-s",
+        "--short_progress",
+        "--short_verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "With -v: redraw the progress only every 5 %",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "auth",
+      "forms": [
+        "-a",
+        "--auth"
+      ],
+      "type": "string",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": null,
+      "standard": false,
+      "help": "Login of the production server (-p, -t); default: the two lines of /opt/redpitaya/prod_cred.txt",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "help",
+      "forms": [
+        "-h",
+        "--help"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show this help and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "version",
+      "forms": [
+        "--version"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Show the version and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "describe",
+      "forms": [
+        "--describe"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the description of the tool as JSON and exit",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "json",
+      "forms": [
+        "--json"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print the result as one JSON line (rp-cli/1 envelope)",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "quiet",
+      "forms": [
+        "--quiet"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print no informational messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    },
+    {
+      "name": "verbose",
+      "forms": [
+        "--verbose"
+      ],
+      "type": "flag",
+      "unit": null,
+      "minimum": null,
+      "maximum": null,
+      "enum": null,
+      "default": null,
+      "required": false,
+      "repeatable": false,
+      "positional": null,
+      "attached_value": false,
+      "kind": "read",
+      "group": "Output",
+      "standard": true,
+      "help": "Print debug messages on stderr",
+      "deprecated": null,
+      "requires": [],
+      "conflicts": [],
+      "infinite": false
+    }
+  ],
+  "result_fields": [
+    {
+      "path": "directory",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list",
+      "help": "Where the downloaded ecosystems are kept"
+    },
+    {
+      "path": "ecosystems[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list",
+      "help": "File name of the ecosystem archive"
+    },
+    {
+      "path": "ecosystems[].version",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list",
+      "help": "Version from the file name (\"2.07\"); null: not in the usual form"
+    },
+    {
+      "path": "ecosystems[].build",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "list",
+      "help": "Build number from the file name; null: not in the usual form"
+    },
+    {
+      "path": "ecosystems[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list",
+      "help": "Commit from the file name; null: not in the usual form"
+    },
+    {
+      "path": "ecosystems[].size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "list",
+      "help": "Size of the archive; null: could not be read"
+    },
+    {
+      "path": "ecosystems[].valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "list",
+      "help": "The archive is complete: md5.txt matches boot.bin, u-boot.scr and uImage ([OK] of the text form)"
+    },
+    {
+      "path": "server",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list_nb",
+      "help": "The folder on the server that was listed"
+    },
+    {
+      "path": "builds[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list_nb",
+      "help": "File name of the ecosystem archive, oldest first"
+    },
+    {
+      "path": "builds[].version",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list_nb",
+      "help": "Version from the file name; null: not in the usual form"
+    },
+    {
+      "path": "builds[].build",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "list_nb",
+      "help": "Build number from the file name; null: not in the usual form"
+    },
+    {
+      "path": "builds[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list_nb",
+      "help": "Commit from the file name; null: not in the usual form"
+    },
+    {
+      "path": "builds[].url",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list_nb",
+      "help": "Where to download it"
+    },
+    {
+      "path": "latest",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list_nb",
+      "help": "The newest one (the last of the list; -e installs it for the nightly builds); null: none"
+    },
+    {
+      "path": "server",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list_prod",
+      "help": "The folder on the server that was listed"
+    },
+    {
+      "path": "builds[].name",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list_prod",
+      "help": "File name of the ecosystem archive, oldest first"
+    },
+    {
+      "path": "builds[].version",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list_prod",
+      "help": "Version from the file name; null: not in the usual form"
+    },
+    {
+      "path": "builds[].build",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "list_prod",
+      "help": "Build number from the file name; null: not in the usual form"
+    },
+    {
+      "path": "builds[].commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list_prod",
+      "help": "Commit from the file name; null: not in the usual form"
+    },
+    {
+      "path": "builds[].url",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "list_prod",
+      "help": "Where to download it"
+    },
+    {
+      "path": "latest",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "list_prod",
+      "help": "The newest one (the last of the list; -e installs it for the nightly builds); null: none"
+    },
+    {
+      "path": "files[].path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "md5",
+      "help": "The file as given"
+    },
+    {
+      "path": "files[].md5",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "md5",
+      "help": "Its md5; null: could not be read"
+    },
+    {
+      "path": "file",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "download",
+      "help": "File name of the ecosystem archive"
+    },
+    {
+      "path": "path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "download",
+      "help": "Where it is on the board"
+    },
+    {
+      "path": "size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "download",
+      "help": "Its size; null: could not be read"
+    },
+    {
+      "path": "valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "download",
+      "help": "The archive is complete (md5.txt matches)"
+    },
+    {
+      "path": "downloaded",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "download",
+      "help": "Downloaded now (false: -e found it there already)"
+    },
+    {
+      "path": "file",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "download_nb",
+      "help": "File name of the ecosystem archive"
+    },
+    {
+      "path": "path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "download_nb",
+      "help": "Where it is on the board"
+    },
+    {
+      "path": "size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "download_nb",
+      "help": "Its size; null: could not be read"
+    },
+    {
+      "path": "valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "download_nb",
+      "help": "The archive is complete (md5.txt matches)"
+    },
+    {
+      "path": "downloaded",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "download_nb",
+      "help": "Downloaded now (false: -e found it there already)"
+    },
+    {
+      "path": "file",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "download_prod",
+      "help": "File name of the ecosystem archive"
+    },
+    {
+      "path": "path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "download_prod",
+      "help": "Where it is on the board"
+    },
+    {
+      "path": "size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "download_prod",
+      "help": "Its size; null: could not be read"
+    },
+    {
+      "path": "valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "download_prod",
+      "help": "The archive is complete (md5.txt matches)"
+    },
+    {
+      "path": "downloaded",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "download_prod",
+      "help": "Downloaded now (false: -e found it there already)"
+    },
+    {
+      "path": "file",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "last",
+      "help": "File name of the ecosystem archive"
+    },
+    {
+      "path": "path",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "last",
+      "help": "Where it is on the board"
+    },
+    {
+      "path": "size_bytes",
+      "type": "uint",
+      "unit": "B",
+      "nullable": true,
+      "action": "last",
+      "help": "Its size; null: could not be read"
+    },
+    {
+      "path": "valid",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "last",
+      "help": "The archive is complete (md5.txt matches)"
+    },
+    {
+      "path": "downloaded",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "last",
+      "help": "Downloaded now (false: -e found it there already)"
+    },
+    {
+      "path": "installed",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "install",
+      "help": "The ecosystem archive that was installed"
+    },
+    {
+      "path": "reboot_required",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "install",
+      "help": "The board must be rebooted to use it"
+    },
+    {
+      "path": "os_matches",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "install",
+      "help": "The name of the archive has the OS version of /root/.version (else the old warning)"
+    },
+    {
+      "path": "installed",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "action": "last",
+      "help": "The ecosystem archive that was installed"
+    },
+    {
+      "path": "reboot_required",
+      "type": "bool",
+      "unit": null,
+      "nullable": false,
+      "action": "last",
+      "help": "The board must be rebooted to use it"
+    },
+    {
+      "path": "os_matches",
+      "type": "bool",
+      "unit": null,
+      "nullable": true,
+      "action": "last",
+      "help": "The name of the archive has the OS version of /root/.version (else the old warning)"
+    },
+    {
+      "path": "version",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "current",
+      "help": "\"Version:\" of /opt/redpitaya/version.txt; null: not found"
+    },
+    {
+      "path": "build",
+      "type": "uint",
+      "unit": null,
+      "nullable": true,
+      "action": "current",
+      "help": "\"Build:\" of /opt/redpitaya/version.txt; null: not found or not a number"
+    },
+    {
+      "path": "commit",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "current",
+      "help": "\"Commit:\" of /opt/redpitaya/version.txt; null: not found"
+    },
+    {
+      "path": "os",
+      "type": "string",
+      "unit": null,
+      "nullable": true,
+      "action": "current",
+      "help": "Version of the OS image (first line of /root/.version); null: not found"
+    }
+  ],
+  "exit_codes": [
+    {
+      "code": 0,
+      "name": "OK",
+      "remedy": null
+    },
+    {
+      "code": 1,
+      "name": "E_GENERIC",
+      "remedy": "See the error message."
+    },
+    {
+      "code": 2,
+      "name": "E_PARAM",
+      "remedy": "Check the options: run the tool with --help or --describe."
+    },
+    {
+      "code": 3,
+      "name": "E_RANGE",
+      "remedy": "The value is out of range for this board model: see details.range."
+    },
+    {
+      "code": 9,
+      "name": "E_INTERNAL",
+      "remedy": "Internal error of the tool: report it to the developers."
+    },
+    {
+      "code": 10,
+      "name": "E_IO",
+      "remedy": "The output could not be written: check that stdout is open and the disk is not full."
+    },
+    {
+      "code": 130,
+      "name": "E_INTERRUPTED",
+      "remedy": "Interrupted by a signal."
+    }
+  ],
+  "examples": [
+    {
+      "args": "--current --json",
+      "help": "The installed ecosystem and OS version",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-l --json",
+      "help": "The ecosystems downloaded to the board, with their size and check",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-r --json",
+      "help": "The nightly builds on the server; latest is the one -e would install",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-p -a USER:PASSWORD --json",
+      "help": "The production builds on the server",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-m /opt/redpitaya/version.txt --json",
+      "help": "The md5 of a file",
+      "runnable_on_mock": true
+    },
+    {
+      "args": "-e -v",
+      "help": "Download and install the newest nightly build with progress (was -ve); then reboot",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-i 902 --json",
+      "help": "Install the downloaded build 902; the result says a reboot is needed",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-n 902 -v",
+      "help": "Download nightly build 902 to /home/redpitaya/ecosystems",
+      "runnable_on_mock": false
+    },
+    {
+      "args": "-i 902 -v",
+      "help": "Install the downloaded build 902; then reboot",
+      "runnable_on_mock": false
+    }
+  ]
+}

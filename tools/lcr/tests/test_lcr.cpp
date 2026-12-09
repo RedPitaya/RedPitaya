@@ -373,5 +373,21 @@ TEST(LcrBody, Examples) {
     std::vector<rp::cli::testing::ExampleRun> runs;
     const auto problems = rp::cli::testing::runExamples(l.spec, [&](const rp::cli::Values& v, rp::cli::Output& out) { return lcrtool::run(l, ctx, v, out, hw, 20ms); }, &runs);
     EXPECT_TRUE(problems.empty()) << problems.front();
-    EXPECT_EQ(runs.size(), 2u);
+    EXPECT_EQ(runs.size(), 3u);
+}
+
+TEST(LcrBody, SetShuntOnly) {
+    FakeLcrHw hw;
+    auto r = runLcr(hw, {"--set-shunt", "10k", "--json"});
+    ASSERT_EQ(r.exitCode, 0) << r.out << r.err;
+    EXPECT_EQ(number(r.out, "shunt_ohm"), 1e4);
+    EXPECT_GE(hw.index("setShunt(3)"), 0);
+    EXPECT_EQ(hw.index("init()"), -1) << "no librp, no generator";
+    EXPECT_EQ(hw.index("start(0)"), -1);
+    EXPECT_EQ(runLcr(hw, {"--set-shunt", "auto"}).exitCode, 2) << "a relay position only";
+    EXPECT_EQ(runLcr(hw, {"--set-shunt", "10", "--freq", "1k"}).exitCode, 2) << "conflict";
+    hw.connected = false;
+    EXPECT_EQ(runLcr(hw, {"--set-shunt", "10", "--json"}).exitCode, 6);
+    hw.connected = true;
+    EXPECT_EQ(runLcr(hw, {"--set-shunt", "10"}, facts4in()).exitCode, 7);
 }

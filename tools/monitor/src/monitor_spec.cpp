@@ -91,8 +91,9 @@ auto makeMonitor(const board::Context& ctx) -> Monitor {
         "the factory test scripts and the OS scripts read their output, and their exit codes stay as they were. "
         "An argument starting with -- selects the new form: the long names of the actions, --read and --write for the "
         "registers, --json, --describe, --help. The old single-dash names work there too (-ams --json). "
-        "--read and --write take a 4-byte aligned address and stay inside one 4 KiB page; monitor does not check who "
-        "else uses the FPGA.");
+        "--read and --write take a 4-byte aligned address and stay inside one 4 KiB page. --write and --sdac stop "
+        "with E_BUSY under another owner's lease (RP_LEASE_TOKEN); the FPGA image and the locks are not checked. "
+        "The old forms reject odd command lines (usage, exit 1), ADDR-COUNT reads across pages, -sdac rejects a value that is not a number.");
 
     spec.action("ams").alias("-ams").alias("--ams").isDefault(true).noOptions().help(
         "Read the analog mixed signals: the Zynq temperature, the slow analog inputs, the supply voltages (XADC), the slow analog outputs");
@@ -139,7 +140,7 @@ auto makeMonitor(const board::Context& ctx) -> Monitor {
     declareFields(spec, f);
 
     // E_HW: librp, hw-profiles or /dev/mem failed
-    spec.exitCodes({rp::cli::Exit::Hw});
+    spec.exitCodes({rp::cli::Exit::Hw, rp::cli::Exit::Busy});
     // runnableOnMock: the unit tests answer them with the fakes of librp and /dev/mem
     spec.example({"--json", "The AMS readings (temperature, supplies, slow analog inputs and outputs) as JSON", true});
     spec.example({"-ams", "The same as the old table (the factory scripts read it)", true});

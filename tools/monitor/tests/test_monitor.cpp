@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <cstdlib>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -10,6 +12,7 @@
 #include "monitor_spec.h"
 #include "rp-cli/describe.h"
 #include "rp-cli/json.h"
+#include "rp-cli/lease.h"
 #include "rp-cli/lint.h"
 #include "rp-cli/testing.h"
 #include "rp.h"
@@ -91,8 +94,17 @@ class Monitor : public ::testing::Test {
         fake::reset();
         fakerp::reset();
         monitor::setMemPort(&mem);
+        char tmpl[] = "/tmp/monitor-lease-XXXXXX";
+        root = mkdtemp(tmpl);
+        monitor::setLeaseRoot(root);
+        unsetenv(board::kLeaseTokenEnv);
     }
-    void TearDown() override { monitor::setMemPort(nullptr); }
+    void TearDown() override {
+        monitor::setMemPort(nullptr);
+        monitor::setLeaseRoot("/");
+        unsetenv(board::kLeaseTokenEnv);
+        std::filesystem::remove_all(root);
+    }
 
     // The old command line: legacyMain as main() runs it.
     static auto legacy(const std::vector<std::string>& args) -> RunResult {
@@ -106,6 +118,7 @@ class Monitor : public ::testing::Test {
     }
 
     fakerp::FakeMem mem;
+    std::string root;
 };
 
 }  // namespace
@@ -213,20 +226,34 @@ TEST_F(Monitor, LegacyRegisterWrite) {
     EXPECT_EQ(mem.words.count(0x40000018), 0u) << "only the word written";
 }
 
-TEST_F(Monitor, LegacyOddFormsStayAsTheyWere) {
-    // no form matched: /dev/mem is opened and the page of address 0 mapped, nothing printed, 0
-    for (const auto& args : std::vector<std::vector<std::string>>{{"foo"}, {"-x"}, {"0x40000000", "w"}, {"-5"}, {"0x40000000", "1", "2"}, {"-h"}}) {
-        mem.mappedBases.clear();
+TEST_F(Monitor, LegacyOddFormsAreRejected) {
+    // no form matched (before iteration 25: the page of address 0 mapped, exit 0): usage, 1, no /dev/mem
+    const std::string err = std::string("Invalid arguments\n") + kUsage;
+    for (const auto& args : std::vector<std::vector<std::string>>{{"foo"}, {"-x"}, {"0x40000000", "w"}, {"-5"}, {"0x40000000", "1", "2"}, {"-h"}, {"0x40000010-2", "w", "5"}}) {
         const auto r = legacy(args);
-        EXPECT_EQ(r.exitCode, 0) << args.front();
+        EXPECT_EQ(r.exitCode, 1) << args.front();
         EXPECT_EQ(r.out, "") << args.front();
-        EXPECT_EQ(r.err, "") << args.front();
-        ASSERT_EQ(mem.mappedBases.size(), 1u) << args.front();
-        EXPECT_EQ(mem.mappedBases.front(), 0u) << args.front();
+        EXPECT_EQ(r.err, err) << args.front();
     }
-    // "ADDR w VALUE" with ADDR as a range: nothing written
-    EXPECT_EQ(legacy({"0x40000010-2", "w", "5"}).out, "");
+    EXPECT_EQ(mem.opens, 0);
+    EXPECT_EQ(mem.maps, 0);
     EXPECT_TRUE(mem.words.empty());
+}
+
+TEST_F(Monitor, LegacyRangeAcrossPages) {
+    // before iteration 25 the read wrapped to the start of the first page
+    mem.words[0x40001000] = 0x11111111;
+    mem.words[0x40000ffc] = 0x22222222;
+    auto r = legacy({"0x40000ffc-2"});
+    EXPECT_EQ(r.exitCode, 0);
+    EXPECT_EQ(r.out, "0x40000ffc 0x22222222\n0x40001000 0x11111111\n");
+    EXPECT_EQ(mem.mappedBases.back(), 0x40000000u);
+    EXPECT_EQ(mem.maps, mem.unmaps);
+    // past the end of the 32-bit address space
+    r = legacy({"0xfffffffc-2"});
+    EXPECT_EQ(r.exitCode, 1);
+    EXPECT_EQ(r.err, "Range 0xfffffffc-2 is past the end of the address space\n");
+    EXPECT_EQ(legacy({"0xfffffffc-1"}).exitCode, 0);
 }
 
 TEST_F(Monitor, LegacyFatalTextIsTheOldOne) {
@@ -300,12 +327,20 @@ TEST_F(Monitor, LegacyClockReservedPrinters) {
 }
 
 TEST_F(Monitor, LegacySdac) {
-    // strtof: a word that is not a number is 0; more than four values: the first four
-    auto r = legacy({"-sdac", "1", "0.25", "abc", "1.7", "0.9"});
+    // more than four values: the first four
+    auto r = legacy({"-sdac", "1", "0.25", "0", "1.7", "0.9"});
     EXPECT_EQ(r.exitCode, 0);
     EXPECT_EQ(r.out, "");
     const std::vector<std::pair<unsigned, float>> want = {{0, 1.0f}, {1, 0.25f}, {2, 0.0f}, {3, 1.7f}};
     EXPECT_EQ(fakerp::state().aoutSet, want);
+    // a word that is not a number (before iteration 25: 0 V): nothing set, 1
+    fakerp::state().aoutSet.clear();
+    for (const char* bad : {"abc", "1.0V", ""}) {
+        r = legacy({"-sdac", "1", bad});
+        EXPECT_EQ(r.exitCode, 1) << bad;
+        EXPECT_EQ(r.err, std::string("Invalid voltage: ") + bad + "\n") << bad;
+    }
+    EXPECT_TRUE(fakerp::state().aoutSet.empty());
     fakerp::state().failing = {"rp_AOpinSetValue"};
     r = legacy({"-sdac", "1"});
     EXPECT_EQ(r.exitCode, 0) << "a failure is only a warning";
@@ -462,6 +497,31 @@ TEST_F(Monitor, JsonSdac) {
     r = cli({"--sdac", "1", "--json"});
     EXPECT_EQ(r.exitCode, 6) << r.out;
     EXPECT_TRUE(has(r.out, "AOUT0")) << r.out;
+}
+
+TEST_F(Monitor, WriteAndSdacCheckTheLease) {
+    const auto taken = board::takeLease("alice", "mcp", "bench", 600, "", root);
+    // another owner's lease: E_BUSY, nothing written or set, in both modes
+    auto r = cli({"--write", "0x40000030", "1", "--json"});
+    EXPECT_EQ(r.exitCode, 4) << r.out;
+    EXPECT_TRUE(has(r.out, "alice")) << r.out;
+    r = cli({"--sdac", "0.5", "--json"});
+    EXPECT_EQ(r.exitCode, 4) << r.out;
+    r = cli({"--write", "0x40000030", "1"});
+    EXPECT_EQ(r.exitCode, 4) << r.err;
+    EXPECT_EQ(mem.opens, 0);
+    EXPECT_TRUE(fakerp::state().aoutSet.empty());
+    // reading is not stopped
+    EXPECT_EQ(cli({"--read", "0x40000030", "--json"}).exitCode, 0);
+    EXPECT_EQ(cli({"--ams", "--json"}).exitCode, 0);
+    // the old forms are not checked (compatibility)
+    EXPECT_EQ(legacy({"0x40000030", "2"}).exitCode, 0);
+    // the owner's token: allowed
+    setenv(board::kLeaseTokenEnv, taken.token.c_str(), 1);
+    r = cli({"--write", "0x40000030", "3", "--json"});
+    EXPECT_EQ(r.exitCode, 0) << r.out;
+    EXPECT_EQ(mem.words[0x40000030], 3u);
+    EXPECT_EQ(cli({"--sdac", "0.5", "--json"}).exitCode, 0);
 }
 
 TEST_F(Monitor, JsonReadWrite) {

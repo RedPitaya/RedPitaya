@@ -49,10 +49,18 @@ add_executable(cli_describe_all
     ${RP_ROOT}/tools/rp-la/src/la_spec.cpp
     ${RP_ROOT}/tools/rp-la/src/decoders.cpp
     ${RP_ROOT}/tools/rp-la/src/rle.cpp
+    ${RP_ROOT}/tools/monitor/src/monitor_spec.cpp
+    ${RP_ROOT}/tools/rp-spectrum/src/spectrum_spec.cpp
+    ${RP_ROOT}/tools/bode/src/bode_spec.cpp
+    ${RP_ROOT}/tools/lcr/src/lcr_spec.cpp
+    ${RP_ROOT}/tools/led_control/src/led_spec.cpp
+    ${RP_ROOT}/tools/daisy_tool/src/daisy_spec.cpp
+    ${RP_ROOT}/tools/updater/src/updater_spec.cpp
+    ${RP_ROOT}/tools/calib/src/calib_spec.cpp
     ${RPSA_CLIENT_SRC}/option_table.cpp)
 target_include_directories(cli_describe_all PRIVATE ${RP_ROOT}/tools/profiles/src ${RP_ROOT}/tools/lease/src ${RP_ROOT}/tools/rp-generate/src
     ${RP_ROOT}/tools/rp-acquire/src ${RP_ROOT}/tools/rp-measure/src ${RP_ROOT}/tools/dio/src ${RP_ROOT}/tools/rp-la/src ${RP_ROOT}/tools/rp-board-check/src
-    ${RPSA_CLIENT_SRC})
+    ${RP_ROOT}/tools/monitor/src ${RP_ROOT}/tools/rp-spectrum/src ${RP_ROOT}/tools/bode/src ${RP_ROOT}/tools/lcr/src ${RP_ROOT}/tools/led_control/src ${RP_ROOT}/tools/daisy_tool/src ${RP_ROOT}/tools/updater/src ${RP_ROOT}/tools/calib/src ${RPSA_CLIENT_SRC})
 target_link_libraries(cli_describe_all PRIVATE rp-cli-board rp-cli-files rp-cli-stats rp-cli-testing rp-cli-core hw-profiles-host)
 # the READMEs of the tools: README.intro.md + the description, relative to the root of the repository
 get_filename_component(RP_ROOT_REAL ${RP_ROOT} REALPATH)

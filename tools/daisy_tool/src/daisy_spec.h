@@ -19,6 +19,7 @@ namespace daisytool {
 struct Daisy {
     rp::cli::ToolSpec spec;
     rp::cli::FieldRef trigSync, clockSync, triggerOut, triggerOutSource, adcDebounceS, dacDebounceS, changed;
+    rp::cli::FieldRef regExtTrigger, regAdcDebounce, regDacDebounce, regClockTx, regClockRx;
 };
 
 auto makeDaisy(const rp::cli::board::Context& ctx) -> Daisy;

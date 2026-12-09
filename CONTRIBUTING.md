@@ -4,7 +4,7 @@
 
 The console tools of the board (`tools/profiles`, `tools/lease`, `tools/dio`,
 `tools/rp-board-check`, `tools/rp-generate`, `tools/rp-acquire`, `tools/rp-measure`,
-`tools/rp-la`) are built on rp-cli (`rp-api/api-cli`, see its
+`tools/rp-la`, `tools/rp-spectrum`) are built on rp-cli (`rp-api/api-cli`, see its
 [README](rp-api/api-cli/README.md)). The streaming client `rpsa_client` has its own option table
 (`apps-tools/streaming_manager/src/rpsa_client/src/option_table.cpp`) and the same `--describe`
 format. A change of such a tool follows these rules:
@@ -58,7 +58,7 @@ cmake --build /tmp/rpcli-asan -j
 The unit tests of every tool (on the host only the tests are built, not the tool):
 
 ```sh
-for t in profiles lease dio rp-board-check rp-generate rp-acquire rp-measure rp-la; do
+for t in profiles lease dio rp-board-check rp-generate rp-acquire rp-measure rp-la monitor spectrum rp-spectrum bode lcr led_control daisy_tool updater calib; do
   cmake -S tools/$t -B /tmp/test-$t -DBUILD_UNIT_TESTS=ON &&
   cmake --build /tmp/test-$t -j &&
   ctest --test-dir /tmp/test-$t -j8 || echo "FAILED: $t"

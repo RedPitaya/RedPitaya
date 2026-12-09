@@ -1,5 +1,4 @@
 #include <getopt.h>
-#include <zip.h>
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -58,6 +57,14 @@ static constexpr char g_format[] =
     "  --webcontrol             -w                 Starts websocket control mode.\n"
     "  --last                   -e                 Downloads and installs the latest version from NB.\n"
     "\n";
+
+auto legacyShortOptions() -> const char* {
+    return optstring;
+}
+
+auto legacyLongOptions() -> const struct option* {
+    return long_options;
+}
 
 std::vector<std::string> split(const std::string& s, char seperator) {
     std::vector<std::string> output;

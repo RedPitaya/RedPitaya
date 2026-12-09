@@ -1,0 +1,28 @@
+# Cases of clicompat.sh for calib (text mode). Every old form runs the old code unchanged
+# (legacy.cpp); only arguments starting with "--" select the new form. Run as root.
+# READ-ONLY: no case writes the EEPROM. The write, reset and convert forms (-w, -wn, -wnm, -wnmf,
+# -d, -i*, -o) and their new-form wrappers are covered by the unit tests with a fake EEPROM.
+# -rb is left out: it writes a backup file named by the time.
+# the first line of the usage names the build
+!ignore ^[^ ]+ version [0-9]
+# read forms used by the factory scripts (production-scripts, regress)
+-r
+-rv
+-u
+-fu
+-rfv
+# other read forms
+-rf
+-rvf
+-rx
+-rvx
+-rvfx
+-rz
+-ru
+-fru
+# usage, errors
+-h
+(none)
+-q
+-s /nonexistent.bin
+-s

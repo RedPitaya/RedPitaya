@@ -36,8 +36,14 @@ For a STEMlab 125-14 v1.1; `--help` and `--describe` on a board give the ranges 
 
 | Option | Value | What |
 |---|---|---|
-| `--freq` | uint (Hz) 1..1000000 | Frequency of the measurement (whole Hz) |
+| `--freq` | uint (Hz) 1..1000000 | Frequency of the measurement (whole Hz); needed unless --set-shunt |
 | `--shunt` | auto\|10\|100\|1k\|10k\|100k\|1M, default auto | Shunt resistor of the module, Ohm; auto: the meter chooses it |
+
+**Module**
+
+| Option | Value | What |
+|---|---|---|
+| `--set_shunt, --set-shunt` | 10\|100\|1k\|10k\|100k\|1M | Only select the shunt relay of the module and end, no measurement (as the old lcr -s N) |
 
 **Other**
 
@@ -58,6 +64,11 @@ One measurement at 1 kHz, the shunt chosen by the meter
 lcr --freq 100k --shunt 100 --json
 ```
 At 100 kHz with the 100 Ohm shunt
+
+```
+lcr --set-shunt 1k --json
+```
+Only switch the module to the 1 kOhm shunt
 
 ## Exit codes
 
@@ -81,10 +92,10 @@ With `--json` the result is one JSON envelope (`schema` `rp-cli/1`); its fields 
 
 | Field | Type | Unit | Action | What |
 |---|---|---|---|---|
-| `frequency_hz` | uint | Hz |  | Frequency |
+| `frequency_hz` | uint or null | Hz |  | Frequency; null with --set-shunt |
 | `shunt_ohm` | float | Ohm |  | Shunt in use (the 1M position is 1.3 MOhm) |
 | `shunt_auto` | bool |  |  | The meter chose the shunt |
-| `correction` | bool |  |  | The open/short correction files of the LCR application were there (both) |
+| `correction` | bool or null |  |  | The open/short correction files of the LCR application were there (both); null with --set-shunt |
 | `z_ohm` | float or null | Ohm |  | \|Z\|; null if not a number |
 | `phase_deg` | float or null | deg |  | Phase of Z; null if not a number |
 | `ls_h` | float or null | H |  | Series inductance; null if not a number |
