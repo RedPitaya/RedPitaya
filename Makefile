@@ -350,9 +350,9 @@ PTCC_CONTROL_DIR   = tools/ptcc_control
 STARTUPSH          = $(INSTALL_DIR)/sbin/startup.sh
 
 .PHONY: examples fpgautils
-.PHONY: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_spectrum rp_measure rp_la generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+.PHONY: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_spectrum rp_measure rp_la rp_agent generator acquire acquire_p calib spectrum led_control daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
-examples: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_spectrum rp_measure rp_la calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
+examples: lcr bode monitor profiles lease rp_board_check dio rp_generate rp_acquire rp_spectrum rp_measure rp_la rp_agent calib spectrum acquire acquire_p generator led_control fpgautils daisy_tool la e3_led_controller updater_tool filter_calib phytool ptcc_control
 
 
 lcr: api
@@ -458,6 +458,16 @@ ptcc_control: api web-api
 updater_tool: librpupdater librpwebsocket librp_cli
 	cmake -B$(abspath $(UPDATER_DIR)/build) -S$(abspath $(UPDATER_DIR)) $(CMAKEVAR)
 	$(MAKE) -C $(UPDATER_DIR)/build install -j$(CPU_CORES)
+
+# The MCP server for the user's PC (pure Python wheel with the golden describe files), offered by
+# the board in share/rp-agent so that its version matches the tools: built offline, no downloads.
+RP_AGENT_DIR = rp-agent
+rp_agent:
+	mkdir -p $(abspath $(INSTALL_DIR))/share/rp-agent
+	rm -rf $(RP_AGENT_DIR)/build $(RP_AGENT_DIR)/src/*.egg-info $(abspath $(INSTALL_DIR))/share/rp-agent/*.whl
+	cd $(RP_AGENT_DIR) && python3 -m pip wheel --no-deps --no-build-isolation --no-index -q \
+		-w $(abspath $(INSTALL_DIR))/share/rp-agent .
+	rm -rf $(RP_AGENT_DIR)/build $(RP_AGENT_DIR)/src/*.egg-info
 
 startupsh:
 	cp -f patches/startup/startup.sh $(STARTUPSH)
