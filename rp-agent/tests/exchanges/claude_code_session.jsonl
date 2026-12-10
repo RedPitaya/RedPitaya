@@ -1,0 +1,10 @@
+{"c": {"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{"roots":{}},"clientInfo":{"name":"claude-code","version":"2.1.0"}}}}
+{"s": {"jsonrpc":"2.0","id":0,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"rp-agent-mcp","version":"<any>"},"instructions":"<any>"}}}
+{"c": {"jsonrpc":"2.0","method":"notifications/initialized"}}
+{"c": {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}}
+{"s": {"jsonrpc":"2.0","id":1,"result":{"tools":"<any>"}}}
+{"c": {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rp_board_info","arguments":{"board":"rp30"},"_meta":{"progressToken":2}}}}
+{"s": {"jsonrpc":"2.0","id":2,"result":{"isError":false,"content":"<any>","structuredContent":{"board":"rp30","model":{"enum":"STEM_125_14_v1_1","id":2}}}}}
+{"s": {"jsonrpc":"2.0","method":"notifications/tools/list_changed"}}
+{"c": {"jsonrpc":"2.0","id":3,"method":"ping"}}
+{"s": {"jsonrpc":"2.0","id":3,"result":{}}}

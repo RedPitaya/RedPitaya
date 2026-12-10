@@ -1,0 +1,6 @@
+{"c": {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01","capabilities":{},"clientInfo":{"name":"x","version":"1"}}}}
+{"s": {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25"}}}
+{"c": {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"x","version":"1"}}}}
+{"s": {"jsonrpc":"2.0","id":2,"result":{"protocolVersion":"2024-11-05"}}}
+{"c": {"jsonrpc":"2.0","id":3,"method":"initialize","params":{}}}
+{"s": {"jsonrpc":"2.0","id":3,"error":{"code":-32602}}}

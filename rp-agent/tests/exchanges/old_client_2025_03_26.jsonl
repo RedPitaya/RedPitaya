@@ -1,0 +1,5 @@
+{"c": {"jsonrpc":"2.0","id":"init-1","method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"third-party","version":"0.9"}}}}
+{"s": {"jsonrpc":"2.0","id":"init-1","result":{"protocolVersion":"2025-03-26"}}}
+{"c": {"jsonrpc":"2.0","method":"notifications/initialized"}}
+{"c": [{"jsonrpc":"2.0","id":"a","method":"ping"},{"jsonrpc":"2.0","method":"notifications/initialized"},{"jsonrpc":"2.0","id":"b","method":"tools/call","params":{"name":"rp_help","arguments":{"tool":"lease"}}}]}
+{"s": [{"jsonrpc":"2.0","id":"a","result":{}},{"jsonrpc":"2.0","id":"b","result":{"isError":false,"structuredContent":{"tool":"lease","source":"baseline"}}}]}

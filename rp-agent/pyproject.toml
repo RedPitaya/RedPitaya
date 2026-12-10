@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rp-agent"
+version = "0.1.0"
+description = "MCP server for Red Pitaya boards: runs the rp-cli console tools over ssh"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+rp-agent-mcp = "rp_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

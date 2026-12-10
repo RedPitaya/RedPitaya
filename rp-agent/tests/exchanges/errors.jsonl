@@ -1,0 +1,26 @@
+{"c": "{not json"}
+{"s": {"jsonrpc":"2.0","id":null,"error":{"code":-32700}}}
+{"c": {"id":1,"method":"ping"}}
+{"s": {"jsonrpc":"2.0","id":1,"error":{"code":-32600}}}
+{"c": {"jsonrpc":"2.0","id":2,"method":"resources/list"}}
+{"s": {"jsonrpc":"2.0","id":2,"error":{"code":-32601}}}
+{"c": {"jsonrpc":"2.0","id":null,"method":"ping"}}
+{"s": {"jsonrpc":"2.0","id":null,"error":{"code":-32600}}}
+{"c": {"jsonrpc":"2.0","id":true,"method":"ping"}}
+{"s": {"jsonrpc":"2.0","id":null,"error":{"code":-32600}}}
+{"c": {"jsonrpc":"2.0","method":"notifications/unknown"}}
+{"c": {"jsonrpc":"2.0","id":99,"result":{}}}
+{"c": {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"rp_nothing","arguments":{}}}}
+{"s": {"jsonrpc":"2.0","id":3,"error":{"code":-32602}}}
+{"c": {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"arguments":{}}}}
+{"s": {"jsonrpc":"2.0","id":4,"error":{"code":-32602}}}
+{"c": {"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"rp_help","arguments":[1]}}}
+{"s": {"jsonrpc":"2.0","id":5,"error":{"code":-32602}}}
+{"c": {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"rp_help","arguments":{"tool":"updater","extra":1}}}}
+{"s": {"jsonrpc":"2.0","id":6,"result":{"isError":true,"structuredContent":{"ok":false,"error":{"code":2,"name":"E_PARAM","details":{"source":"server"}}}}}}
+{"c": {"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"rp_board_info","arguments":{"board":"-oProxyCommand=evil"}}}}
+{"s": {"jsonrpc":"2.0","id":7,"result":{"isError":true,"structuredContent":{"error":{"name":"E_PARAM"}}}}}
+{"c": []}
+{"s": {"jsonrpc":"2.0","id":null,"error":{"code":-32600}}}
+{"c": {"jsonrpc":"2.0","id":8,"method":"ping","params":[1]}}
+{"s": {"jsonrpc":"2.0","id":8,"error":{"code":-32600}}}
