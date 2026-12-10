@@ -33,7 +33,7 @@ def test_capture_accepts_integer_channels(mock_harness, tmp_path):
     r = call(h, "rp_acq_capture", {"board": "rp30", "samples": 1000, "channel": [1]})
     assert not r["isError"], r
     assert [c["channel"] for c in r["structuredContent"]["result"]["channels"]] == [1]
-    r = call(h, "rp_gen_set", {"board": "rp30", "channel": 1, "freq": 1000, "amplitude": 0.5}, 2)
+    r = call(h, "rp_gen_set", {"board": "rp30", "channel": 1, "freq": 1000, "amplitude_vpp": 0.5}, 2)
     assert not r["isError"], r
 
 
@@ -97,9 +97,9 @@ def test_la_fpga_load_refused_when_held(mock_harness, tmp_path, monkeypatch):
 def test_bode_peak_limit(mock_harness, tmp_path):
     h = mock_harness(runs_root=tmp_path, config=cfg.from_dict({"limits": {"amplitude_v": 0.6}}))
     base = {"board": "rp30", "start_freq": 100, "stop_freq": 10000}
-    r = call(h, "rp_bode", {**base, "amplitude": 0.5, "offset": 0.2})
+    r = call(h, "rp_bode", {**base, "amplitude_peak_v": 0.5, "offset": 0.2})
     assert r["isError"] and r["structuredContent"]["error"]["details"]["source"] == "server_limit"
-    r = call(h, "rp_bode", {**base, "amplitude": 0.5}, 2)
+    r = call(h, "rp_bode", {**base, "amplitude_peak_v": 0.5}, 2)
     assert not r["isError"], r
     assert r["structuredContent"]["run"]["files"][0]["name"] == "bode.csv"
 
@@ -117,7 +117,7 @@ def test_run_has_os_and_calibration(mock_harness, tmp_path):
     h = mock_harness(runs_root=tmp_path)
     info = call(h, "rp_board_info", {"board": "rp30"})["structuredContent"]
     assert info["os"] == "mock-os-2.07" and info["calibration_source"] == "user"
-    r = call(h, "rp_gen_set", {"board": "rp30", "channel": "1", "freq": 1000, "amplitude": 0.5}, 2)
+    r = call(h, "rp_gen_set", {"board": "rp30", "channel": "1", "freq": 1000, "amplitude_vpp": 0.5}, 2)
     doc = json.loads((tmp_path / r["structuredContent"]["run"]["id"] / "result.json").read_text())
     assert doc["board"]["os"] == "mock-os-2.07" and doc["board"]["calibration_source"] == "user"
 

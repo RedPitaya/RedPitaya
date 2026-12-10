@@ -21,10 +21,15 @@ with open(state + "/log", "a") as f:
     f.write(repr(args) + "\n")
 remote = args[-1]
 installed = os.path.exists(state + "/installed")
-if "BatchMode=yes" in args and not installed:
+other = os.path.exists(state + "/other_key")  # login works with another key of the user
+if "BatchMode=yes" in args and not installed and not other:
     sys.stderr.write("Permission denied (publickey,password).\n"); sys.exit(255)
 if remote == "true":
     sys.exit(0)
+if "grep -qF" in remote:
+    key = sys.stdin.read().strip()
+    have = open(state + "/installed").read() if installed else ""
+    sys.exit(0 if key and key in have else 1)
 if "authorized_keys" in remote:
     key = sys.stdin.read()
     open(state + "/installed", "w").write(key); sys.exit(0)
@@ -45,7 +50,9 @@ open(f + ".args", "w").write(repr(a))
 FAKE_COPY_ID = r'''#!{python}
 import os, sys
 state = os.environ["FAKE_STATE"]
-open(state + "/installed", "w").write("by copy-id " + repr(sys.argv[1:]))
+a = sys.argv[1:]
+key = open(a[a.index("-i") + 1]).read()
+open(state + "/installed", "w").write("by copy-id " + repr(a) + "\n" + key)
 '''
 
 
@@ -95,7 +102,15 @@ def test_full_setup_with_ssh_install(env):
     (env["state"] / "log").write_text("")
     code, out = run(env, "--alias", "rp50")
     assert "works already" in out and "not changed" in out
-    assert "authorized_keys" not in (env["state"] / "log").read_text()
+    assert ">>" not in (env["state"] / "log").read_text()  # only the check, no install
+
+
+def test_login_with_another_key_installs_this_one(env):
+    (env["state"] / "other_key").write_text("")
+    code, out = run(env, copy_id=env["copy"], answers=["n"])
+    assert code == 0 and "through the key login that works already" in out
+    # no ssh-copy-id (no password): appended over the working login
+    assert (env["state"] / "installed").read_text() == "ssh-ed25519 AAAA rp-agent\n"
 
 
 def test_copy_id_used_when_present_not_on_windows(env):

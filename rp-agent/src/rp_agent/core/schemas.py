@@ -168,6 +168,7 @@ def _default_ok(schema: dict, default: Any) -> bool:
 
 def build_tool(describe: dict, name: str | None = None, *, actions: list[str] | None = None,
                allow_destructive: bool = False, exclude_options: tuple[str, ...] = (),
+               renames: dict[str, str] | None = None,
                with_board: bool = True, description: str | None = None, note: str | None = None) -> GeneratedTool:
     tool = describe["tool"]
     name = name or "rp_" + re.sub(r"[^a-zA-Z0-9_]", "_", tool)
@@ -215,7 +216,7 @@ def build_tool(describe: dict, name: str | None = None, *, actions: list[str] | 
     for oname, o in options.items():
         if oname not in takers:
             continue
-        prop = oname.replace("-", "_")
+        prop = (renames or {}).get(oname) or oname.replace("-", "_")
         if prop in RESERVED:
             prop = "opt_" + prop
         item = _value_schema(o["type"], o["minimum"], o["maximum"], o["enum"], o["infinite"])

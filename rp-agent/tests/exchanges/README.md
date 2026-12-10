@@ -3,6 +3,8 @@ to the server, `{"s": <expected server message>}` expected back. `"<any>"` match
 object matches when its keys match (extra keys are allowed); responses are matched by id, the order
 of answers to tools/call is free (they run in threads).
 
-The client side follows the messages of Claude Code (clientInfo claude-code, protocol 2025-06-18)
-and of a 2025-03-26 client as the MCP specification shows them; they are written by hand from the
-specification until real sessions are recorded (32.8).
+claude_code_session.jsonl holds the client messages of a real Claude Code 2.1.340 session
+(recorded with tee on 2026-12-10 against rp30; tool use ids replaced): a `server/discover` probe
+of the 2026-07-28 protocol first (answered -32601, the client goes on), then initialize with
+2025-11-25, tools/call with `_meta` claudecode/toolUseId and progressToken, tools/list again after
+list_changed. The other files follow the MCP specification and are written by hand.

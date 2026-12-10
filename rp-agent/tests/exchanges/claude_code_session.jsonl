@@ -1,10 +1,14 @@
-{"c": {"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{"roots":{}},"clientInfo":{"name":"claude-code","version":"2.1.0"}}}}
-{"s": {"jsonrpc":"2.0","id":0,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"rp-agent-mcp","version":"<any>"},"instructions":"<any>"}}}
-{"c": {"jsonrpc":"2.0","method":"notifications/initialized"}}
-{"c": {"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}}
-{"s": {"jsonrpc":"2.0","id":1,"result":{"tools":"<any>"}}}
-{"c": {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rp_board_info","arguments":{"board":"rp30"},"_meta":{"progressToken":2}}}}
-{"s": {"jsonrpc":"2.0","id":2,"result":{"isError":false,"content":"<any>","structuredContent":{"board":"rp30","model":{"enum":"STEM_125_14_v1_1","id":2}}}}}
-{"s": {"jsonrpc":"2.0","method":"notifications/tools/list_changed"}}
-{"c": {"jsonrpc":"2.0","id":3,"method":"ping"}}
-{"s": {"jsonrpc":"2.0","id":3,"result":{}}}
+{"c":{"jsonrpc":"2.0","id":"server-discover-probe-1","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"claude-code","title":"Claude Code","version":"2.1.340","description":"Anthropic's agentic coding tool","websiteUrl":"https://claude.com/claude-code"},"io.modelcontextprotocol/clientCapabilities":{"roots":{"listChanged":true},"elicitation":{"form":{},"url":{}},"extensions":{"io.modelcontextprotocol/tasks":{}}}}}}}
+{"s":{"jsonrpc":"2.0","id":"server-discover-probe-1","error":{"code":-32601}}}
+{"c":{"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{"roots":{"listChanged":true},"elicitation":{"form":{},"url":{}}},"clientInfo":{"name":"claude-code","title":"Claude Code","version":"2.1.340","description":"Anthropic's agentic coding tool","websiteUrl":"https://claude.com/claude-code"}},"jsonrpc":"2.0","id":0}}
+{"s":{"jsonrpc":"2.0","id":0,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"rp-agent-mcp","version":"<any>"},"instructions":"<any>"}}}
+{"c":{"jsonrpc":"2.0","method":"notifications/initialized"}}
+{"c":{"method":"tools/list","jsonrpc":"2.0","id":1}}
+{"s":{"jsonrpc":"2.0","id":1,"result":{"tools":"<any>"}}}
+{"c":{"method":"tools/call","params":{"name":"rp_board_info","arguments":{"board":"rp30"},"_meta":{"claudecode/toolUseId":"toolu_recorded","progressToken":2}},"jsonrpc":"2.0","id":2}}
+{"s":{"jsonrpc":"2.0","id":2,"result":{"isError":false,"content":"<any>","structuredContent":{"board":"rp30","model":{"enum":"STEM_125_14_v1_1","id":2}}}}}
+{"s": {"jsonrpc": "2.0", "method": "notifications/tools/list_changed"}}
+{"c":{"method":"tools/call","params":{"name":"rp_status","arguments":{"board":"rp30"},"_meta":{"claudecode/toolUseId":"toolu_recorded","progressToken":3}},"jsonrpc":"2.0","id":3}}
+{"s":{"jsonrpc":"2.0","id":3,"result":{"isError":false,"content":"<any>","structuredContent":"<any>"}}}
+{"c":{"method":"tools/list","jsonrpc":"2.0","id":4}}
+{"s":{"jsonrpc":"2.0","id":4,"result":{"tools":"<any>"}}}

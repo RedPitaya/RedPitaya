@@ -86,7 +86,7 @@ def test_session(tmp_path, model):
         lock = proc.call(4, "rp_lock", {"board": "rp30", "purpose": "e2e"})
         assert lock["isError"] is False and lock["structuredContent"]["result"]["token"] == "(kept by the server)"
 
-        gen = proc.call(5, "rp_gen_set", {"board": "rp30", "channel": "1", "freq": 1000, "amplitude": 1.0})
+        gen = proc.call(5, "rp_gen_set", {"board": "rp30", "channel": "1", "freq": 1000, "amplitude_vpp": 1.0})
         if model == "STEM_125_14_Z7020_4IN_v1_0":
             assert gen["isError"] and gen["structuredContent"]["error"]["name"] == "E_UNSUPPORTED"
         else:
@@ -170,7 +170,7 @@ def test_capture_measure_compare_over_stdio(tmp_path):
         init(proc)
         tools = {t["name"]: t for t in proc.request(1, "tools/list")["result"]["tools"]}
         assert "load_fpga" in tools["rp_la_capture"]["inputSchema"]["properties"]
-        assert not proc.call(2, "rp_gen_set", {"board": "rp30", "channel": 1, "freq": 2000, "amplitude": 1.0})["isError"]
+        assert not proc.call(2, "rp_gen_set", {"board": "rp30", "channel": 1, "freq": 2000, "amplitude_vpp": 1.0})["isError"]
         cap = proc.call(3, "rp_acq_capture", {"board": "rp30", "channel": [1], "decimation": 64})
         rid = cap["structuredContent"]["run"]["id"]
         m = proc.call(4, "rp_measure", {"run_id": rid})

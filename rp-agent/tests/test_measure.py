@@ -111,7 +111,7 @@ def test_delay_between_channels():
 def test_agrees_with_the_tool_summary(mock_harness, tmp_path):
     """The host measurement of the file and the summary the (mock) tool gave for the same samples."""
     h = mock_harness(runs_root=tmp_path)
-    h.call("rp_gen_set", {"board": "rp30", "channel": "1", "freq": 20000, "amplitude": 0.6, "wave": "square"}, 1)
+    h.call("rp_gen_set", {"board": "rp30", "channel": "1", "freq": 20000, "amplitude_vpp": 0.6, "wave": "square"}, 1)
     cap = h.call("rp_acq_capture", {"board": "rp30", "channel": [1], "samples": 16384, "decimation": 8}, 2)["result"]
     tool = cap["structuredContent"]["result"]["channels"][0]
     rid = cap["structuredContent"]["run"]["id"]
@@ -136,14 +136,14 @@ def test_measure_filters_and_errors(mock_harness, tmp_path):
     assert r["isError"] and r["structuredContent"]["error"]["name"] == "E_PARAM"
     r = h.call("rp_measure", {"run_id": "20260101-000000-x-y-abcd"}, 4)["result"]
     assert r["isError"]
-    gen = h.call("rp_gen_set", {"board": "rp30", "channel": "1", "freq": 1000, "amplitude": 0.5}, 5)["result"]
+    gen = h.call("rp_gen_set", {"board": "rp30", "channel": "1", "freq": 1000, "amplitude_vpp": 0.5}, 5)["result"]
     r = h.call("rp_measure", {"run_id": gen["structuredContent"]["run"]["id"]}, 6)["result"]
     assert r["isError"] and "no BIN/CSV" in r["structuredContent"]["error"]["message"]
 
 
 def test_compare_verdicts(mock_harness, tmp_path):
     h = mock_harness(runs_root=tmp_path)
-    h.call("rp_gen_set", {"board": "rp30", "channel": "1", "freq": 10000, "amplitude": 0.8}, 1)
+    h.call("rp_gen_set", {"board": "rp30", "channel": "1", "freq": 10000, "amplitude_vpp": 0.8}, 1)
     cap = h.call("rp_acq_capture", {"board": "rp30", "channel": ["1"], "decimation": 8}, 2)["result"]
     rid = cap["structuredContent"]["run"]["id"]
     ok = h.call("rp_compare", {"run_id": rid, "reference": [

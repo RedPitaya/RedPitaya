@@ -58,13 +58,14 @@ class BoardSpec:
     default_format: str = "bin"
     exclude: tuple[str, ...] = ()               # options the server never offers
     fpga_gated: tuple[str, ...] = ()            # options/actions only with allow_fpga_load (3.7)
+    renames: tuple[tuple[str, str], ...] = ()   # (tool option, MCP property): names that say the unit
 
 
 BOARD_SPECS = (
     BoardSpec("rp_gen_set", "rp-generate", ("set", "start", "trigger_now"),
               "Generate a signal on a fast DAC output (rp-generate --set; start/trigger_now for outputs set "
-              "with no_start). The output keeps running until rp_gen_stop. amplitude is peak-to-peak.",
-              run=True, limits=True),
+              "with no_start). The output keeps running until rp_gen_stop.",
+              run=True, limits=True, renames=(("amplitude", "amplitude_vpp"),)),
     BoardSpec("rp_gen_stop", "rp-generate", ("stop",), "Turn generator outputs off (amplitude and offset 0)."),
     BoardSpec("rp_gen_status", "rp-generate", ("status",), "What the generator outputs are set to."),
     BoardSpec("rp_acq_capture", "rp-acquire", ("capture", "series"),
@@ -72,8 +73,8 @@ BOARD_SPECS = (
               "samples in a file of the run (runs/<id>/, BIN v1 or CSV, sha256 checked).",
               run=True, files=True, file_stem="capture"),
     BoardSpec("rp_measure_response", "rp-measure", None,
-              "Drive an output with a stimulus and measure the inputs: amplitude, gain, phase, delay per input. "
-              "amplitude is peak-to-peak.", run=True, files=True, file_stem="measure", limits=True),
+              "Drive an output with a stimulus and measure the inputs: amplitude, gain, phase, delay per input.",
+              run=True, files=True, file_stem="measure", limits=True, renames=(("amplitude", "amplitude_vpp"),)),
     BoardSpec("rp_dio_set", "dio", ("set", "dir", "pulse", "reset", "aout"),
               "Drive the digital pins and LEDs (set PIN=0|1, dir, pulse, reset) or the slow analog outputs (aout)."),
     BoardSpec("rp_dio_get", "dio", ("get", "wait", "watch", "ain"),
@@ -87,8 +88,9 @@ BOARD_SPECS = (
               exclude=("decoded_out", "in"), fpga_gated=("load_fpga", "restore_fpga")),
     BoardSpec("rp_bode", "bode", None,
               "Bode analyzer: sweep a sine on OUT1 and measure gain and phase IN2/IN1 per frequency "
-              "(points in the result, CSV in the run). amplitude is the peak (1 V: 2 Vpp).",
-              run=True, files=True, file_stem="bode", limits=True, amp_peak=True, default_format="csv"),
+              "(points in the result, CSV in the run).",
+              run=True, files=True, file_stem="bode", limits=True, amp_peak=True, default_format="csv",
+              renames=(("amplitude", "amplitude_peak_v"),)),
     BoardSpec("rp_spectrum", "rp-spectrum", None,
               "Spectrum of the fast ADC inputs: peak frequency and level, noise floor per channel "
               "(the spectrum in a file of the run, CSV or BIN).",
@@ -289,7 +291,7 @@ class Tools:
             have = {a["name"] for a in d["actions"]}
             actions = [a for a in spec.actions if a in have and a not in gated]
         return build_tool(d, spec.name, actions=actions, allow_destructive=self.allow_destructive,
-                          exclude_options=SERVER_EXCLUDED + spec.exclude + tuple(gated),
+                          exclude_options=SERVER_EXCLUDED + spec.exclude + tuple(gated), renames=dict(spec.renames),
                           description=spec.description, note=note)
 
     # --- context tools -----------------------------------------------------------------------
@@ -706,7 +708,8 @@ class Tools:
             return ToolResult(errors.short_text(env), env, True)
         kind = next((a["kind"] for a in gen.actions if a["name"] == action), "configure")
         if spec.limits and action in (None, "set"):
-            bad = self._check_limits(board, args, spec.name, spec.amp_peak)
+            bad = self._check_limits(board, args, spec.name, spec.amp_peak,
+                                     dict(spec.renames).get("amplitude", "amplitude"))
             if bad is not None:
                 return bad
         if self.config.require_lease and kind != "read" and not self.leases.holds(alias):
@@ -766,8 +769,9 @@ class Tools:
             return ToolResult(errors.short_text(env_), env_, True)
         return None
 
-    def _check_limits(self, board: Board, args: dict, name: str, amp_peak: bool = False) -> ToolResult | None:
-        if "amplitude" not in args and "offset" not in args:
+    def _check_limits(self, board: Board, args: dict, name: str, amp_peak: bool = False,
+                      amp_prop: str = "amplitude") -> ToolResult | None:
+        if amp_prop not in args and "offset" not in args:
             return None
         facts = board.facts or {}
         fs = facts.get("dac_out_full_scale_v") or []
@@ -785,15 +789,15 @@ class Tools:
                 amp_limit = value if amp_limit is None else min(amp_limit, value)
             else:
                 off_limit = value if off_limit is None else min(off_limit, value)
-        vpp = float(args.get("amplitude", 0) or 0)
+        vpp = float(args.get(amp_prop, 0) or 0)
         off = float(args.get("offset", 0) or 0)
         peak = (vpp if amp_peak else vpp / 2) + abs(off)
         problem = None
         if off_limit is not None and abs(off) > off_limit + 1e-12:
             problem = (f"|offset| {abs(off):g} V is above the limit {off_limit:g} V", {"limit_v": off_limit, "option": "offset"})
         elif amp_limit is not None and peak > amp_limit + 1e-12:
-            problem = (f"{'amplitude' if amp_peak else 'amplitude/2'} + |offset| = {peak:g} V is above the limit {amp_limit:g} V",
-                       {"limit_v": amp_limit, "peak_v": peak, "option": "amplitude"})
+            problem = (f"{amp_prop if amp_peak else amp_prop + '/2'} + |offset| = {peak:g} V is above the limit {amp_limit:g} V",
+                       {"limit_v": amp_limit, "peak_v": peak, "option": amp_prop})
         if problem is None:
             return None
         env = errors.server_error(name, errors.E_RANGE, problem[0],
@@ -912,7 +916,8 @@ class Tools:
         gen = build_tool(d, spec.name if spec else None,
                          actions=[a["name"] for a in actions] if d["actions"] else None,
                          allow_destructive=self.allow_destructive,
-                         exclude_options=(SERVER_EXCLUDED + spec.exclude + tuple(gated)) if spec else ())
+                         exclude_options=(SERVER_EXCLUDED + spec.exclude + tuple(gated)) if spec else (),
+                         renames=dict(spec.renames) if spec else None)
         hidden_forms = self._hidden_forms(d)
         examples = [e for e in d["examples"] if not (_forms_in(e["args"]) & hidden_forms)]
 

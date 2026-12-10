@@ -28,6 +28,8 @@ _HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.:_-]{0,252}$")
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _USER_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
 REMOTE_PATH = "PATH=/opt/redpitaya/bin:/opt/redpitaya/sbin:$PATH LD_LIBRARY_PATH=/opt/redpitaya/lib"
+# exit 0: the key is in authorized_keys, 1: it is not (or no file)
+CHECK_CMD = "k=$(cat) && test -n \"$k\" && grep -qF -- \"$k\" ~/.ssh/authorized_keys 2>/dev/null || exit 1"
 INSTALL_CMD = ("umask 077; mkdir -p ~/.ssh && touch ~/.ssh/authorized_keys && "
                "k=$(cat) && (grep -qxF \"$k\" ~/.ssh/authorized_keys || echo \"$k\" >> ~/.ssh/authorized_keys)")
 
@@ -105,11 +107,27 @@ class Setup:
         if r.returncode != 0 or not pub.exists():
             raise SetupError(f"ssh-keygen failed ({r.returncode}): {r.stderr.strip()[-300:]}")
 
-    def batch_ok(self) -> bool:
+    def key_blob(self) -> str:
+        """'<type> <base64>' of the public key: what a line of authorized_keys holds."""
+        parts = Path(str(self.key) + ".pub").read_text().split()
+        return " ".join(parts[:2])
+
+    def key_state(self) -> str:
+        """'ok': key login works and the board has this key; 'other': login works with another
+        key (agent, ~/.ssh/config) but this one is missing; 'none': no key login."""
         try:
-            return self._ssh(remote="true", batch=True).returncode == 0
+            r = self._ssh(remote=CHECK_CMD, batch=True, stdin=self.key_blob() + "\n")
         except subprocess.TimeoutExpired:
-            return False
+            return "none"
+        return {0: "ok", 1: "other"}.get(r.returncode, "none")
+
+    def install_over_login(self) -> None:
+        """Key login works with another key: append this one through it, no password."""
+        pub = Path(str(self.key) + ".pub")
+        self.say(f"installing {pub.name} on {self.dest} through the key login that works already")
+        r = self._ssh(remote=INSTALL_CMD, batch=True, stdin=pub.read_text().strip() + "\n")
+        if r.returncode != 0:
+            raise SetupError(f"installing the key failed ({r.returncode}): {r.stderr.strip()[-300:]}")
 
     def install(self) -> None:
         pub = Path(str(self.key) + ".pub")
@@ -174,12 +192,13 @@ class Setup:
 
     def run(self) -> int:
         self.ensure_key()
-        if self.batch_ok():
-            self.say(f"key login to {self.dest} works already")
+        state = self.key_state()
+        if state == "ok":
+            self.say(f"key login to {self.dest} works already, {self.key.name} is on the board")
         else:
-            self.install()
-            if not self.batch_ok():
-                raise SetupError(f"key login to {self.dest} still fails (ssh -o BatchMode=yes)")
+            self.install_over_login() if state == "other" else self.install()
+            if self.key_state() != "ok":
+                raise SetupError(f"key login to {self.dest} with {self.key} still fails (ssh -o BatchMode=yes)")
             self.say(f"key login to {self.dest} works")
         self.model()
         self.write_config()
