@@ -17,13 +17,18 @@ MCP client --stdio, JSON-RPC 2.0--> rp-agent-mcp (your PC) --ssh--> board: rp-* 
 
 ## Install
 
-The board carries the server of its own build, so the schemas match its tools:
+The board carries the server of its own build, so the schemas match its tools, and tells how to
+install it at `http://<board>/agent` (Markdown; `?format=json` for programs). The simplest start
+is to tell the agent: "Read http://<board>/agent and follow it". The page and the package under
+`http://<board>/rp-agent/` need no web login. By hand:
 
 ```
-scp root@<board>:/opt/redpitaya/share/rp-agent/rp_agent-*.whl .
-pip install --user rp_agent-*.whl        # or: pipx install rp_agent-*.whl
+pip install --user http://<board>/rp-agent/rp_agent-<version>-py3-none-any.whl
 rp-agent-mcp --version
 ```
+
+`http://<board>/rp-agent/` lists the file and `SHA256SUMS`. With ssh already set up,
+`scp root@<board>:/opt/redpitaya/share/rp-agent/rp_agent-*.whl .` works as well.
 
 From a checkout of this repository: `pip install --user ./rp-agent` (the build copies
 `tools/golden/describe` into the package). The ecosystem builds the wheel with `make rp_agent`

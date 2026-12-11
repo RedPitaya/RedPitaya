@@ -29,7 +29,19 @@ local OPEN = {
     ["/auth_logout"] = true,
     ["/favicon.ico"] = true,
     ["/assets/images/rp_flame.png"] = true,
+    -- the first contact of an AI agent (agent.lua) and the MCP server package it points to:
+    -- an agent cannot log in, and neither holds anything secret
+    ["/agent"] = true,
 }
+local OPEN_PREFIX = { "/rp-agent/" }
+
+local function open_uri(uri)
+    if OPEN[uri] then return true end
+    for _, p in ipairs(OPEN_PREFIX) do
+        if uri:sub(1, #p) == p and not uri:find("..", 1, true) then return true end
+    end
+    return false
+end
 
 local function hex(s)
     return (s:gsub(".", function(c) return string.format("%02x", c:byte()) end))
@@ -181,7 +193,7 @@ local function json_body()
 end
 
 function M.access()
-    if not enabled() or OPEN[ngx.var.uri] or valid_session() then
+    if not enabled() or open_uri(ngx.var.uri) or valid_session() then
         return
     end
     local accept = ngx.var.http_accept or ""

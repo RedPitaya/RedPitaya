@@ -96,6 +96,16 @@
                             <table class="kvt"><caption>FPGA images</caption><tbody id="t-fpga"></tbody></table>
                         </div>
                     </div>
+                    <!-- the first contact of an AI agent: /agent (conf/lua/agent.lua) tells it how to
+                         install and connect the MCP server; the user pastes this line into the agent -->
+                    <div class="card">
+                        <div class="card-h"><h2 class="card-t">AI agent</h2></div>
+                        <p class="sub">To let an AI agent (Claude Code or any MCP client) on your PC work with this board, give it this line:</p>
+                        <div class="row">
+                            <code id="agent-line">&mdash;</code>
+                            <button class="btn btn-g btn-sm" type="button" id="agent-copy" data-copy="">Copy</button>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- Sensors -->

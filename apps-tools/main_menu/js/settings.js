@@ -714,6 +714,11 @@
         window.addEventListener('hashchange', () => go(location.hash.slice(1)));
         go(location.hash.slice(1) || 'device');
 
+        // the address the user reached the board by: the agent on the same PC reaches it the same way
+        const agentLine = 'Read ' + location.origin + '/agent and follow it to connect to this Red Pitaya board.';
+        $('agent-line').textContent = agentLine;
+        $('agent-copy').dataset.copy = agentLine;
+
         document.body.addEventListener('click', (e) => {
             const t = e.target.closest('[data-act],[data-copy],[data-reset],[data-dma],[data-remove]');
             if (!t || t.disabled) return;

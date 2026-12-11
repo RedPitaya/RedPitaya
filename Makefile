@@ -468,6 +468,8 @@ rp_agent:
 	cd $(RP_AGENT_DIR) && python3 -m pip wheel --no-deps --no-build-isolation --no-index -q \
 		-w $(abspath $(INSTALL_DIR))/share/rp-agent .
 	rm -rf $(RP_AGENT_DIR)/build $(RP_AGENT_DIR)/src/*.egg-info
+	# the board's page /agent (patches/lua/agent.lua) quotes the hash next to the download link
+	cd $(abspath $(INSTALL_DIR))/share/rp-agent && sha256sum rp_agent-*.whl > SHA256SUMS
 
 startupsh:
 	cp -f patches/startup/startup.sh $(STARTUPSH)
