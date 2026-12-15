@@ -118,6 +118,7 @@
             for (i = listOfapplications.length - 1; i >= 0; i -= 1) {
                 if (listOfapplications[i]["id"] === 'marketplace' ||
                     listOfapplications[i]["id"] === 'pyrpl' ||
+                    listOfapplications[i]["id"] === 'vigo_ndir' ||
                     listOfapplications[i]["id"] === 'fpgaexamples' ||
                     listOfapplications[i]["id"] === 'activelearning' ||
                     listOfapplications[i]["id"] === 'sdr_receiver_hpsdr' ||
