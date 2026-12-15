@@ -18,13 +18,13 @@
     <link rel="stylesheet" href="../assets/lpulse.css?1" type="text/css" onerror="location.reload()" />
     <link rel="stylesheet" href="../assets/usermis.css?1" type="text/css" onerror="location.reload()" />
     <link rel="stylesheet" href="../assets/loader.css?1" type="text/css" onerror="location.reload()" />
-    <link rel="stylesheet" href="css/style.css?4" onerror="location.reload()">
+    <link rel="stylesheet" href="css/style.css?5" onerror="location.reload()">
     <script src="../assets/jquery/jquery-2.1.3.min.js?1" onerror="location.reload()"></script>
     <script src="../assets/pako.js?1" onerror="location.reload()"></script>
     <script src="../assets/js/rpDataParser.js?1" onerror="location.reload()"></script>
     <script src="js/rp_client.js?1" onerror="location.reload()"></script>
     <script src="js/client.js?2" onerror="location.reload()"></script>
-    <script src="js/main.js?4" onerror="location.reload()"></script>
+    <script src="js/main.js?5" onerror="location.reload()"></script>
 </head>
 
 <body class="user_lost connection_lost">
@@ -87,6 +87,49 @@
             <div class="settings-note" id="gain_note">1:1 = LV, &plusmn;1 V. 1:20 = HV, &plusmn;20 V. Must match the input jumpers on the board. Recalibrate after any change here.</div>
         </div>
     </nav>
+
+    <div id="help_panel" class="help" hidden role="dialog" aria-label="Help">
+        <div class="help-box">
+            <div class="help-head">
+                <span>VIGO NDIR &middot; HELP</span>
+                <button id="help_close" type="button" aria-label="Close">&times;</button>
+            </div>
+            <div class="help-body">
+                <section>
+                    <h3>WIRING</h3>
+                    <table>
+                        <tr><td>E1 pin 3 (DIO0_P)</td><td>Emitter modulation, 3.3 V, 0 = emitter off</td></tr>
+                        <tr class="help-trig-dio"><td>Trigger</td><td>The same pin, nothing to connect</td></tr>
+                        <tr class="help-trig-ext" hidden><td>Trigger</td><td>Cable from E1 pin 3 to the TRIG connector</td></tr>
+                        <tr><td>E1 pin 25 / 26</td><td>GND</td></tr>
+                        <tr><td>IN1 / IN2</td><td>Detector CO&#8322; / butane</td></tr>
+                    </table>
+                    <p>Nothing above 3.3 V may reach any E1 pin.</p>
+                </section>
+                <section>
+                    <h3>START</h3>
+                    <ol>
+                        <li><span class="help-gain-jumper">SETTINGS: input gain to match the IN1 / IN2 jumpers (1:1 = LV, 1:20 = HV), </span><span class="help-gain-app" hidden>SETTINGS: input gain per channel, </span>emitter modulation 1 or 2 Hz.</li>
+                        <li>RUN: the emitter starts. The first 4 periods are warm-up.</li>
+                        <li>With clean air in the optical path, CALIBRATE (4 periods). The baseline is kept on the SD card for this gain and frequency.</li>
+                        <li>Gas in the optical path raises the value; from 5 % the card shows GAS DETECTED.</li>
+                        <li>STOP switches the emitter off.</li>
+                    </ol>
+                    <p>Value = (1 &minus; A / A0) &times; 100 %: relative absorption against the clean air baseline A0.</p>
+                </section>
+                <section>
+                    <h3>STATES</h3>
+                    <table>
+                        <tr><td>NOT CALIBRATED</td><td>No baseline for this gain and frequency: CALIBRATE with clean air</td></tr>
+                        <tr><td>NO SIGNAL</td><td>Amplitude below 5 mV: emitter power, detector, SMA cable</td></tr>
+                        <tr><td>CLIPPED</td><td>Signal at the edge of the input range: gain 1:20 (HV) or a lower detector output</td></tr>
+                        <tr><td>NO TRIGGER</td><td class="help-notrig">No modulation edges on E1 pin 3: nothing else may drive it</td></tr>
+                    </table>
+                    <p>A calibration with no signal, clipping or more than 20 % spread is rejected; the previous baseline stays.</p>
+                </section>
+            </div>
+        </div>
+    </div>
 
     <main id="main">
         <section class="channel" id="ch_IN1">

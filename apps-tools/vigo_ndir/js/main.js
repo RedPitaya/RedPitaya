@@ -387,6 +387,22 @@
         $('#settings_btn').attr('aria-expanded', open ? 'true' : 'false');
     };
 
+    /* The help text follows the board: SIGNALlab has its trigger on the TRIG connector and no jumpers. */
+    var setHelpOpen = function(open) {
+        if (open) {
+            var ext = isSignallab();
+            var lvhv = val('NDIR_HAS_LV_HV', false);
+            $('#help_panel .help-trig-dio').prop('hidden', ext);
+            $('#help_panel .help-trig-ext').prop('hidden', !ext);
+            $('#help_panel .help-gain-jumper').prop('hidden', !lvhv || ext);
+            $('#help_panel .help-gain-app').prop('hidden', !lvhv || !ext);
+            $('#help_panel .help-notrig').text(ext
+                ? 'No modulation edges on the TRIG connector: check the cable from E1 pin 3'
+                : 'No modulation edges on E1 pin 3: nothing else may drive it');
+        }
+        $('#help_panel').prop('hidden', !open);
+    };
+
     APP.initControls = function() {
         $('#settings_btn').on('click', function(e) {
             e.stopPropagation();
@@ -401,6 +417,7 @@
         $(document).on('keydown', function(e) {
             if (e.key === 'Escape') {
                 setMenuOpen(false);
+                setHelpOpen(false);
             }
         });
 
@@ -424,7 +441,18 @@
             send({ NDIR_CALIBRATE: calCounter });
         });
         $('#help_btn').on('click', function(e) {
-            e.preventDefault();  // user note comes in stage 6
+            e.preventDefault();
+            e.stopPropagation();
+            setMenuOpen(false);
+            setHelpOpen(true);
+        });
+        $('#help_close').on('click', function() {
+            setHelpOpen(false);
+        });
+        $('#help_panel').on('click', function(e) {
+            if (e.target === this) {
+                setHelpOpen(false);
+            }
         });
 
         // Keep the plots moving while no new period arrives (e.g. after STOP).

@@ -604,3 +604,91 @@ button {
     height: 100%;
     background: #faa200;
 }
+
+/* Help panel */
+
+.help {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 90px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.help[hidden] {
+    display: none;
+}
+
+.help-box {
+    width: min(760px, calc(100vw - 30px));
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+    border: 1px solid #999999;
+    background: #343433;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.help-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid #5d5d5c;
+    letter-spacing: 0.12em;
+}
+
+.help-head button {
+    border: 0;
+    background: none;
+    color: #cdcccc;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.help-body {
+    padding: 4px 18px 14px;
+    line-height: 1.45;
+}
+
+.help-body h3 {
+    margin: 14px 0 6px;
+    font-size: 12px;
+    font-weight: normal;
+    letter-spacing: 0.12em;
+    color: #faa200;
+}
+
+.help-body table {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.help-body td {
+    padding: 3px 0;
+    border-bottom: 1px solid #444444;
+    vertical-align: top;
+}
+
+.help-body td:first-child {
+    width: 34%;
+    padding-right: 12px;
+    color: #ffffff;
+}
+
+.help-body tr[hidden] {
+    display: none;
+}
+
+.help-body ol {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.help-body p {
+    margin: 6px 0 0;
+    color: #a9a9a9;
+}
