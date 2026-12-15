@@ -63,7 +63,8 @@ private:
     void applyCommands();
     void startRun();
     void stopRun();
-    void processPeriod(uint32_t start);
+    /* start = write pointer at the previous edge, start_seen = when that edge was polled. */
+    void processPeriod(uint32_t start, std::chrono::steady_clock::time_point start_seen);
     void publish();
     void setError(const std::string &e);
 

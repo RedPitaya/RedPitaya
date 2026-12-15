@@ -192,7 +192,7 @@ void App::stopRun() {
     m_result = Result();
 }
 
-void App::processPeriod(uint32_t start) {
+void App::processPeriod(uint32_t start, Clock::time_point start_seen) {
     const std::size_t n = m_acq.periodSamples();
     const std::size_t count = std::min(n + n / 8, m_buf1.size());
     const double period = 1.0 / m_settings.fmod;
@@ -208,7 +208,11 @@ void App::processPeriod(uint32_t start) {
         std::this_thread::sleep_for(POLL);
         written = m_acq.writtenSince(start);
     }
-    if (written + n / 4 > BUFFER_SIZE) {
+    // The write pointer alone cannot show a wrap of the whole ring (worker
+    // stalled for longer than the buffer): check the time since the edge at
+    // start was polled; the poll lag (about POLL) is inside the n / 4 margin.
+    const double ring_s = double(BUFFER_SIZE - n / 4) / m_acq.fs();
+    if (written + n / 4 > BUFFER_SIZE || seconds(Clock::now() - start_seen) > ring_s) {
         m_missed++;  // too late: the ADC is about to overwrite the period
         return;
     }
@@ -247,7 +251,10 @@ void App::worker() {
                     c.state = State::NO_TRIGGER;
                     c.has_percent = false;
                     c.percent = 0;
+                    c.period.valid = false;  // no stale amplitude on the page
                 }
+                m_result.cal_done = 0;
+                m_result.cal_total = 0;
                 m_last_edge = Clock::now();
                 publish();
             }
@@ -255,6 +262,7 @@ void App::worker() {
             continue;
         }
 
+        const Clock::time_point prev_seen = m_last_edge;
         m_last_edge = Clock::now();
         m_trigger_ok = true;
         m_triggers++;
@@ -265,11 +273,12 @@ void App::worker() {
             const std::size_t distance = (wp_trig + BUFFER_SIZE - m_prev) % BUFFER_SIZE;
             const int periods = triggerPeriods(distance, m_acq.periodSamples());
             if (periods == 1) {
-                processPeriod(m_prev);
+                processPeriod(m_prev, prev_seen);
             } else if (periods > 1) {
                 m_missed += uint64_t(periods - 1);
+            } else {
+                m_missed++;  // spurious or jittered edge: the period is lost, resynchronise on this one
             }
-            // periods == 0: spurious edge; resynchronise on this one
         }
         m_prev = wp_trig;
         m_have_prev = true;
