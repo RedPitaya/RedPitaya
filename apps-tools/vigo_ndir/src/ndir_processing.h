@@ -48,6 +48,33 @@ PeriodAmplitude measurePeriod(const float *samples, std::size_t count, double fs
 /* Samples in one period, or 0 if the rates are not usable. */
 std::size_t samplesPerPeriod(double fs, double fmod);
 
+/*
+ * Decimation for the acquisition: the ring buffer (buffer_size samples) must
+ * hold at least margin periods, so one period plus the drift tail can be read
+ * after the next trigger while the ADC keeps writing (arm keep).
+ * Result in 16..65536 (the RP decimation range); 0 if rate or fmod are unusable.
+ */
+uint32_t chooseDecimation(double adc_rate, double fmod, std::size_t buffer_size, double margin = 2.5);
+
+/*
+ * Distance between two trigger write pointers, in periods of n samples:
+ * 1 = the next period, k > 1 = k - 1 triggers missed, 0 = not a whole number of
+ * periods (spurious edge or a restart: resynchronise). tolerance is a fraction of n.
+ */
+int triggerPeriods(std::size_t distance, std::size_t n, double tolerance = 0.02);
+
+/* User settings (SETTINGS menu, D15), stored next to the calibration. */
+struct Settings {
+    std::array<int, CHANNELS> gain{20, 20};  // 1 (LV) or 20 (HV)
+    int fmod = 1;                            // Hz, 1 or 2
+};
+
+bool validSettings(const Settings &s);
+/* Text file "key=value", written to path.tmp and renamed. */
+bool saveSettings(const std::string &path, const Settings &s);
+/* Missing, broken or invalid file: false, *s keeps the defaults. */
+bool loadSettings(const std::string &path, Settings *s);
+
 enum class State {
     STOPPED,         // modulation off
     WARMING_UP,      // first periods after RUN, emitter not settled
@@ -56,7 +83,8 @@ enum class State {
     MEASURING,       // percent value valid
     NO_SIGNAL,       // amplitude below the no signal threshold
     CLIPPED,         // input near the full scale of the selected gain
-    BAD_INPUT        // buffer shorter than one period, wrong rates
+    BAD_INPUT,       // buffer shorter than one period, wrong rates
+    NO_TRIGGER       // set by the back end: no modulation edge on the trigger input
 };
 
 const char *stateName(State state);
@@ -149,6 +177,8 @@ public:
      */
     bool requestCalibration();
     bool calibrating() const { return m_cal_pending; }
+    /* Aborts a running calibration (result ABORTED); e.g. when the trigger is lost. */
+    void abortCalibration();
 
     /* Outcome of the last finished calibration, per channel. */
     CalResult lastCalResult(int ch) const { return m_cal_result[ch]; }
@@ -165,7 +195,6 @@ public:
 
 private:
     void finishCalibration();
-    void abortCalibration();
     bool baselineUsable(int ch) const;
 
     Config m_cfg;

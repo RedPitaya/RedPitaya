@@ -91,19 +91,18 @@ double amplitudeOf(const Signal &s) {
 
 struct Board {
     const char *name;
-    double rate;
-    int dec_1hz;
+    double rate;  // fast_adc_rate of the hardware profile
 };
 
-/* fast_adc_rate and the 1 Hz decimation per model (D17); SDRlab 122-16 not supported. */
+/* SDRlab 122-16 is not supported (D17). */
 const Board BOARDS[] = {
-    {"125-14 / 125-10 / 125-14 4-input", 125e6, 8192},
-    {"250-12", 250e6, 16384},
-    {"65-16", 65e6, 4096},
+    {"125-14 / 125-10 / 125-14 4-input", 125e6},
+    {"250-12", 250e6},
+    {"65-16", 62.5e6},
 };
 
 double sampleRate(const Board &b, double fmod) {
-    return b.rate / (double(b.dec_1hz) / fmod);
+    return b.rate / double(chooseDecimation(b.rate, fmod, BUFFER));
 }
 
 /* Feeds one period of both channels into the processor. */
@@ -221,6 +220,38 @@ TEST(Measure, AllBoardsBothFrequencies) {
     }
 }
 
+TEST(Acquisition, DecimationLeavesRoomForReading) {
+    for (const Board &b : BOARDS) {
+        for (double fmod : {1.0, 2.0}) {
+            const uint32_t dec = chooseDecimation(b.rate, fmod, BUFFER);
+            ASSERT_GE(dec, 16u) << b.name;
+            ASSERT_LE(dec, 65536u) << b.name;
+            const std::size_t n = samplesPerPeriod(b.rate / dec, fmod);
+            // One period plus the drift tail must be readable after the next
+            // trigger, with at least half a period before the ADC overwrites it.
+            EXPECT_GE(double(BUFFER), 2.4 * double(n)) << b.name << " " << fmod << " Hz";
+            EXPECT_LE(double(BUFFER), 2.6 * double(n)) << b.name << " " << fmod << " Hz";
+            EXPECT_GT(n, 6000u) << b.name;  // plenty of samples for a 1-2 Hz lock-in
+        }
+    }
+    EXPECT_EQ(chooseDecimation(125e6, 0.0001, BUFFER), 65536u);  // clamped
+    EXPECT_EQ(chooseDecimation(125e6, 1e6, BUFFER), 16u);
+    EXPECT_EQ(chooseDecimation(0, 1, BUFFER), 0u);
+    EXPECT_EQ(chooseDecimation(125e6, 1, 0), 0u);
+}
+
+TEST(Acquisition, TriggerSpacing) {
+    const std::size_t n = 6302;  // 65-16 on the bench: 62.5 MHz / 9918 at 1 Hz
+    EXPECT_EQ(triggerPeriods(6301, n), 1);
+    EXPECT_EQ(triggerPeriods(6302, n), 1);
+    EXPECT_EQ(triggerPeriods(2 * n + 3, n), 2);   // one trigger missed
+    EXPECT_EQ(triggerPeriods(3 * n - 5, n), 3);
+    EXPECT_EQ(triggerPeriods(n / 2, n), 0);       // spurious edge
+    EXPECT_EQ(triggerPeriods(n + n / 10, n), 0);
+    EXPECT_EQ(triggerPeriods(0, n), 0);
+    EXPECT_EQ(triggerPeriods(100, 0), 0);
+}
+
 TEST(Measure, ShortBufferOrBadRate) {
     Signal s;
     auto buf = generate(s);
@@ -334,6 +365,8 @@ TEST_F(Flow, CalibrateThenMeasure) {
 
     auto r = step(p);
     ASSERT_EQ(r.ch[0].state, State::MEASURING);
+    EXPECT_EQ(r.cal_done, 0);
+    EXPECT_EQ(r.cal_total, 0);
     EXPECT_NEAR(r.ch[0].percent, 0.0, 0.5);
     EXPECT_NEAR(r.ch[1].percent, 0.0, 0.5);
     EXPECT_GT(r.ch[0].a0, 0.0);
@@ -431,6 +464,19 @@ TEST_F(Flow, StopAbortsCalibration) {
     EXPECT_EQ(p.lastCalResult(0), CalResult::ABORTED);
     EXPECT_FALSE(p.takeCalibrationChanged());
     EXPECT_EQ(step(p).ch[0].state, State::STOPPED);
+}
+
+TEST_F(Flow, AbortCalibrationFromOutside) {
+    Processor p(cfg);
+    p.start();
+    warmUp(p);
+    ASSERT_TRUE(p.requestCalibration());
+    step(p);
+    p.abortCalibration();  // the back end lost the trigger
+    EXPECT_FALSE(p.calibrating());
+    EXPECT_EQ(p.lastCalResult(0), CalResult::ABORTED);
+    EXPECT_EQ(step(p).ch[0].state, State::NOT_CALIBRATED);
+    EXPECT_STREQ(stateName(State::NO_TRIGGER), "NO_TRIGGER");
 }
 
 TEST_F(Flow, RecalibrationReplacesBaseline) {
@@ -634,6 +680,46 @@ TEST(CalFile, IndependentOfLocale) {
     EXPECT_TRUE(loadCalibration(path, &r));
     EXPECT_DOUBLE_EQ(r.ch[0].a0, 0.5);
     std::locale::global(saved);
+    std::remove(path.c_str());
+}
+
+TEST(SettingsFile, RoundTripAndDefaults) {
+    const std::string path = tempPath("settings");
+    Settings s;
+    s.gain = {1, 20};
+    s.fmod = 2;
+    ASSERT_TRUE(saveSettings(path, s));
+    Settings r;
+    ASSERT_TRUE(loadSettings(path, &r));
+    EXPECT_EQ(r.gain[0], 1);
+    EXPECT_EQ(r.gain[1], 20);
+    EXPECT_EQ(r.fmod, 2);
+
+    Settings d;
+    EXPECT_FALSE(loadSettings(tempPath("no_settings"), &d));
+    EXPECT_EQ(d.fmod, 1);
+    EXPECT_EQ(d.gain[0], 20);
+    std::remove(path.c_str());
+}
+
+TEST(SettingsFile, InvalidRejected) {
+    const std::string path = tempPath("settings_bad");
+    const char *cases[] = {
+        "version=1\nfmod=3\nch1.gain=20\nch2.gain=20\n",
+        "version=1\nfmod=1\nch1.gain=10\nch2.gain=20\n",
+        "version=1\nfmod=x\n",
+        "fmod=1\n",
+    };
+    for (const char *text : cases) {
+        std::ofstream(path) << text;
+        Settings r;
+        r.fmod = 2;
+        EXPECT_FALSE(loadSettings(path, &r)) << text;
+        EXPECT_EQ(r.fmod, 2) << text;  // untouched
+    }
+    Settings bad;
+    bad.fmod = 5;
+    EXPECT_FALSE(saveSettings(path, bad));
     std::remove(path.c_str());
 }
 

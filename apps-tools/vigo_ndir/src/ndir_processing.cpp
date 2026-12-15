@@ -92,6 +92,26 @@ PeriodAmplitude measurePeriod(const float *samples, std::size_t count, double fs
     return r;
 }
 
+uint32_t chooseDecimation(double adc_rate, double fmod, std::size_t buffer_size, double margin) {
+    if (!std::isfinite(adc_rate) || !std::isfinite(fmod) || adc_rate <= 0 || fmod <= 0 || buffer_size == 0 || !(margin > 0)) {
+        return 0;
+    }
+    const double dec = std::ceil(margin * adc_rate / (fmod * double(buffer_size)));
+    return uint32_t(std::clamp(dec, 16.0, 65536.0));
+}
+
+int triggerPeriods(std::size_t distance, std::size_t n, double tolerance) {
+    if (n == 0 || distance == 0) {
+        return 0;
+    }
+    const double periods = double(distance) / double(n);
+    const double whole = std::round(periods);
+    if (whole < 1 || std::fabs(periods - whole) > tolerance) {
+        return 0;
+    }
+    return int(whole);
+}
+
 double relativeAbsorption(double a, double a0) {
     if (!(a0 > 0) || !std::isfinite(a)) {
         return 0;
@@ -109,6 +129,7 @@ const char *stateName(State state) {
         case State::NO_SIGNAL: return "NO_SIGNAL";
         case State::CLIPPED: return "CLIPPED";
         case State::BAD_INPUT: return "BAD_INPUT";
+        case State::NO_TRIGGER: return "NO_TRIGGER";
     }
     return "?";
 }
@@ -127,6 +148,28 @@ const char *calResultName(CalResult result) {
 
 /* ---------- calibration file ---------- */
 
+namespace {
+
+/* Writes text to path.tmp, fsyncs and renames it over path. */
+bool writeFileAtomic(const std::string &path, const std::string &text) {
+    const std::string tmp = path + ".tmp";
+    FILE *f = std::fopen(tmp.c_str(), "w");
+    if (f == nullptr) {
+        return false;
+    }
+    bool ok = std::fwrite(text.data(), 1, text.size(), f) == text.size();
+    ok = std::fflush(f) == 0 && ok;
+    ok = fsync(fileno(f)) == 0 && ok;
+    ok = std::fclose(f) == 0 && ok;
+    if (!ok || std::rename(tmp.c_str(), path.c_str()) != 0) {
+        std::remove(tmp.c_str());
+        return false;
+    }
+    return true;
+}
+
+}  // namespace
+
 bool saveCalibration(const std::string &path, const Calibration &cal) {
     std::ostringstream out;
     out.imbue(std::locale::classic());
@@ -141,22 +184,7 @@ bool saveCalibration(const std::string &path, const Calibration &cal) {
         out << k << "gain=" << b.gain << "\n";
         out << k << "time=" << b.time << "\n";
     }
-    const std::string text = out.str();
-    const std::string tmp = path + ".tmp";
-
-    FILE *f = std::fopen(tmp.c_str(), "w");
-    if (f == nullptr) {
-        return false;
-    }
-    bool ok = std::fwrite(text.data(), 1, text.size(), f) == text.size();
-    ok = std::fflush(f) == 0 && ok;
-    ok = fsync(fileno(f)) == 0 && ok;
-    ok = std::fclose(f) == 0 && ok;
-    if (!ok || std::rename(tmp.c_str(), path.c_str()) != 0) {
-        std::remove(tmp.c_str());
-        return false;
-    }
-    return true;
+    return writeFileAtomic(path, out.str());
 }
 
 namespace {
@@ -238,6 +266,71 @@ bool loadCalibration(const std::string &path, Calibration *cal) {
         }
     }
     *cal = c;
+    return true;
+}
+
+/* ---------- settings file ---------- */
+
+bool validSettings(const Settings &s) {
+    for (int g : s.gain) {
+        if (g != 1 && g != 20) {
+            return false;
+        }
+    }
+    return s.fmod == 1 || s.fmod == 2;
+}
+
+bool saveSettings(const std::string &path, const Settings &s) {
+    if (!validSettings(s)) {
+        return false;
+    }
+    std::ostringstream out;
+    out.imbue(std::locale::classic());
+    out << "# VIGO NDIR settings\nversion=1\n";
+    out << "fmod=" << s.fmod << "\n";
+    for (int ch = 0; ch < CHANNELS; ch++) {
+        out << "ch" << ch + 1 << ".gain=" << s.gain[ch] << "\n";
+    }
+    return writeFileAtomic(path, out.str());
+}
+
+bool loadSettings(const std::string &path, Settings *s) {
+    std::ifstream in(path);
+    if (!in) {
+        return false;
+    }
+    Settings r;
+    int version = 0;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+        const auto eq = line.find('=');
+        if (eq == std::string::npos) {
+            return false;
+        }
+        const std::string key = line.substr(0, eq);
+        const std::string val = line.substr(eq + 1);
+        bool ok = true;
+        if (key == "version") {
+            ok = parseNumber(val, &version);
+        } else if (key == "fmod") {
+            ok = parseNumber(val, &r.fmod);
+        } else if (key.size() == 8 && key.compare(0, 2, "ch") == 0 && key.compare(3, 5, ".gain") == 0) {
+            const int ch = key[2] - '1';
+            if (ch >= 0 && ch < CHANNELS) {
+                ok = parseNumber(val, &r.gain[ch]);
+            }
+        }
+        if (!ok) {
+            return false;
+        }
+    }
+    if (version != 1 || !validSettings(r)) {
+        return false;
+    }
+    *s = r;
     return true;
 }
 
@@ -396,7 +489,7 @@ Result Processor::process(const float *ch1, const float *ch2, std::size_t count,
             finishCalibration();
         }
     } else {
-        r.cal_done = m_cal_done;
+        r.cal_done = m_cal_pending ? m_cal_done : 0;
     }
     r.periods = m_periods;
     r.warmup_left = m_warmup_left;
