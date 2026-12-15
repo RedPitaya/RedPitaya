@@ -6,6 +6,7 @@
 #include <fstream>
 #include <locale>
 #include <sstream>
+#include <fcntl.h>
 #include <unistd.h>
 
 namespace ndir {
@@ -164,6 +165,14 @@ bool writeFileAtomic(const std::string &path, const std::string &text) {
     if (!ok || std::rename(tmp.c_str(), path.c_str()) != 0) {
         std::remove(tmp.c_str());
         return false;
+    }
+    // The rename itself must survive a power cut (the demo board may be unplugged).
+    const auto slash = path.rfind('/');
+    const std::string dir = slash == std::string::npos ? "." : (slash == 0 ? "/" : path.substr(0, slash));
+    const int fd = open(dir.c_str(), O_RDONLY | O_DIRECTORY);
+    if (fd >= 0) {
+        fsync(fd);
+        close(fd);
     }
     return true;
 }
