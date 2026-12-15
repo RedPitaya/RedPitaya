@@ -81,6 +81,7 @@
                     listOfapplications[i]["id"] === 'pyrpl' ||
                     listOfapplications[i]["id"] === 'calib_app' ||
                     listOfapplications[i]["id"] === 'impedance_analyzer' ||
+                    listOfapplications[i]["id"] === 'vigo_ndir' ||
                     listOfapplications[i]["id"] === 'fpgaexamples' ||
                     listOfapplications[i]["id"] === 'activelearning' ||
                     listOfapplications[i]["id"] === 'sdr_receiver_hpsdr' ||

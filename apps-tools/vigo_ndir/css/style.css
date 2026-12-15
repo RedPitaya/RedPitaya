@@ -1,0 +1,508 @@
+/* VIGO NDIR gas detection demo. Colors and sizes follow the other Red Pitaya web apps. */
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    background: #343433;
+    color: #cdcccc;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-size: 14px;
+}
+
+button {
+    font: inherit;
+}
+
+#header {
+    flex: none;
+    height: 30px;
+    background: #000000;
+}
+
+/* Navbar */
+
+#navbar {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    min-height: 42px;
+    margin: 10px 15px 0;
+    border: 1px solid #999999;
+    background: #343433;
+}
+
+.nav-left {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+}
+
+.nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+}
+
+.nav-icon img {
+    height: 22px;
+}
+
+.nav-logo {
+    height: 30px;
+    margin-left: 10px;
+}
+
+.nav-caption {
+    margin-left: 16px;
+    padding-left: 16px;
+    border-left: 1px solid #5d5d5c;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+}
+
+.nav-right {
+    display: flex;
+    align-items: stretch;
+}
+
+.nav-help {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    border-left: 1px solid #999999;
+}
+
+.nav-help img {
+    width: 20px;
+}
+
+.nav-btn {
+    width: 131px;
+    min-height: 42px;
+    border: 0;
+    border-left: 1px solid #999999;
+    background: #343433;
+    color: #cdcccc;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+}
+
+.nav-btn:hover:not(:disabled),
+.nav-btn[aria-expanded="true"] {
+    background: #444444;
+}
+
+.nav-btn:disabled {
+    color: #6f6f6f;
+    cursor: default;
+}
+
+.nav-btn.run {
+    color: #31b44b;
+}
+
+.nav-btn.run.stop {
+    color: #ee3739;
+}
+
+.nav-btn.run:disabled {
+    color: #6f6f6f;
+}
+
+/* Settings dropdown */
+
+.settings {
+    position: absolute;
+    top: 100%;
+    right: 262px;
+    z-index: 5;
+    width: 360px;
+    margin-top: -1px;
+    box-sizing: border-box;
+    border: 1px solid #999999;
+    background: #343433;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+}
+
+.settings[hidden] {
+    display: none;
+}
+
+.settings-title {
+    padding: 10px 14px;
+    border-bottom: 1px solid #5d5d5c;
+    color: #8a8a8a;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+}
+
+.settings-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #5d5d5c;
+}
+
+.settings-in {
+    width: 34px;
+}
+
+.settings-name {
+    flex: 1;
+}
+
+.settings-note {
+    padding: 10px 14px;
+    color: #8a8a8a;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.seg {
+    display: flex;
+    border: 1px solid #999999;
+}
+
+.seg button {
+    width: 64px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: #8a8a8a;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.seg button.on {
+    background: #cdcccc;
+    color: #000000;
+}
+
+/* Channel colors as in the other apps: IN1 yellow, IN2 green */
+
+.ch1 {
+    color: #f3ec1a;
+}
+
+.ch2 {
+    color: #31b44b;
+}
+
+#ch_IN1 {
+    --ch: #f3ec1a;
+}
+
+#ch_IN2 {
+    --ch: #31b44b;
+}
+
+/* Main area */
+
+/* The two channel rows share the height left under the navbar. */
+#main {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 15px 15px;
+}
+
+.channel {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 220px;
+    align-items: stretch;
+    gap: 14px;
+}
+
+.plot-area {
+    display: grid;
+    flex: 999 1 560px;
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+}
+
+.y-axis {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin: -6px 0;
+    color: #8a8a8a;
+    font-size: 11px;
+}
+
+.x-axis {
+    display: flex;
+    justify-content: space-between;
+    color: #8a8a8a;
+    font-size: 11px;
+}
+
+.plot {
+    position: relative;
+    border: 1px solid #5d5d5c;
+    background: #000000;
+}
+
+/* Absolute, so the drawing takes the size of the plot and never sets it. */
+.plot svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.plot .grid {
+    fill: none;
+    stroke: #3a3a3a;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.plot .trace {
+    fill: none;
+    stroke: var(--ch);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.plot-title {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    color: #8a8a8a;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 16px;
+    text-align: center;
+}
+
+.overlay[hidden] {
+    display: none;
+}
+
+.overlay-title {
+    font-size: 16px;
+    letter-spacing: 0.1em;
+}
+
+.overlay-text {
+    max-width: 420px;
+    color: #a5a5a5;
+    font-size: 13px;
+}
+
+/* Value card */
+
+.card {
+    display: flex;
+    flex: 1 1 300px;
+    flex-direction: column;
+    max-width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #999999;
+}
+
+.card-head {
+    display: flex;
+    align-items: stretch;
+    border-bottom: 1px solid #999999;
+}
+
+.card-name {
+    flex: 1;
+    padding: 10px 14px;
+    font-size: 18px;
+    letter-spacing: 0.06em;
+}
+
+.card-input {
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    border-left: 1px solid #999999;
+}
+
+.card-gain {
+    margin-left: 8px;
+    color: #8a8a8a;
+}
+
+.card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(8px, 1.4vh, 14px);
+    padding: clamp(8px, 1.4vh, 14px) 16px;
+}
+
+.card-label {
+    color: #8a8a8a;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+}
+
+.card-value {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.card-value .value {
+    font-size: clamp(44px, 7vh, 96px);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+}
+
+.card-value .unit {
+    font-size: 30px;
+}
+
+.gauge {
+    position: relative;
+    height: 12px;
+    border: 1px solid #5d5d5c;
+    background: #1f1f1f;
+}
+
+.gauge-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    background: var(--ch);
+}
+
+.gauge i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: #5d5d5c;
+}
+
+.gauge-scale {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -10px;
+    color: #8a8a8a;
+    font-size: 10px;
+}
+
+.card-state {
+    padding: 8px 16px;
+    border-top: 1px solid #999999;
+    color: #8a8a8a;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-align: center;
+}
+
+.card-foot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 1px solid #999999;
+    font-size: 12px;
+}
+
+.card-foot > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.card-foot > div + div {
+    border-left: 1px solid #5d5d5c;
+}
+
+.card-foot > div > span:first-child {
+    color: #8a8a8a;
+}
+
+/* Status line */
+
+.status {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    padding: 9px 12px;
+    border: 1px solid #5d5d5c;
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #8a8a8a;
+}
+
+.status-board {
+    margin-left: auto;
+}
+
+.status-board,
+.status-item {
+    color: #8a8a8a;
+}
+
+.status b {
+    color: #cdcccc;
+    font-weight: normal;
+}
+
+/* Narrow screens: cards go under their plots and the page scrolls. */
+@media (max-width: 900px) {
+    body {
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .channel {
+        flex-wrap: wrap;
+        flex: none;
+    }
+
+    .plot-area {
+        grid-template-rows: 260px auto;
+    }
+}
