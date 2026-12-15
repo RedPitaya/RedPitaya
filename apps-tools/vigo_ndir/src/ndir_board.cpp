@@ -12,8 +12,9 @@ namespace {
 constexpr double TRIGGER_DEBOUNCE_US = 500;
 /* Samples the FPGA counts after a trigger; the next trigger is enabled after them. */
 constexpr uint32_t TRIGGER_DELAY_SAMPLES = 16;
-/* SIGNALlab 250-12: comparator level of the external trigger, for a 0 / 3.3 V signal. */
-constexpr float EXT_TRIGGER_LEVEL_V = 1.0f;
+/* SIGNALlab 250-12: comparator level of the TRIG connector. Well inside a 0 / 3.3 V
+ * signal, and below the +-0.9 V bench square from another board's output. */
+constexpr float EXT_TRIGGER_LEVEL_V = 0.5f;
 
 const rp_channel_t CHANNEL[CHANNELS] = {RP_CH_1, RP_CH_2};
 

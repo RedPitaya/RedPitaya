@@ -150,7 +150,9 @@
                 v.stripCls = v.cardCls = 'fault';
                 v.overlay = {
                     title: 'NO TRIGGER',
-                    text: 'The modulation edges do not reach the trigger input. Nothing else may drive E1 pin 3 (DIO0_P).',
+                    text: isSignallab()
+                        ? 'The modulation edges do not reach the TRIG connector. Wire E1 pin 3 (DIO0_P) to TRIG.'
+                        : 'The modulation edges do not reach the trigger input. Nothing else may drive E1 pin 3 (DIO0_P).',
                     cls: 'error'
                 };
                 break;
@@ -287,7 +289,7 @@
             return { text: 'Stopped, emitter off', cls: 'idle' };
         }
         if (withState('NO_TRIGGER').length > 0) {
-            return { text: 'No trigger: the modulation edges are not seen on E1 pin 3 (DIO0_P)', cls: 'error' };
+            return { text: 'No trigger: the modulation edges are not seen on ' + (isSignallab() ? 'the TRIG connector' : 'E1 pin 3 (DIO0_P)'), cls: 'error' };
         }
         if (val('NDIR_WARMUP_LEFT', 0) > 0) {
             var n = val('NDIR_WARMUP_LEFT', 0);
