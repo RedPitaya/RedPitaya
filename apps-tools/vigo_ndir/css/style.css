@@ -123,6 +123,10 @@ button {
     color: #6f6f6f;
 }
 
+.nav-btn.active {
+    background: #444444;
+}
+
 /* Settings dropdown */
 
 .settings {
@@ -284,8 +288,14 @@ button {
     fill: none;
     stroke: var(--ch);
     stroke-width: 2;
+    stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
+}
+
+/* Calibrating: the plot is dimmed, the overlay text is not. */
+.plot.dim svg {
+    opacity: 0.6;
 }
 
 .plot-title {
@@ -316,6 +326,14 @@ button {
 .overlay-title {
     font-size: 16px;
     letter-spacing: 0.1em;
+}
+
+.overlay-title.warn {
+    color: #faa200;
+}
+
+.overlay-title.error {
+    color: #ee3739;
 }
 
 .overlay-text {
@@ -353,6 +371,10 @@ button {
     align-items: center;
     padding: 0 14px;
     border-left: 1px solid #999999;
+}
+
+.card-gain[hidden] {
+    display: none;
 }
 
 .card-gain {
@@ -505,4 +527,80 @@ button {
     .plot-area {
         grid-template-rows: 260px auto;
     }
+}
+
+/* Value card states: gas = channel color, fault = red (D12: visual only). */
+
+.card.gas {
+    border-color: var(--ch);
+}
+
+.card.fault {
+    border-color: #ee3739;
+}
+
+.card-state.gas {
+    background: var(--ch);
+    color: #000000;
+}
+
+.card-state.cal {
+    background: #faa200;
+    color: #000000;
+}
+
+.card-state.warn {
+    color: #faa200;
+}
+
+.card-state.fault {
+    background: #b3261e;
+    color: #ffffff;
+}
+
+/* Status line states */
+
+.status.ok .status-dot {
+    background: #31b44b;
+}
+
+.status.warn .status-dot {
+    background: #faa200;
+}
+
+.status.warn .status-text {
+    color: #faa200;
+}
+
+.status.error .status-dot {
+    background: #ee3739;
+}
+
+.status.error .status-text {
+    color: #ee3739;
+}
+
+.status-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.status-progress[hidden],
+#gain_group[hidden] {
+    display: none;
+}
+
+.status-progress .bar {
+    width: 160px;
+    height: 6px;
+    border: 1px solid #5d5d5c;
+    background: #1f1f1f;
+}
+
+.status-progress .bar-fill {
+    width: 0;
+    height: 100%;
+    background: #faa200;
 }

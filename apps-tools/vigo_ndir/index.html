@@ -18,13 +18,13 @@
     <link rel="stylesheet" href="../assets/lpulse.css?1" type="text/css" onerror="location.reload()" />
     <link rel="stylesheet" href="../assets/usermis.css?1" type="text/css" onerror="location.reload()" />
     <link rel="stylesheet" href="../assets/loader.css?1" type="text/css" onerror="location.reload()" />
-    <link rel="stylesheet" href="css/style.css?3" onerror="location.reload()">
+    <link rel="stylesheet" href="css/style.css?4" onerror="location.reload()">
     <script src="../assets/jquery/jquery-2.1.3.min.js?1" onerror="location.reload()"></script>
     <script src="../assets/pako.js?1" onerror="location.reload()"></script>
     <script src="../assets/js/rpDataParser.js?1" onerror="location.reload()"></script>
     <script src="js/rp_client.js?1" onerror="location.reload()"></script>
-    <script src="js/client.js?1" onerror="location.reload()"></script>
-    <script src="js/main.js?1" onerror="location.reload()"></script>
+    <script src="js/client.js?2" onerror="location.reload()"></script>
+    <script src="js/main.js?3" onerror="location.reload()"></script>
 </head>
 
 <body class="user_lost connection_lost">
@@ -57,6 +57,7 @@
         </div>
 
         <div id="settings_menu" class="settings" hidden>
+            <div id="gain_group" hidden>
             <div class="settings-title">INPUT GAIN</div>
             <div class="settings-row" data-input="IN1">
                 <span class="settings-in">IN1</span>
@@ -74,6 +75,7 @@
                     <button type="button" data-gain="1:20" class="on">1:20</button>
                 </div>
             </div>
+            </div>
             <div class="settings-title">EMITTER MODULATION</div>
             <div class="settings-row" id="freq_row">
                 <span class="settings-name">Frequency, 50 % duty</span>
@@ -82,7 +84,7 @@
                     <button type="button" data-freq="2">2 Hz</button>
                 </div>
             </div>
-            <div class="settings-note">1:1 = LV, &plusmn;1 V. 1:20 = HV, &plusmn;20 V. Must match the input jumpers on the board. Recalibrate after any change here.</div>
+            <div class="settings-note" id="gain_note">1:1 = LV, &plusmn;1 V. 1:20 = HV, &plusmn;20 V. Must match the input jumpers on the board. Recalibrate after any change here.</div>
         </div>
     </nav>
 
@@ -93,12 +95,12 @@
                 <div class="plot">
                     <svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="CO2 relative absorption over the last 60 seconds">
                         <path class="grid" d="M0 50H600M0 100H600M0 150H600M150 0V200M300 0V200M450 0V200"></path>
-                        <polyline class="trace" points=""></polyline>
+                        <path class="trace" d=""></path>
                     </svg>
                     <span class="plot-title">CO&#8322; &middot; RELATIVE ABSORPTION</span>
-                    <div class="overlay">
-                        <span class="overlay-title">WAITING FOR CALIBRATION</span>
-                        <span class="overlay-text">The plot starts after the first calibration.</span>
+                    <div class="overlay" hidden>
+                        <span class="overlay-title"></span>
+                        <span class="overlay-text"></span>
                     </div>
                 </div>
                 <div></div>
@@ -107,7 +109,7 @@
             <div class="card">
                 <div class="card-head">
                     <span class="card-name ch1">CO&#8322;</span>
-                    <span class="card-input">IN1<span class="card-gain">1:20</span></span>
+                    <span class="card-input">IN1<span class="card-gain" hidden>1:20</span></span>
                 </div>
                 <div class="card-body">
                     <span class="card-label">RELATIVE ABSORPTION</span>
@@ -115,7 +117,7 @@
                     <div class="gauge"><div class="gauge-fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
                     <div class="gauge-scale"><span>0</span><span>50</span><span>100 %</span></div>
                 </div>
-                <div class="card-state">NOT CALIBRATED</div>
+                <div class="card-state">STOPPED</div>
                 <div class="card-foot">
                     <div><span>Amplitude</span><span class="amp">&mdash;</span></div>
                     <div><span>Baseline</span><span class="base">&mdash;</span></div>
@@ -129,12 +131,12 @@
                 <div class="plot">
                     <svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Butane relative absorption over the last 60 seconds">
                         <path class="grid" d="M0 50H600M0 100H600M0 150H600M150 0V200M300 0V200M450 0V200"></path>
-                        <polyline class="trace" points=""></polyline>
+                        <path class="trace" d=""></path>
                     </svg>
                     <span class="plot-title">BUTANE &middot; RELATIVE ABSORPTION</span>
-                    <div class="overlay">
-                        <span class="overlay-title">WAITING FOR CALIBRATION</span>
-                        <span class="overlay-text">The plot starts after the first calibration.</span>
+                    <div class="overlay" hidden>
+                        <span class="overlay-title"></span>
+                        <span class="overlay-text"></span>
                     </div>
                 </div>
                 <div></div>
@@ -143,7 +145,7 @@
             <div class="card">
                 <div class="card-head">
                     <span class="card-name ch2">BUTANE</span>
-                    <span class="card-input">IN2<span class="card-gain">1:20</span></span>
+                    <span class="card-input">IN2<span class="card-gain" hidden>1:20</span></span>
                 </div>
                 <div class="card-body">
                     <span class="card-label">RELATIVE ABSORPTION</span>
@@ -151,7 +153,7 @@
                     <div class="gauge"><div class="gauge-fill"></div><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></div>
                     <div class="gauge-scale"><span>0</span><span>50</span><span>100 %</span></div>
                 </div>
-                <div class="card-state">NOT CALIBRATED</div>
+                <div class="card-state">STOPPED</div>
                 <div class="card-foot">
                     <div><span>Amplitude</span><span class="amp">&mdash;</span></div>
                     <div><span>Baseline</span><span class="base">&mdash;</span></div>
@@ -161,7 +163,11 @@
 
         <div id="status" class="status">
             <span class="status-dot"></span>
-            <span class="status-text">Not calibrated: with clean air in the optical path, press CALIBRATE</span>
+            <span class="status-text">Connecting</span>
+            <div class="status-progress" hidden>
+                <div class="bar"><div class="bar-fill"></div></div>
+                <span class="bar-text"></span>
+            </div>
             <span class="status-board">Board <b id="board_name">&mdash;</b></span>
             <span class="status-item">Last calibration <b id="last_cal">never</b></span>
             <span class="status-item">Emitter <b id="emitter">off</b></span>

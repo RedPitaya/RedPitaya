@@ -153,6 +153,8 @@
             if (APP.param_callbacks[param_name] !== undefined)
                 APP.param_callbacks[param_name](new_params);
         }
+        if (APP.onParameters !== undefined)
+            APP.onParameters(new_params);
     };
 
     var parametersHandler = function() {
