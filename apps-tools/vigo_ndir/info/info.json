@@ -1,0 +1,6 @@
+{
+    "name": "VIGO NDIR",
+    "version": "VERSION",
+    "revision": "REVISION",
+    "description": "NDIR gas detection demo for VIGO Photonics detectors"
+}
