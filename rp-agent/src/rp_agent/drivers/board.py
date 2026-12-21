@@ -21,7 +21,7 @@ from pathlib import Path
 from rp_agent.core import errors
 from rp_agent.core.cancel import CancelToken
 from rp_agent.core.golden import Golden
-from rp_agent.core.safety import BOARD_TOOLS, check_board
+from rp_agent.core.safety import BOARD_TOOLS, board_tools, check_board
 from rp_agent.drivers.transport import VERSION_FILE, Transport
 
 log = logging.getLogger("rp_agent.board")
@@ -100,15 +100,15 @@ class Board:
 
     def summary(self) -> dict:
         tools = {}
-        for t in BOARD_TOOLS:
+        for t in board_tools():
             if t in self.describes:
                 d = self.describes[t]
                 tools[t] = {"available": True, "version": d.get("version") or None,
                             "actions": [a["name"] for a in d["actions"] if a["kind"] != "destructive"]}
             else:
-                tools[t] = {"available": False,
-                            "reason": self.missing.get(t, "not on the board") +
-                            "; update the ecosystem of the board to a version with the rp-cli tools"}
+                fix = ("update the ecosystem of the board to a version with the rp-cli tools" if t in BOARD_TOOLS
+                       else "an extension tool: install it into /opt/redpitaya/bin of the board")
+                tools[t] = {"available": False, "reason": self.missing.get(t, "not on the board") + "; " + fix}
         return {
             "board": self.alias,
             "model": {"id": self.model_id, "enum": self.model_enum, "name": self.model_name},
@@ -207,7 +207,7 @@ class Boards:
         return value if isinstance(value, str) and value else None
 
     def _describe(self, alias: str) -> tuple[dict, dict]:
-        got = self.transport.describe_all(alias, list(BOARD_TOOLS), timeout_s=60)
+        got = self.transport.describe_all(alias, list(board_tools()), timeout_s=60)
         describes: dict[str, dict] = {}
         missing = dict(got.missing)
         for tool, line in got.lines.items():

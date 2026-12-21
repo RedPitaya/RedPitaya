@@ -65,13 +65,13 @@ class Harness:
 
 
 def make_server(golden, transport, cache_root=None, allow_destructive=False, runs_root=None, config=None,
-                lease_dir=None, ssh_config=None):
+                lease_dir=None, ssh_config=None, extra_specs=()):
     server = Server()
     boards = Boards(transport, golden, DescribeCache(cache_root))
     leases = LeaseManager(transport, lease_dir, owner="tester@host")
     runs = RunStore(runs_root) if runs_root else None
     tools = Tools(server, boards, golden, allow_destructive=allow_destructive, config=config, leases=leases,
-                  runs=runs, ssh_config=ssh_config)
+                  runs=runs, ssh_config=ssh_config, extra_specs=extra_specs)
     tools.register()
     server.tools_obj = tools
     return server, boards

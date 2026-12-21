@@ -8,6 +8,7 @@
     max_runs = 500
     max_bytes = 2000000000
     lease_ttl_s = 600
+    extensions = ["~/pintest/rp-agent-extension.json"]   # core/extensions.py
 
     [discover]
     ssh_config = true            # Host entries of ~/.ssh/config matching ssh_pattern
@@ -81,6 +82,7 @@ class Config:
     amplitude_v: float | None = None
     offset_v: float | None = None
     boards: dict[str, BoardConfig] = field(default_factory=dict)
+    extensions: list[Path] = field(default_factory=list)
 
     def board(self, alias: str) -> BoardConfig | None:
         return self.boards.get(alias)
@@ -103,6 +105,10 @@ def from_dict(data: dict) -> Config:
     for key in ("max_runs", "max_bytes"):
         if key in data:
             setattr(c, key, int(data[key]))
+    ext = data.get("extensions", [])
+    if not isinstance(ext, list) or not all(isinstance(e, str) for e in ext):
+        raise ValueError("extensions must be a list of paths")
+    c.extensions = [Path(os.path.expanduser(e)) for e in ext]
     if "lease_ttl_s" in data:
         c.lease_ttl_s = float(data["lease_ttl_s"])
     disc = data.get("discover", {})

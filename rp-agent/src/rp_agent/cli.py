@@ -17,13 +17,14 @@ from pathlib import Path
 
 from rp_agent import __version__
 from rp_agent.core import config as config_mod
+from rp_agent.core import extensions as extensions_mod
 from rp_agent.core import golden as golden_mod
 from rp_agent.core.runs import RunStore
 from rp_agent.drivers.board import Boards, DescribeCache, default_cache_dir
 from rp_agent.drivers.lease import LeaseManager
 from rp_agent.drivers.ssh import SshTransport
 from rp_agent.drivers.transport import AliasTransport
-from rp_agent.drivers.tools import Tools
+from rp_agent.drivers.tools import Tools, apply_extensions
 from rp_agent.mcp.jsonrpc import StdioChannel
 from rp_agent.mcp.server import Server
 
@@ -52,6 +53,9 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
                    help="let rp_la_capture load the logic analyzer image (load_fpga, restore_fpga); off by default")
     p.add_argument("--require-lease", action="store_true", default=None,
                    help="configure actions only under a lease of this session (rp_lock)")
+    p.add_argument("--extension", type=Path, action="append", default=[], metavar="FILE",
+                   help="an extension (rp-agent-extension/1 JSON): more board tools and MCP tools; repeatable, "
+                        "added to extensions of the config")
     p.add_argument("--config", type=Path, help="server config (default ~/.config/rp-agent/config.toml)")
     p.add_argument("--runs-dir", type=Path, help="runs (default ~/.local/share/rp-agent/runs)")
     p.add_argument("--lease-dir", type=Path, help="lease tokens, 0600 (default ~/.cache/rp-agent/lease)")
@@ -95,6 +99,11 @@ def build(args: argparse.Namespace) -> tuple[Server, object]:
     if args.runs_dir:
         config.runs_dir = args.runs_dir
     golden = golden_mod.load(args.golden_dir)
+    try:
+        exts = [extensions_mod.load(p) for p in [*config.extensions, *args.extension]]
+        extra_specs = apply_extensions(exts, golden)
+    except extensions_mod.ExtensionError as exc:
+        raise SystemExit(f"extension: {exc}")
     if args.mock:
         from rp_agent.mock.transport import MockTransport
         if golden is None:
@@ -128,7 +137,8 @@ def build(args: argparse.Namespace) -> tuple[Server, object]:
     lease_dir = args.lease_dir if args.mock else (args.lease_dir or config_mod.cache_root() / "lease")
     leases = LeaseManager(transport, lease_dir)
     runs = RunStore(config.runs_dir, config.max_runs, config.max_bytes)
-    Tools(server, boards, golden, config=config, leases=leases, runs=runs, ssh_config=args.ssh_config).register()
+    Tools(server, boards, golden, config=config, leases=leases, runs=runs, ssh_config=args.ssh_config,
+          extra_specs=extra_specs).register()
     server.on_shutdown.append(transport.close)
     return server, transport
 

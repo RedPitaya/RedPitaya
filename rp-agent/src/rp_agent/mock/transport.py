@@ -28,7 +28,7 @@ from typing import Any
 
 from rp_agent.core.cancel import CancelToken
 from rp_agent.core.golden import Golden
-from rp_agent.core.safety import check_board, check_tool
+from rp_agent.core.safety import BOARD_TOOLS, check_board, check_tool
 from rp_agent.drivers.transport import (HTTP_PATHS, STREAMING_STATE, VERSION_FILE, DescribeAll, RunResult,
                                         Transport, remote_run_dir)
 from rp_agent.mock import signals
@@ -223,7 +223,7 @@ class MockTransport(Transport):
                            "model_id": self.facts["model_id"], "fpga": "mock"})
         elif tool == "calib" and action in ("read", None):
             result.update({"source": "factory" if v.get("factory") else MOCK_CALIBRATION, "in_use": True})
-        elif tool in FILE_TOOLS and v.get("out"):
+        elif (tool in FILE_TOOLS or tool not in BOARD_TOOLS) and v.get("out"):
             self._write_blob(result, tool, v)
         elif tool == "rp-board-check":
             result.update({"free": True, "image": "v0.94", "needed": "v0.94", "holders": []})
@@ -359,7 +359,7 @@ class MockTransport(Transport):
                             "sha256": hashlib.sha256(blob).hexdigest() if v.get("sha256") else None}]
 
     def _write_blob(self, result: dict, tool: str, v: dict) -> None:
-        """--out of rp-la, bode, rp-spectrum: a small file in the run directory (content is not checked)."""
+        """--out of rp-la, bode, rp-spectrum and extension tools: a small file in the run directory (content is not checked)."""
         out = v["out"]
         if posixpath.dirname(out) not in self.dirs:
             raise ToolFail(2, "E_PARAM", f"The directory of {out} does not exist", "Create it first.",

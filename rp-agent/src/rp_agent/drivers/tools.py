@@ -25,7 +25,8 @@ from rp_agent.core import measure as measure_mod
 from rp_agent.core.config import Config
 from rp_agent.core.golden import BASELINE_MODEL, Golden
 from rp_agent.core.runs import Run, RunStore
-from rp_agent.core.safety import BOARD_TOOLS, check_board
+from rp_agent.core.extensions import Extension, check_conflicts
+from rp_agent.core.safety import BOARD_TOOLS, add_tools, board_tools, check_board
 from rp_agent.core.schemas import ArgumentError, GeneratedTool, build_tool
 from rp_agent.drivers import discover as discover_mod
 from rp_agent.drivers.board import Board, BoardError, Boards
@@ -101,6 +102,39 @@ BOARD_SPECS = (
 )
 SPEC_BY_NAME = {s.name: s for s in BOARD_SPECS}
 
+# The hand-made MCP tools (register): an extension cannot take these names either.
+HAND_MADE = ("rp_discover", "rp_board_info", "rp_status", "rp_lock", "rp_release", "rp_runs", "rp_help",
+             "rp_board_read", "rp_stream_client", "rp_stream_status", "rp_measure", "rp_compare")
+
+
+def spec_from_dict(s: dict) -> BoardSpec:
+    """A BoardSpec of an extension (fields checked by core/extensions.py)."""
+    def tup(key):
+        v = s.get(key)
+        return None if v is None else tuple(v)
+    return BoardSpec(s["name"], s["tool"], tup("actions"), s["description"], run=s.get("run", False),
+                     files=s.get("files", False), file_stem=s.get("file_stem", "data"), limits=s.get("limits", False),
+                     amp_peak=s.get("amp_peak", False), run_actions=tup("run_actions"),
+                     default_format=s.get("default_format", "bin"), exclude=tuple(s.get("exclude") or ()),
+                     fpga_gated=tuple(s.get("fpga_gated") or ()),
+                     renames=tuple(tuple(r) for r in s.get("renames") or ()))
+
+
+def apply_extensions(exts: list[Extension], golden: Golden | None) -> tuple[BoardSpec, ...]:
+    """Whitelist the board tools of the extensions, give their --describe to the golden files (baseline
+    schemas, rp_help, mock) and return their MCP tools. Raises ExtensionError on a name taken twice."""
+    check_conflicts(exts, BOARD_TOOLS, set(SPEC_BY_NAME) | set(HAND_MADE))
+    specs = []
+    for ext in exts:
+        add_tools(ext.tools)
+        for tool, path in ext.tools.items():
+            if path is not None and golden is not None:
+                golden.add_describe(tool, path)
+        specs += [spec_from_dict(s) for s in ext.specs]
+        log.info("extension %s (%s): tools %s, MCP tools %s", ext.name, ext.path, ", ".join(ext.tools),
+                 ", ".join(s["name"] for s in ext.specs))
+    return tuple(specs)
+
 # rp_board_read: source -> (tool, action, what it reads). Read-only actions only.
 READ_SOURCES = {
     "monitor_ams": ("monitor", "ams", "XADC: temperature, supply voltages, slow analog inputs"),
@@ -118,8 +152,11 @@ SERVER_EXCLUDED = ("sha256",)
 class Tools:
     def __init__(self, server: Server, boards: Boards, golden: Golden | None, allow_destructive: bool = False,
                  *, config: Config | None = None, leases: LeaseManager | None = None,
-                 runs: RunStore | None = None, ssh_config: Path | None = None):
+                 runs: RunStore | None = None, ssh_config: Path | None = None,
+                 extra_specs: tuple[BoardSpec, ...] = ()):
         self.server = server
+        self.specs = BOARD_SPECS + tuple(extra_specs)
+        self.spec_by_name = {s.name: s for s in self.specs}
         self.boards = boards
         self.transport: Transport = boards.transport
         self.golden = golden
@@ -192,7 +229,7 @@ class Tools:
             "Options, actions, ranges and examples of a board tool (from its --describe), for the board "
             "model if a board is given or connected, else for the baseline model (STEMlab 125-14).",
             {"type": "object", "properties": {
-                "tool": {"type": "string", "enum": list(BOARD_TOOLS) + [sp.name for sp in BOARD_SPECS],
+                "tool": {"type": "string", "enum": list(board_tools()) + [sp.name for sp in self.specs],
                          "description": "The board tool, or an rp_* tool made from one"},
                 "board": {**BOARD_PROP, "description": BOARD_PROP["description"] + " (connected by rp_board_info)"},
                 "action": {"type": "string", "description": "Only this action"},
@@ -266,7 +303,7 @@ class Tools:
         changed = False
         with self._reg_lock:
             existing = {t.name: t for t in self.server.tools()}
-            for spec in BOARD_SPECS:
+            for spec in self.specs:
                 d = describe_of(spec.tool)
                 if d is None:
                     continue
@@ -335,7 +372,7 @@ class Tools:
         info["lease"] = {"held": lease is not None, "until": lease.until if lease else None}
         avail = [t for t, v in info["tools"].items() if v["available"]]
         text = (f"{board.alias}: {board.model_name or board.model_enum}, ecosystem {board.ecosystem}, "
-                f"{len(avail)}/{len(BOARD_TOOLS)} tools")
+                f"{len(avail)}/{len(board_tools())} tools")
         if board.warnings:
             text += f", {len(board.warnings)} warning(s): " + "; ".join(board.warnings)
         if self._register_board_tools(board.describes.get, "board"):
@@ -872,7 +909,7 @@ class Tools:
 
     def help(self, args: dict, ctx: CallContext) -> ToolResult:
         tool = args["tool"]
-        spec = SPEC_BY_NAME.get(tool)
+        spec = self.spec_by_name.get(tool)
         board_tool = spec.tool if spec else tool
         alias = args.get("board")
         board = self.boards.get(alias) if alias else None

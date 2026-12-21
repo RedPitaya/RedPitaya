@@ -38,6 +38,11 @@ class Golden:
         self.root = Path(root)
         if not (self.root / "board_models.json").is_file():
             raise FileNotFoundError(f"no board_models.json in {self.root}")
+        self._extra: dict[str, Path] = {}   # extension tools: one --describe for every model
+
+    def add_describe(self, tool: str, path: Path) -> None:
+        """The --describe of an extension tool (not per model)."""
+        self._extra[tool] = Path(path)
 
     @lru_cache(maxsize=None)
     def models(self) -> list[dict]:
@@ -56,9 +61,11 @@ class Golden:
                 names.add(p.name)
             elif p.suffix == ".json" and p.name != "board_models.json":
                 names.add(p.stem)
-        return sorted(names)
+        return sorted(names | set(self._extra))
 
     def describe_path(self, tool: str, model_enum: str) -> Path | None:
+        if tool in self._extra:
+            return self._extra[tool]
         per_model = self.root / tool / f"{model_enum}.json"
         if per_model.is_file():
             return per_model

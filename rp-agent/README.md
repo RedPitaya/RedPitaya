@@ -121,6 +121,41 @@ Runs: every call that captures or drives is a run in `~/.local/share/rp-agent/ru
 - A cancelled request (the client's cancel) stops the tool on the board (SIGTERM, the tool
   cleans up: trigger disarmed, lock freed).
 
+## Extensions
+
+A project can add its own board tool without changing the server: an extension file names the
+tool, its golden `--describe` and the MCP tools made from it.
+
+```sh
+python3 -m rp_agent --extension /path/to/rp-agent-extension.json     # repeatable
+```
+
+or `extensions = ["/path/to/rp-agent-extension.json"]` in the config. The file:
+
+```json
+{
+  "schema": "rp-agent-extension/1",
+  "name": "pintest",
+  "tools": [{"tool": "rp-pintest", "describe": "describe.json"}],
+  "board_specs": [
+    {"name": "rp_pintest_status", "tool": "rp-pintest", "actions": ["status", "coefs"]},
+    {"name": "rp_pintest_run", "tool": "rp-pintest", "actions": ["run", "export"],
+     "run": true, "files": true, "file_stem": "capture", "default_format": "csv"}
+  ]
+}
+```
+
+- `describe` is relative to the file; its `tool` must match. The MCP schema is built from it like
+  for the ecosystem tools (the same `out` / `force` handling, runs and file copies).
+- A spec takes the fields of the built-in ones: `name` (`rp_...`), `tool`, `actions`,
+  `description`, `run`, `files`, `file_stem`, `default_format`, `run_actions`, `exclude`, `limits`,
+  `amp_peak`, `fpga_gated`, `renames`. Unknown fields are an error.
+- An extension cannot replace an ecosystem tool or a server tool, and two extensions cannot bring
+  the same tool: the server does not start.
+- Only the tools named in an extension are added to the whitelist; the safety rules above apply
+  to them. The tool itself must be installed in `/opt/redpitaya/bin` of the board, otherwise
+  `rp_board_info` lists it as missing.
+
 ## Config
 
 `~/.config/rp-agent/config.toml` (flags win over it):
