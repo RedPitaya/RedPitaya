@@ -8,7 +8,7 @@
     max_runs = 500
     max_bytes = 2000000000
     lease_ttl_s = 600
-    extensions = ["~/pintest/rp-agent-extension.json"]   # core/extensions.py
+    extensions = ["~/mytool/rp-agent-extension.json"]   # core/extensions.py
 
     [discover]
     ssh_config = true            # Host entries of ~/.ssh/config matching ssh_pattern

@@ -135,11 +135,11 @@ or `extensions = ["/path/to/rp-agent-extension.json"]` in the config. The file:
 ```json
 {
   "schema": "rp-agent-extension/1",
-  "name": "pintest",
-  "tools": [{"tool": "rp-pintest", "describe": "describe.json"}],
+  "name": "mytool",
+  "tools": [{"tool": "rp-mytool", "describe": "describe.json"}],
   "board_specs": [
-    {"name": "rp_pintest_status", "tool": "rp-pintest", "actions": ["status", "coefs"]},
-    {"name": "rp_pintest_run", "tool": "rp-pintest", "actions": ["run", "export"],
+    {"name": "rp_mytool_status", "tool": "rp-mytool", "actions": ["status", "config"]},
+    {"name": "rp_mytool_run", "tool": "rp-mytool", "actions": ["run", "export"],
      "run": true, "files": true, "file_stem": "capture", "default_format": "csv"}
   ]
 }

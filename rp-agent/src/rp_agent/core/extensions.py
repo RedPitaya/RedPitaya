@@ -4,12 +4,12 @@ of the server config.
 
     {
       "schema": "rp-agent-extension/1",
-      "name": "pintest",
-      "tools": [{"tool": "rp-pintest", "describe": "describe.json"}],
+      "name": "mytool",
+      "tools": [{"tool": "rp-mytool", "describe": "describe.json"}],
       "board_specs": [
-        {"name": "rp_pintest_status", "tool": "rp-pintest", "actions": ["status", "coefs"],
+        {"name": "rp_mytool_status", "tool": "rp-mytool", "actions": ["status", "config"],
          "description": "..."},
-        {"name": "rp_pintest_run", "tool": "rp-pintest", "actions": ["arm", "run", "stop", "export"],
+        {"name": "rp_mytool_run", "tool": "rp-mytool", "actions": ["arm", "run", "stop", "export"],
          "description": "...", "run": true, "files": true, "file_stem": "capture",
          "default_format": "csv", "run_actions": ["run", "export"]}
       ]
