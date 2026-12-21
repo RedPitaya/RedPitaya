@@ -389,6 +389,20 @@ class Parser {
    private:
     auto isForm(const std::string& t) const -> bool { return std::find(m_forms.begin(), m_forms.end(), t) != m_forms.end(); }
 
+    // The option of "--NAME": its name, or one of its long aliases ("--code-low" of code_low).
+    auto findLong(const std::string& name) const -> const OptionSpec* {
+        if (const OptionSpec* o = m_spec.findOption(name)) {
+            return o;
+        }
+        const std::string form = "--" + name;
+        for (const auto& o : m_spec.options()) {
+            if (std::find(o.aliases().begin(), o.aliases().end(), form) != o.aliases().end()) {
+                return &o;
+            }
+        }
+        return nullptr;
+    }
+
     [[noreturn]] auto unknown(const std::string& t) -> void {
         Json d = Json::object();
         d["option"] = t;
@@ -433,12 +447,12 @@ class Parser {
             const auto eq = t.find('=');
             const std::string name = t.substr(2, eq == std::string::npos ? std::string::npos : eq - 2);
             const std::optional<std::string> value = eq == std::string::npos ? std::nullopt : std::optional(t.substr(eq + 1));
-            if (const OptionSpec* o = m_spec.findOption(name)) {
+            if (const OptionSpec* o = findLong(name)) {
                 take(*o, "--" + name, value);
                 return;
             }
             if (name.rfind("no-", 0) == 0) {
-                const OptionSpec* o = m_spec.findOption(name.substr(3));
+                const OptionSpec* o = findLong(name.substr(3));
                 if (o != nullptr && o->valueType() == Type::Bool) {
                     if (value) {
                         Json d = Json::object();

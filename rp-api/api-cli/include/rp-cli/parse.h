@@ -134,7 +134,8 @@ auto detail::valueAs(const Value* v, std::string_view name) -> T {
             Duration out;
             out.infinite = std::isinf(*d);
             if (!out.infinite) {
-                out.value = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::duration<double>(*d));
+                // rounded: "100us" is 9.99999...e-5 s as a double, cut down it would be 99999 ns
+                out.value = std::chrono::round<std::chrono::nanoseconds>(std::chrono::duration<double>(*d));
             }
             return out;
         }

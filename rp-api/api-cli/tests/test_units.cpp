@@ -161,6 +161,12 @@ TEST(UnitOptions, DurationSizeKeyValue) {
     p = parseArgs(spec, {"--timeout", "250ms", "--size", "16k", "--set", "dio0_p=1", "--set", "DIO1_P=0"});
     ASSERT_EQ(p.code, Exit::Ok) << p.error.message;
     EXPECT_EQ(p.values.get<rp::cli::Duration>("timeout").value, std::chrono::milliseconds(250));
+    // rounded to whole nanoseconds, not cut down: 100e-6 as a double is 9.99999...e-5
+    for (const char* t : {"100us", "0.0001", "1.1us", "300ms", "7ns"}) {
+        const auto d = parseArgs(spec, {"--timeout", t}).values.get<rp::cli::Duration>("timeout");
+        EXPECT_EQ(d.value.count(), std::llround(*rp::cli::parseDuration(t) * 1e9)) << t;
+    }
+    EXPECT_EQ(parseArgs(spec, {"--timeout", "100us"}).values.get<rp::cli::Duration>("timeout").value, std::chrono::microseconds(100));
     EXPECT_EQ(p.values.get<uint64_t>("size"), 16384u);
     const auto kv = p.values.getAll<rp::cli::KeyValue>("set");
     ASSERT_EQ(kv.size(), 2u);

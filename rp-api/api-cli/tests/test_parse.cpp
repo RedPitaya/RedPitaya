@@ -195,6 +195,24 @@ TEST(Parse, Bool) {
     EXPECT_EQ(parseError(spec, {"--no-hex", "1"}).code, Exit::Param);  // a flag has no --no- form
 }
 
+TEST(Parse, LongAliasWithValue) {
+    // "--NAME=VALUE" and "--no-NAME" by a long alias too, not only by the name
+    ToolSpec s("t", "T");
+    s.option("code_low").alias("--code-low").type(Type::Int).range({-8192, 8191}).help("Code");
+    s.option("safe_on_error").alias("--safe-on-error").type(Type::Bool).help("Safe");
+    s.addStandardOptions();
+    EXPECT_EQ(parseArgs(s, {"--code-low=-2000"}).get<int>("code_low"), -2000);
+    EXPECT_EQ(parseArgs(s, {"--code-low", "-2000"}).get<int>("code_low"), -2000);
+    EXPECT_EQ(parseArgs(s, {"--code_low=100"}).get<int>("code_low"), 100);
+    EXPECT_FALSE(parseArgs(s, {"--safe-on-error=off"}).get<bool>("safe_on_error"));
+    EXPECT_TRUE(parseArgs(s, {"--safe-on-error=on"}).get<bool>("safe_on_error"));
+    EXPECT_FALSE(parseArgs(s, {"--no-safe-on-error"}).get<bool>("safe_on_error"));
+    EXPECT_FALSE(parseArgs(s, {"--no-safe_on_error"}).get<bool>("safe_on_error"));
+    EXPECT_EQ(parseError(s, {"--code-low=9000"}).code, Exit::Range);
+    EXPECT_EQ(parseError(s, {"--code-lo=1"}).code, Exit::Param);
+    EXPECT_EQ(parseError(s, {"--no-code-low"}).code, Exit::Param);  // not a Bool
+}
+
 TEST(Parse, NumbersAndRanges) {
     const auto spec = acquireLike();
     EXPECT_EQ(parseArgs(spec, {"0x10"}).get<int>("size"), 16);
