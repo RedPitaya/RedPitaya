@@ -137,3 +137,45 @@ def test_bad_inputs():
 def test_no_password_option():
     with pytest.raises(SystemExit):
         onboard.parse_args(["h", "--password", "x"])
+
+
+def test_stdin_is_bytes_without_cr(env, monkeypatch):
+    """Text mode on Windows turned "\n" into "\r\n": the check never matched and the install appended
+    the key with a CR. The key goes as bytes, CRs dropped, also from a CRLF .pub file."""
+    key = env["tmp"] / "home/.ssh/id_ed25519"
+    key.parent.mkdir(parents=True)
+    key.write_text("PRIVATE\n")
+    Path(str(key) + ".pub").write_bytes(b"ssh-ed25519 AAAA rp-agent\r\n")
+    seen = []
+    real = onboard.subprocess.run
+
+    def spy(argv, **kw):
+        seen.append(kw)
+        return real(argv, **kw)
+
+    monkeypatch.setattr(onboard.subprocess, "run", spy)
+    code, out = run(env, windows=True, answers=["n"])
+    assert code == 0
+    sent = [kw["input"] for kw in seen if kw.get("input") is not None]
+    assert sent and all(isinstance(b, bytes) and b"\r" not in b for b in sent)
+    assert not any(kw.get("text") or kw.get("universal_newlines") for kw in seen if "input" in kw)
+    assert (env["state"] / "installed").read_bytes() == b"ssh-ed25519 AAAA rp-agent\n"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the commands run in the board's sh")
+def test_remote_commands_drop_cr_and_repair(tmp_path):
+    """CHECK_CMD and INSTALL_CMD in a real sh: a key with CRLF matches, and a copy appended with a CR
+    by an older setup is repaired, not appended again."""
+    import subprocess
+    ssh = tmp_path / ".ssh"
+    ssh.mkdir()
+    ak = ssh / "authorized_keys"
+    ak.write_bytes(b"ssh-rsa OTHER x\nssh-ed25519 AAAA rp-agent\r\n")
+    sh = lambda cmd, data: subprocess.run(["sh", "-c", cmd], input=data, env={**os.environ, "HOME": str(tmp_path)})
+    assert sh(onboard.INSTALL_CMD, b"ssh-ed25519 AAAA rp-agent\r\n").returncode == 0
+    assert ak.read_bytes() == b"ssh-rsa OTHER x\nssh-ed25519 AAAA rp-agent\n"
+    assert sh(onboard.CHECK_CMD, b"ssh-ed25519 AAAA\r\n").returncode == 0
+    assert sh(onboard.INSTALL_CMD, b"ssh-ed25519 BBBB new\n").returncode == 0
+    assert ak.read_bytes().endswith(b"rp-agent\nssh-ed25519 BBBB new\n")
+    assert sh(onboard.CHECK_CMD, b"").returncode == 1
+    assert sh(onboard.INSTALL_CMD, b"\r\n").returncode != 0 and b"\n\n" not in ak.read_bytes()

@@ -28,10 +28,15 @@ _HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.:_-]{0,252}$")
 _NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _USER_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}$")
 REMOTE_PATH = "PATH=/opt/redpitaya/bin:/opt/redpitaya/sbin:$PATH LD_LIBRARY_PATH=/opt/redpitaya/lib"
+# The key comes on stdin. CRs are dropped on the board too (a CRLF .pub file, or an older setup
+# on Windows that sent "\r\n"); INSTALL_CMD also strips a CR at the end of the lines of
+# authorized_keys, so a key appended with one by such a setup becomes the plain line.
 # exit 0: the key is in authorized_keys, 1: it is not (or no file)
-CHECK_CMD = "k=$(cat) && test -n \"$k\" && grep -qF -- \"$k\" ~/.ssh/authorized_keys 2>/dev/null || exit 1"
+CHECK_CMD = ("k=$(tr -d '\\r') && test -n \"$k\" && "
+             "grep -qF -- \"$k\" ~/.ssh/authorized_keys 2>/dev/null || exit 1")
 INSTALL_CMD = ("umask 077; mkdir -p ~/.ssh && touch ~/.ssh/authorized_keys && "
-               "k=$(cat) && (grep -qxF \"$k\" ~/.ssh/authorized_keys || echo \"$k\" >> ~/.ssh/authorized_keys)")
+               "sed -i 's/\\r$//' ~/.ssh/authorized_keys && k=$(tr -d '\\r') && test -n \"$k\" && "
+               "(grep -qxF -- \"$k\" ~/.ssh/authorized_keys || echo \"$k\" >> ~/.ssh/authorized_keys)")
 
 
 class SetupError(Exception):
@@ -89,7 +94,12 @@ class Setup:
         if batch:
             argv += ["-o", "BatchMode=yes"]
         argv += [*extra, "--", self.dest, remote]
-        return subprocess.run(argv, input=stdin, text=True, capture_output=capture, timeout=120)
+        # Bytes, not text=True: in text mode Windows writes "\n" as "\r\n", and the key with a CR
+        # never matched authorized_keys (and was appended with it).
+        data = None if stdin is None else stdin.replace("\r", "").encode("utf-8")
+        r = subprocess.run(argv, input=data, capture_output=capture, timeout=120)
+        dec = (lambda b: b.decode("utf-8", "replace") if isinstance(b, bytes) else b)
+        return subprocess.CompletedProcess(r.args, r.returncode, dec(r.stdout), dec(r.stderr))
 
     # --- steps -------------------------------------------------------------------------------
 
