@@ -740,14 +740,15 @@ auto CLAController::Impl::loadFromBytes(std::vector<uint8_t> data, bool isRLE, u
         return;
     }
     std::lock_guard lock(m_run_mutex);
+    // before the buffer is replaced: the sizes of the previous data would not match it
+    if (isRLE && data.size() % 2) {
+        ERROR_LOG("The buffer must be a multiple of 2")
+        m_isRun = false;
+        return;
+    }
     m_data.m_buffer = data;
     uint64_t numSamples = 0;
     if (isRLE) {
-        if (data.size() % 2) {
-            ERROR_LOG("The buffer must be a multiple of 2")
-            m_isRun = false;
-            return;
-        }
         for (size_t i = 0; i < data.size(); i += 2) {
             numSamples += data[i] + 1;
         }
@@ -979,6 +980,10 @@ auto CLAController::loadFromFileAndDecode(std::string file, bool isRLE, uint64_t
     fclose(f);
     if (buffer.size() == 0) {
         ERROR_LOG("File is empty");
+        return false;
+    }
+    if (isRLE && buffer.size() % 2) {
+        ERROR_LOG("The size of an RLE file must be a multiple of 2");
         return false;
     }
     runAsync(buffer, isRLE, triggerSamplePosition);
