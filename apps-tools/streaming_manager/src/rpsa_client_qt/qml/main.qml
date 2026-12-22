@@ -80,7 +80,8 @@ ApplicationWindow {
     // startdac:<index> | stopdac:<index> | startboard:<index> (Start all of this board: the inputs, then the outputs) | stopboard:<index> |
     // startgpioin:<index> | stopgpioin:<index> | startgpioout:<index> | stopgpioout:<index> | gpio:<index> (its gpioState and gpioFile in the log) |
     // pcset:<index>:<key>=<value> (a setting of the board kept on this computer, as dacFile) |
-    // dac:<index> (its dacState and dacFile in the log) | click:<objectName> (clicks that control in the open board dialog) | value:<index>:<key> (a setting of the board in the log)
+    // dac:<index> (its dacState and dacFile in the log) | click:<objectName> (clicks that control in the open board dialog, a switch goes over) |
+    // status:<index> (what its card says and which Start it offers, in the log) | value:<index>:<key> (a setting of the board in the log)
     // <index> may be the IP of the board instead (the order of the boards follows the broadcast)
     function findField(item, key, name) {
         if (!item) return null
@@ -92,6 +93,7 @@ ApplicationWindow {
         }
         return null
     }
+    BoardStatus { id: scriptStatus }
     function scriptBoard(id) { return String(id).indexOf(".") >= 0 ? boards.boardByIp(id) : boards.board(Number(id || 0)) }
     Timer {
         id: script
@@ -143,7 +145,7 @@ ApplicationWindow {
                 }
                 else if (p[0] === "click") {
                     const c = win.findField(boardDialog.contentItem, p.slice(1).join(":"), true)
-                    if (c) c.clicked()
+                    if (c) { if (c.checkable) c.toggle(); c.clicked() }
                     else console.warn("click: no control " + p.slice(1).join(":"))
                 }
                 else if (p[0] === "trigger" && win.scriptBoard(p[1])) win.scriptBoard(p[1]).softwareTrigger()
@@ -162,6 +164,13 @@ ApplicationWindow {
                 }
                 else if (p[0] === "dac" && win.scriptBoard(p[1])) console.log("dac: " + JSON.stringify(win.scriptBoard(p[1]).dacState) + " file: " + JSON.stringify(win.scriptBoard(p[1]).dacFile))
                 else if (p[0] === "value" && win.scriptBoard(p[1])) console.log("value: " + p[2] + "=" + win.scriptBoard(p[1]).value(p[2]))
+                else if (p[0] === "status" && win.scriptBoard(p[1])) {
+                    const s = scriptStatus
+                    s.b = win.scriptBoard(p[1])
+                    console.log("status: " + JSON.stringify({ ip: s.b.ip, state: s.stateText, error: s.err.text || "", startable: boards.summary.startable,
+                        adc: [s.st, s.adcNoMem, s.adcCan], dac: [s.dacLine, s.dacKind, s.dacCan],
+                        gpio_in: [s.ginLine, s.ginKind, s.ginCan], gpio_out: [s.goutLine, s.goutKind, s.goutCan], list: s.gpioShortText }))
+                }
                 else if (p[0] === "cards") app.view = "cards"
                 else if (p[0] === "app") appDialog.open()
                 else if (p[0] === "add") addDialog.open()

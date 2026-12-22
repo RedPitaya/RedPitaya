@@ -81,7 +81,7 @@ Item {
                     visible: s.hasDac && s.connected
                     width: parent.width
                     elide: Text.ElideRight
-                    text: "DAC: " + (s.dacSt === "playing" ? (s.dac.source === "sd" ? "playing from SD" : "playing" + (s.dac.passes !== 1 && !s.dac.onePack ? " · pass " + s.dac.pass + (s.dac.passes > 0 ? "/" + s.dac.passes : "") : ""))
+                    text: "DAC: " + (s.dacNoMem ? "off" : s.dacSt === "playing" ? (s.dac.source === "sd" ? "playing from SD" : "playing" + (s.dac.passes !== 1 && !s.dac.onePack ? " · pass " + s.dac.pass + (s.dac.passes > 0 ? "/" + s.dac.passes : "") : ""))
                         : s.dacSt === "connecting" ? "starting" : s.dacSt === "stopping" ? "stopping" : s.dacSt === "board" ? "stopped by the board" : s.dacSt === "error" ? "error" : "stopped")
                     color: s.dacKind === "ok" ? Theme.okText : s.dacKind === "red" ? Theme.dangerText : Theme.muted
                     font.pixelSize: Theme.fsXs
@@ -173,7 +173,7 @@ Item {
                 kind: s.running ? "danger" : "primary"
                 text: s.running ? "Stop" : "Start"
                 implicitWidth: 72
-                enabled: s.connected && s.st !== "stopping"
+                enabled: s.running ? s.connected && s.st !== "stopping" : s.adcCan
                 onClicked: s.running ? b.stopStreaming() : root.startAsked()
             }
             Btn { visible: !s.online || !s.connected; kind: s.link === "taken" ? "primary" : "outline"; text: "Reconnect"; onClicked: b.reconnect() }

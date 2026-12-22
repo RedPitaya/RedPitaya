@@ -30,6 +30,9 @@ namespace {
 
 const char* const DEFAULT_NAME_TEMPLATE = "{board}_{date}_{time}";
 
+// the DMA memory of the streams (Memory tab)
+constexpr const char* MEMORY_KEYS[] = {"adc_size", "dac_size", "gpio_in_size", "gpio_out_size"};
+
 auto pcSettings() -> QSettings {
     return QSettings("RedPitaya", "rpsa_client_qt");
 }
@@ -73,6 +76,12 @@ CBoard::CBoard(QString ip, bool manual) : QObject{nullptr}, m_ip(ip), m_manual(m
             Q_EMIT gpioChanged();
     });
     m_statTimer->start(500);
+
+    // the board does not tell of settings changed elsewhere (its web page): a stream that got its
+    // memory back must not stay off here
+    m_memoryTimer = new QTimer(this);
+    connect(m_memoryTimer, &QTimer::timeout, this, &CBoard::pollMemory);
+    m_memoryTimer->start(2000);
 
     m_trigTimer = new QTimer(this);
     connect(m_trigTimer, &QTimer::timeout, this, &CBoard::pollTrigger);
@@ -238,14 +247,21 @@ auto CBoard::connectHandlers() -> void {
         post([this]() {
             const bool first = !m_settingsLoaded;
             m_settingsLoaded = true;
+            m_memorySizes = memorySizes();
             m_settingsRev++;
             if (first)
                 addLog("Settings read from the board. ADC: " + adcSummary());
             Q_EMIT settingsChanged();
         });
     });
+    // only pollMemory asks for single settings: the fields being typed in are left alone while
+    // nothing has changed
     cm->getNewSettingsItemNofiy.connect([this](std::string&) {
         post([this]() {
+            const auto sizes = memorySizes();
+            if (sizes == m_memorySizes)
+                return;
+            m_memorySizes = sizes;
             m_settingsRev++;
             Q_EMIT settingsChanged();
         });
@@ -806,6 +822,7 @@ bool CBoard::setValue(const QString& key, const QString& value) {
         return false;
     }
     addLog("Set " + key + " = " + value);
+    m_memorySizes = memorySizes();
     m_settingsRev++;
     Q_EMIT settingsChanged();
     return true;
@@ -1021,6 +1038,38 @@ auto CBoard::storageOf(const QString& dir) -> QStorageInfo {
     return QStorageInfo(d.exists() ? d.absolutePath() : dir);
 }
 
+auto CBoard::memorySizes() -> QStringList {
+    QStringList r;
+    for (const char* key : MEMORY_KEYS)
+        r << value(key);
+    return r;
+}
+
+auto CBoard::pollMemory() -> void {
+    if (!m_connected || !m_settingsLoaded)
+        return;
+    // an older streaming application has no GPIO memory and answers with an error; it does not
+    // tell its memory either
+    const bool gpio = getCaps()["memorySize"].toDouble() > 0;
+    for (const QString key : MEMORY_KEYS)
+        if (gpio || !key.startsWith("gpio"))
+            m_configManager->requestConfigVariable(m_ip.toStdString(), key.toStdString());
+}
+
+bool CBoard::hasMemory(const QString& stream) {
+    if (!m_settingsLoaded)
+        return true;
+    const QString size = value(stream + "_size");
+    return size.isEmpty() || size.toULongLong() > 0;
+}
+
+auto CBoard::offWithoutMemory(const QString& stream, const QString& name) -> bool {
+    if (hasMemory(stream))
+        return false;
+    addLog(name + " not started: it is off, no memory is given to it (Memory tab)");
+    return true;
+}
+
 void CBoard::startStreaming() {
     startStreaming(QDateTime::currentDateTime());
 }
@@ -1032,6 +1081,8 @@ auto CBoard::startStreaming(QDateTime time) -> void {
         addLog("Not connected to the board", Log::Error);
         return;
     }
+    if (offWithoutMemory("adc", "ADC"))
+        return;
     m_streamingDT = time;
     m_stopRequested = false;
     setState("starting");
@@ -1567,6 +1618,8 @@ void CBoard::startDac() {
         addLog("Not connected to the board", Log::Error);
         return;
     }
+    if (offWithoutMemory("dac", "DAC"))
+        return;
     const bool sd = value("dac_pass_mode") == "DAC_FILE";
     m_dacSource = sd ? "sd" : "pc";
     m_dacStopRequested = false;
@@ -2187,6 +2240,8 @@ void CBoard::startGpioIn() {
         addLog("Not connected to the board", Log::Error);
         return;
     }
+    if (offWithoutMemory("gpio_in", "GPIO input"))
+        return;
     const bool sd = value("gpio_in_pass_mode") == "FILE";
     d.source = sd ? "sd" : "pc";
     d.stopRequested = d.stopSent = d.boardDone = d.boardError = false;
@@ -2263,6 +2318,8 @@ void CBoard::startGpioOut() {
         addLog("Not connected to the board", Log::Error);
         return;
     }
+    if (offWithoutMemory("gpio_out", "GPIO output"))
+        return;
     const bool sd = value("gpio_out_pass_mode") == "FILE";
     d.source = sd ? "sd" : "pc";
     d.stopRequested = d.stopSent = d.boardDone = d.boardError = false;

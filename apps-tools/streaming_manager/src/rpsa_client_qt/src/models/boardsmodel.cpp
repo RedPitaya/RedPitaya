@@ -105,7 +105,8 @@ QObject* BoardsModel::boardByName(const QString& name) {
 
 auto BoardsModel::summary() -> QVariantMap {
     // others: boards whose DAC or GPIO runs (Stop all stops them too)
-    int online = 0, running = 0, manual = 0, errors = 0, others = 0;
+    // startable: boards whose ADC Start all starts
+    int online = 0, running = 0, manual = 0, errors = 0, others = 0, startable = 0;
     double speed = 0, received = 0, lost = 0;
     QString master;
     int masters = 0;
@@ -114,6 +115,8 @@ auto BoardsModel::summary() -> QVariantMap {
             online++;
         if (b->getIsADCStarted())
             running++;
+        else if (b->getConfigManagerConnected() && b->hasMemory("adc"))
+            startable++;
         if (b->isDacRunning() || b->isGpioInRunning() || b->isGpioOutRunning())
             others++;
         if (b->isManual())
@@ -134,6 +137,7 @@ auto BoardsModel::summary() -> QVariantMap {
     m["online"] = online;
     m["running"] = running;
     m["others"] = others;
+    m["startable"] = startable;
     m["manual"] = manual;
     m["errors"] = errors;
     m["broadcast"] = int(m_boards.size()) - manual;
@@ -156,6 +160,11 @@ void BoardsModel::runAll() {
     for (auto& b : m_boards) {
         if (!b->getConfigManagerConnected() || b->getIsADCStarted())
             continue;
+        // off on purpose: it must not count as a board that failed to start (abortStart)
+        if (!b->hasMemory("adc")) {
+            b->note("Start all: the ADC is off, no memory is given to it (Memory tab): left out", false);
+            continue;
+        }
         (b->getIsMaster() ? masters : slaves).append(b->getIP());
     }
     m_startQueue = slaves + masters;
@@ -281,6 +290,9 @@ QVariantMap BoardsModel::diskShortage(const QString& ip) {
         const bool starts = ip.isEmpty() ? b->getConfigManagerConnected() && !b->getIsADCStarted() : b->getIP() == ip;
         const bool records = b->getIsADCStarted() && !starts;
         if (!starts && !records)
+            continue;
+        // the ADC is off: nothing is recorded
+        if (starts && !b->hasMemory("adc"))
             continue;
         double need = b->expectedBytes();
         if (need <= 0)

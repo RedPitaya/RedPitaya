@@ -14,7 +14,8 @@ Dialog2 {
     // the board of the Start, null for Start all
     property var board: null
     // the other streams of the board too (Start all of this board on its card): the inputs first
-    // (ADC, GPIO input), then the outputs (DAC, GPIO output); not those set Off or with no file
+    // (ADC, GPIO input), then the outputs (DAC, GPIO output); not those set Off or with no file.
+    // A stream with no memory is off too: CBoard sends no start for it
     property bool all: false
     property var shortage: ({})
     // what the limit of a board is: samples or a time of its inputs, or a size of the data

@@ -186,6 +186,11 @@ class CBoard : public QObject {
     Q_INVOKABLE QString exampleFileName();
     Q_INVOKABLE void openRecordFolder();
 
+    // Whether a stream (adc, dac, gpio_in, gpio_out) has DMA memory (Memory tab). A size of 0
+    // switches it off: no start is sent. A size too small is not off, the board tells what is
+    // wrong. True until the settings of the board are read
+    Q_INVOKABLE bool hasMemory(const QString& stream);
+
     Q_INVOKABLE void startStreaming();
     Q_INVOKABLE void stopStreaming();
     Q_INVOKABLE void softwareTrigger();
@@ -235,6 +240,11 @@ class CBoard : public QObject {
     void settingRefused(QString key, QString value);
 
    private:
+    // the stream is off for want of memory: said in the console, nothing is sent
+    auto offWithoutMemory(const QString& stream, const QString& name) -> bool;
+    auto memorySizes() -> QStringList;
+    auto pollMemory() -> void;
+
     struct SStat {
         uint64_t bytes = 0;
         uint64_t samples[4] = {0, 0, 0, 0};
@@ -285,6 +295,8 @@ class CBoard : public QObject {
     QTimer* m_reconnectTimer;
     QTimer* m_statTimer;
     QTimer* m_trigTimer;
+    QTimer* m_memoryTimer;
+    QStringList m_memorySizes;  // the last ones shown
     bool m_broadcastOnline = false;
     qint64 m_lastOnline = 0;
     broadcast_lib::EMode m_mode = broadcast_lib::AB_NONE;

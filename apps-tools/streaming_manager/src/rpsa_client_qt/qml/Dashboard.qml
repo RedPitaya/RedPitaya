@@ -121,7 +121,7 @@ Item {
                     }
                     Btn {
                         kind: "primary"; text: boards.starting ? "Starting…" : "Start all"; iconSource: "qrc:/img/icons/play.svg"
-                        enabled: !boards.starting && root.sum.online > root.sum.running
+                        enabled: !boards.starting && root.sum.startable > 0
                         onClicked: root.askStart(null, false)
                     }
                     Btn { kind: "danger"; text: "Stop all"; iconSource: "qrc:/img/icons/stop.svg"; enabled: root.sum.running > 0 || root.sum.others > 0 || boards.starting; onClicked: boards.stopAll() }

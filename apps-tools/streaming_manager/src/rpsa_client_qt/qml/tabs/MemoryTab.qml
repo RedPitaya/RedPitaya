@@ -82,7 +82,7 @@ ColumnLayout {
     ColumnLayout {
         spacing: 4
         Label2 { text: "Memory"; kind: "title" }
-        Label2 { kind: "sub"; Layout.fillWidth: true; text: "The DMA memory of the board, split between the streams. A new block size or split stops every stream." }
+        Label2 { kind: "sub"; Layout.fillWidth: true; text: "The DMA memory of the board, split between the streams. A new block size stops every stream; a new size of a stream takes effect at its next start. A stream with no memory is off: nothing starts it." }
     }
 
     Card {
@@ -118,12 +118,12 @@ ColumnLayout {
             }
             Item { Layout.fillWidth: true }
             Btn {
-                kind: "outline"; text: "Minimum"
+                kind: "outline"; text: "Minimum"; objectName: "mem:minimum"
                 Layout.alignment: Qt.AlignBottom
                 onClicked: { for (const r of root.rows) if (r.on) root.set(r.key, 12 * root.blk) }
             }
             Btn {
-                kind: "outline"; text: "Split evenly"
+                kind: "outline"; text: "Split evenly"; objectName: "mem:even"
                 visible: root.total > 0
                 Layout.alignment: Qt.AlignBottom
                 onClicked: {
@@ -152,15 +152,16 @@ ColumnLayout {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 4
-                        Btn { kind: "outline"; text: "−"; implicitWidth: implicitHeight; Accessible.name: r.name + ": one block less"; onClicked: root.set(r.key, Math.max(0, r.size - root.blk)) }
+                        Btn { kind: "outline"; text: "−"; objectName: "mem:less:" + r.key; implicitWidth: implicitHeight; Accessible.name: r.name + ": one block less"; onClicked: root.set(r.key, Math.max(0, r.size - root.blk)) }
                         TextIn {
                             Layout.fillWidth: true
                             mono: true
+                            objectName: "field:" + r.key
                             value: String(r.size)
                             validator: IntValidator { bottom: 0; top: 2147483647 }
                             onCommitted: (t) => root.set(r.key, t === "" ? "0" : t)
                         }
-                        Btn { kind: "outline"; text: "+"; implicitWidth: implicitHeight; Accessible.name: r.name + ": one block more"; onClicked: root.set(r.key, r.size + root.blk) }
+                        Btn { kind: "outline"; text: "+"; objectName: "mem:more:" + r.key; implicitWidth: implicitHeight; Accessible.name: r.name + ": one block more"; onClicked: root.set(r.key, r.size + root.blk) }
                     }
                 }
             }
@@ -198,6 +199,7 @@ ColumnLayout {
                     spacing: 10
                     Flip {
                         small: true
+                        objectName: "mem:switch:" + r.key
                         checked: r.on
                         Accessible.name: r.name + " gets memory"
                         anchors.verticalCenter: parent.verticalCenter

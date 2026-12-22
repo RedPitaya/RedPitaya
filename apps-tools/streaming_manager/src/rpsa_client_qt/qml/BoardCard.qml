@@ -126,16 +126,17 @@ Rectangle {
             rowSpacing: 8
             StreamChip {
                 name: "ADC"
-                dotKind: s.st === "armed" || s.st === "starting" || s.st === "stopping" ? "amber" : s.running ? "ok" : s.hasError ? "red" : "grey"
+                dotKind: s.st === "armed" || s.st === "starting" || s.st === "stopping" ? "amber" : s.running ? "ok" : s.adcNoMem ? "grey" : s.hasError ? "red" : "grey"
                 line: s.st === "starting" ? "Starting"
                     : s.st === "stopping" ? "Stopping"
                     : s.st === "armed" ? "Waiting for a trigger"
                     : s.st === "sd" ? "Writing to the SD card of the board"
                     : s.st === "streaming" ? "Recording on this PC" + (root.parted && rec.part > 0 ? " · " + root.partText : "")
+                    : s.adcNoMem ? s.noMemText
                     : "Stopped"
                 sub: s.adcText
                 running: s.running
-                canRun: s.connected && s.st !== "stopping"
+                canRun: s.running ? s.connected && s.st !== "stopping" : s.adcCan
                 onStartClicked: root.startAsked(false)
                 onStopClicked: b.stopStreaming()
             }
@@ -146,7 +147,7 @@ Rectangle {
                 line: s.dacLine
                 sub: s.dacFrom
                 running: s.dacRunning
-                canRun: s.dacRunning ? s.dacSt !== "stopping" : s.connected && s.dacReady
+                canRun: s.dacRunning ? s.dacSt !== "stopping" : s.dacCan
                 onStartClicked: b.startDac()
                 onStopClicked: b.stopDac()
             }
@@ -157,7 +158,7 @@ Rectangle {
                 line: s.ginLine
                 sub: s.ginSub
                 running: s.ginRunning
-                canRun: s.ginRunning ? s.ginSt !== "stopping" : s.connected && !s.ginOff
+                canRun: s.ginRunning ? s.ginSt !== "stopping" : s.ginCan
                 onStartClicked: b.startGpioIn()
                 onStopClicked: b.stopGpioIn()
             }
@@ -168,7 +169,7 @@ Rectangle {
                 line: s.goutLine
                 sub: s.goutSub
                 running: s.goutRunning
-                canRun: s.goutRunning ? s.goutSt !== "stopping" : s.connected && !s.goutOff && s.goutReady
+                canRun: s.goutRunning ? s.goutSt !== "stopping" : s.goutCan
                 onStartClicked: b.startGpioOut()
                 onStopClicked: b.stopGpioOut()
             }
@@ -459,14 +460,14 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 8
             visible: s.online
-            // a board with a DAC or GPIO: every stream that is not Off (DiskDialog.go)
+            // a board with a DAC or GPIO: every stream that is not Off and has memory (DiskDialog.go)
             Btn {
                 readonly property bool more: s.hasDac || s.hasGpio
                 readonly property bool any: s.running || s.dacRunning || s.ginRunning || s.goutRunning
                 visible: s.connected || any
                 kind: any ? "danger" : "primary"
                 text: more ? (any ? "Stop all of this board" : "Start all of this board") : (any ? "Stop" : "Start")
-                enabled: s.connected && s.st !== "stopping"
+                enabled: s.connected && s.st !== "stopping" && (any || s.adcCan || s.dacCan || s.ginCan || s.goutCan)
                 onClicked: {
                     if (any) {
                         b.stopStreaming()

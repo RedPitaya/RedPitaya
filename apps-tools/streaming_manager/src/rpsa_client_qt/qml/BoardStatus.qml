@@ -42,6 +42,20 @@ QtObject {
         : hasError && !running ? "red"
         : "grey"
 
+    // a stream given no memory is off: it does not start, whatever it said before. One that still
+    // runs (a new size takes effect at the next start) shows what it does until its stop
+    function noMemory(stream) { return rev >= 0 && b && b.settingsLoaded ? !b.hasMemory(stream) : false }
+    readonly property bool adcNoMem: noMemory("adc") && !running
+    readonly property bool dacNoMem: noMemory("dac") && !dacRunning
+    readonly property bool ginNoMem: noMemory("gpio_in") && !ginRunning
+    readonly property bool goutNoMem: noMemory("gpio_out") && !goutRunning
+    readonly property string noMemText: "Off · no memory (Settings, Memory)"
+    // what each Start may start; Start all of this board: any of them
+    readonly property bool adcCan: connected && !adcNoMem
+    readonly property bool dacCan: connected && hasDac && dacReady && !dacNoMem
+    readonly property bool ginCan: connected && hasGpio && !ginOff && !ginNoMem
+    readonly property bool goutCan: connected && hasGpio && !goutOff && goutReady && !goutNoMem
+
     // what the preview says when there is nothing to show
     readonly property string linkText: link === "taken" ? "Another client took the board (it serves one at a time): Reconnect takes it back"
         : link === "refused" ? "The streaming application is not running on the board: start it in its web interface"
@@ -97,9 +111,10 @@ QtObject {
     readonly property string dacRepeatText: dacSd
         ? (v("repeat") === "DAC_REP_INF" ? "until the stop" : v("repeat") === "DAC_REP_ON" ? v("repeatCount") + " times" : "once")
         : (dacPcRepeat === "inf" ? "until the stop" : dacPcRepeat === "times" ? (b && b.pcRev >= 0 ? b.pcValue("dacTimes") : 1) + " times" : "once")
-    readonly property string dacKind: dacSt === "playing" ? "ok" : dacSt === "connecting" || dacSt === "stopping" ? "amber" : dacSt === "error" || dacSt === "board" ? "red" : "grey"
+    readonly property string dacKind: dacNoMem ? "grey" : dacSt === "playing" ? "ok" : dacSt === "connecting" || dacSt === "stopping" ? "amber" : dacSt === "error" || dacSt === "board" ? "red" : "grey"
     // what it does now
-    readonly property string dacLine: dacSt === "connecting" ? "Starting · " + (dac.file || "")
+    readonly property string dacLine: dacNoMem ? noMemText
+        : dacSt === "connecting" ? "Starting · " + (dac.file || "")
         : dacSt === "stopping" ? "Stopping"
         : dacSt === "playing" ? (dac.source === "sd" ? "Playing from SD: " + dac.file
             : "Playing " + dac.file + (dac.onePack ? " · the board repeats it" : dac.passes === 1 ? "" : dac.passes > 0 ? " · pass " + dac.pass + " of " + dac.passes : " · pass " + dac.pass))
@@ -131,10 +146,11 @@ QtObject {
     readonly property double gpioRate: (caps.adcRate === 62500000 ? 125000000 : (caps.adcRate || 125000000)) / Math.max(1, Number(v("gpio_decimation")) || 1)
     function gpioKind(st) { return st === "recording" || st === "sd" || st === "playing" ? "ok" : st === "connecting" || st === "stopping" ? "amber" : st === "error" || st === "board" ? "red" : "grey" }
     function gpioDur(sec) { sec = Math.round(sec || 0); return sec < 90 ? sec + " s" : sec < 5400 ? Math.round(sec / 60) + " min" : (sec / 3600).toFixed(1) + " h" }
-    readonly property string ginKind: ginRunning && gin.armed ? "amber" : gpioKind(ginSt)
-    readonly property string goutKind: goutRunning && gout.armed ? "amber" : gpioKind(goutSt)
+    readonly property string ginKind: ginNoMem ? "grey" : ginRunning && gin.armed ? "amber" : gpioKind(ginSt)
+    readonly property string goutKind: goutNoMem ? "grey" : goutRunning && gout.armed ? "amber" : gpioKind(goutSt)
     readonly property string ginLimitText: !gin.limitKind || gin.limitKind === "none" ? "" : " · " + Math.round((gin.frac || 0) * 100) + "% of the limit"
-    readonly property string ginLine: ginSt === "connecting" ? "Starting"
+    readonly property string ginLine: ginNoMem ? noMemText
+        : ginSt === "connecting" ? "Starting"
         : ginSt === "stopping" ? "Stopping"
         : ginRunning && gin.armed ? "Waiting for a trigger"
         : ginSt === "recording" ? (gin.packs > 0 ? "Recording on this PC · " + Theme.count(gin.samples || 0) + " samples" + ginLimitText : "Waiting for data")
@@ -158,7 +174,8 @@ QtObject {
     readonly property string goutRepeatText: goutSd
         ? (v("gpio_out_repeat") === "GPIO_REP_INF" ? "until the stop" : v("gpio_out_repeat") === "GPIO_REP_ON" ? v("gpio_out_repeat_count") + " times" : "once")
         : (b && b.pcRev >= 0 ? (b.pcValue("gpioOutRepeat") === "inf" ? "until the stop" : b.pcValue("gpioOutRepeat") === "times" ? b.pcValue("gpioOutTimes") + " times" : "once") : "once")
-    readonly property string goutLine: goutSt === "connecting" ? "Starting · " + (gout.file || "")
+    readonly property string goutLine: goutNoMem ? noMemText
+        : goutSt === "connecting" ? "Starting · " + (gout.file || "")
         : goutSt === "stopping" ? "Stopping"
         : goutRunning && gout.armed ? "Waiting for a trigger"
         : goutSt === "playing" ? (gout.source === "sd" ? "Playing from SD: " + gout.file : gout.whole ? "The whole file is sent, the board plays the rest" : "Playing " + gout.file)
@@ -175,5 +192,5 @@ QtObject {
         return st === "recording" ? (d.armed ? "armed" : "recording") : st === "sd" ? (d.armed ? "armed" : "to SD") : st === "playing" ? (d.armed ? "armed" : "playing")
             : st === "connecting" ? "starting" : st === "stopping" ? "stopping" : st === "error" ? "error" : st === "board" ? "stopped" : off ? "off" : "stopped"
     }
-    readonly property string gpioShortText: "GPIO in " + gpioShort(ginSt, gin, ginOff) + " · out " + gpioShort(goutSt, gout, goutOff)
+    readonly property string gpioShortText: "GPIO in " + (ginNoMem ? "off" : gpioShort(ginSt, gin, ginOff)) + " · out " + (goutNoMem ? "off" : gpioShort(goutSt, gout, goutOff))
 }
