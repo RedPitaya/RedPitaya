@@ -166,7 +166,7 @@
 
     LA.param_callbacks["LA_CUR_FREQ"] = LA.setCurrentFreq;
     LA.param_callbacks["LA_DECIMATE"] = LA.setDecimation;
-    LA.param_callbacks["LA_SCALE"] = LA.setTimeScale;
+    LA.param_callbacks["LA_TIME_PER_DIV"] = LA.setTimeScale;
     LA.param_callbacks["LA_VIEW_PORT_POS"] = LA.setViewPortPos;
 
     LA.param_callbacks["LA_PRE_TRIGGER_BUFFER_MS"] = LA.setPresample;

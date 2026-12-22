@@ -484,6 +484,9 @@
         } else if (abs_t >= 0.000001) {
             t = t * 1000000;
             unit = ' ns';
+        } else if (abs_t > 0) {
+            t = t * 1000000000;
+            unit = 'ps';
         }
 
         return +(t.toFixed(2)) + ' ' + unit;

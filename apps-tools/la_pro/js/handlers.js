@@ -145,11 +145,12 @@
             var range_x   = options.xaxes[0].max - options.xaxes[0].min;
             // var range_y   = options.yaxes[0].max - options.yaxes[0].min;
             LA.move_mode  = newPos;
-            var offset = x * range_x / $(this).width();
-            var max = options.xaxes[0].max + offset;
-            var min = options.xaxes[0].min + offset;
             var samples =  CLIENT.getValue('LA_TOTAL_SAMPLES')
             if (samples !== undefined && samples !== 0){
+                // the view stays inside the capture
+                var min = options.xaxes[0].min + x * range_x / $(this).width();
+                min = Math.max(0, Math.min(min, samples - range_x));
+                var max = min + range_x;
                 LA.region_samples.start = min
                 LA.region_samples.end = max
                 CLIENT.params.orig['LA_VIEW_PORT_POS'] = {value: ((max - min) / 2 + min) / samples}
@@ -426,6 +427,12 @@
                     const fsize = file.size
                     if (fsize > 1024 * 1024 * 3){
                         $('#info_dialog_label').text("The file is very large. The size is limited to 3MB.");
+                        $('#info_dialog').modal('show');
+                        return
+                    }
+                    // an RLE file is made of 2-byte words
+                    if (fsize == 0 || fsize % 2 != 0){
+                        $('#info_dialog_label').text("This is not an RLE file of the logic analyzer.");
                         $('#info_dialog').modal('show');
                         return
                     }

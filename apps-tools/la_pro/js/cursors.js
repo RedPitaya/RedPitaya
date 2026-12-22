@@ -104,9 +104,8 @@
             return;
         }
         var samplerate = CLIENT.getValue("LA_CUR_FREQ")
-        var scale = CLIENT.getValue("LA_SCALE")
         var trigPos = CLIENT.getValue("LA_PRE_TRIGGER_SAMPLES")
-        if (samplerate !== undefined && scale !== undefined && trigPos !== undefined){
+        if (samplerate !== undefined && trigPos !== undefined){
             var axes = plot.getAxes();
             var graph_width = $('#graph_grid').width();
             var mul = 1000;

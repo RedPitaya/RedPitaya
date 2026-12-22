@@ -170,7 +170,7 @@
         const level = (c, v) => ((v >> c.bit) & 1) ? c.high : c.low;
 
         if (spp <= 2) {
-            const i0 = LA.findWord(rle, x0), i1 = LA.findWord(rle, Math.max(x0, x1 - 1));
+            const i0 = LA.findWord(rle, x0), i1 = LA.findWord(rle, Math.max(x0, Math.ceil(x1) - 1));
             channels.forEach((c, k) => {
                 const pts = traces[k];
                 let y = level(c, rle.val[i0]);
@@ -291,84 +291,68 @@
         }
     }
 
-    LA.updatePositionBufferViewportOnly = function(){
-        var samples =  CLIENT.getValue('LA_TOTAL_SAMPLES')
-        var pos = CLIENT.getValue('LA_VIEW_PORT_POS')
-        var scale = CLIENT.getValue('LA_SCALE')
-        var samplerate = CLIENT.getValue('LA_CUR_FREQ')
-        var graph_width = $('#graph_grid').width()
+    LA.VIEW_DIVS = 10       // divisions of the main view
+    LA.VIEW_MARKER_MIN = 3  // px, the view on the minimap stays visible at any zoom
 
-        if (samples === undefined || samples === 0){
+    // Limits of the time scale for the shown capture, ns per division: from one sample
+    // per division to the whole capture on the screen. undefined without a capture.
+    LA.timePerDivLimits = function(){
+        var samples = CLIENT.getValue('LA_TOTAL_SAMPLES')
+        var samplerate = CLIENT.getValue('LA_CUR_FREQ')
+        if (!samples || !samplerate) return undefined
+        var sampleNs = 1e9 / samplerate
+        var max = samples / LA.VIEW_DIVS * sampleNs
+        return {min: Math.min(sampleNs, max), max: max}
+    }
+
+    // Time scale in use, ns per division. LA_TIME_PER_DIV keeps the user's choice, which
+    // may lie outside the limits of the shown capture.
+    LA.getTimePerDiv = function(){
+        var value = CLIENT.getValue('LA_TIME_PER_DIV')
+        var limits = LA.timePerDivLimits()
+        if (value === undefined || limits === undefined) return value
+        return Math.min(Math.max(value, limits.min), limits.max)
+    }
+
+    // Places the view on the minimap
+    LA.updatePositionBufferViewportOnly = function(){
+        var samples = CLIENT.getValue('LA_TOTAL_SAMPLES')
+        if (!samples){
             $("#buffer_time_region").hide()
             return
         }
-
-        if (pos !== undefined && samplerate !== undefined && scale !== undefined && samples !== undefined){
-            var timePerDevInMs = (((graph_width / scale) / samplerate) * 1000.0); // Main view
-            // var totalTime = samples / samplerate * 1000.0
-            var totalWidthBuffer = $('#graphs_buffer').width()
-            var viewPortWidth = timePerDevInMs * 10 // totalTime * totalWidth
-            $("#buffer_time_region").width(viewPortWidth).height($('#buffer').height())
-            $("#buffer_time_region").show()
-
-            var centerPosX = totalWidthBuffer * pos
-            if (centerPosX - viewPortWidth/2.0 < 0 && centerPosX + viewPortWidth/2.0 > totalWidthBuffer){
-                centerPosX = totalWidthBuffer * 0.5
-                $('#buffer_time_region').draggable('disable');
-            }else{
-                centerPosX = (centerPosX - viewPortWidth / 2.0 < 0 ? viewPortWidth / 2: centerPosX)
-                centerPosX = (centerPosX + viewPortWidth / 2.0 > totalWidthBuffer ? totalWidthBuffer - viewPortWidth / 2.0: centerPosX)
-                $('#buffer_time_region').draggable('enable');
-            }
-            var leftPos = centerPosX - viewPortWidth / 2.0
-            $("#buffer_time_region").css({left: leftPos});
-        }
+        var region = LA.region_samples
+        var totalWidth = $('#graphs_buffer').width()
+        var width = (region.end - region.start) / samples * totalWidth
+        var center = (region.end + region.start) / 2 / samples * totalWidth
+        var markerWidth = Math.max(width, LA.VIEW_MARKER_MIN)
+        var left = Math.min(Math.max(center - markerWidth / 2, 0), totalWidth - markerWidth)
+        $("#buffer_time_region").width(markerWidth).height($('#buffer').height()).css({left: left}).show()
+        $('#buffer_time_region').draggable(region.end - region.start < samples ? 'enable' : 'disable');
     }
 
     LA.updatePositionBufferViewport = function(){
-        var samples =  CLIENT.getValue('LA_TOTAL_SAMPLES')
-        var pos = CLIENT.getValue('LA_VIEW_PORT_POS')
-        var scale = CLIENT.getValue('LA_SCALE')
+        var samples = CLIENT.getValue('LA_TOTAL_SAMPLES')
         var samplerate = CLIENT.getValue('LA_CUR_FREQ')
-        var graph_width = $('#graph_grid').width()
+        var pos = CLIENT.getValue('LA_VIEW_PORT_POS')
+        var timePerDiv = LA.getTimePerDiv()
 
-        if (samples === undefined || samples === 0){
+        if (!samples){
             $("#buffer_time_region").hide()
             return
         }
 
-        if (pos !== undefined && samplerate !== undefined && scale !== undefined && samples !== undefined){
-            var timePerDevInMs = (((graph_width / scale) / samplerate) * 1000.0); // Main view
-            // var totalTime = samples / samplerate * 1000.0
-            var totalWidthBuffer = $('#graphs_buffer').width()
-            var viewPortWidth = timePerDevInMs * 10 // totalTime * totalWidth
-            $("#buffer_time_region").width(viewPortWidth).height($('#buffer').height())
-            $("#buffer_time_region").show()
+        // LA_VIEW_PORT_POS keeps the chosen centre, the view is moved into the capture only here:
+        // zooming out to the whole capture and back in returns to the same place
+        if (pos !== undefined && samplerate !== undefined && timePerDiv !== undefined){
+            var visible = Math.min(timePerDiv * LA.VIEW_DIVS * samplerate / 1e9, samples)
+            var start = Math.min(Math.max(pos * samples - visible / 2, 0), samples - visible)
+            LA.region_samples = {start: start, end: start + visible}
 
-            var centerPosX = totalWidthBuffer * pos
-            if (centerPosX - viewPortWidth/2.0 < 0 && centerPosX + viewPortWidth/2.0 > totalWidthBuffer){
-                centerPosX = totalWidthBuffer * 0.5
-                $('#buffer_time_region').draggable('disable');
-            }else{
-                centerPosX = (centerPosX - viewPortWidth / 2.0 < 0 ? viewPortWidth / 2: centerPosX)
-                centerPosX = (centerPosX + viewPortWidth / 2.0 > totalWidthBuffer ? totalWidthBuffer - viewPortWidth / 2.0: centerPosX)
-                $('#buffer_time_region').draggable('enable');
-            }
-            var leftPos = centerPosX - viewPortWidth / 2.0
-            var rightPos = centerPosX + viewPortWidth / 2.0
-            $("#buffer_time_region").css({left: leftPos});
-
-            var l = Math.floor(leftPos / graph_width * samples)
-            var r = Math.ceil(rightPos / graph_width * samples)
-            LA.region_samples = {start: l , end:r}
-
+            LA.updatePositionBufferViewportOnly()
             LA.updateMainView()
             LA.updateTimeScale()
             LA.updateXInfo()
-            if ((centerPosX / totalWidthBuffer) !== pos){
-                CLIENT.parametersCache['LA_VIEW_PORT_POS'] = {value: centerPosX / totalWidthBuffer}
-                CLIENT.sendParameters()
-            }
         }
     }
 
@@ -392,10 +376,11 @@
     }
 
     LA.moveViewPort = function(dir){
-        var pos = CLIENT.getValue('LA_VIEW_PORT_POS')
-        var viewWidth = $('#buffer_time_region').width()
-        var totalWidth = $('#graphs_buffer').width()
-        var moveDelta = (viewWidth / ((LA.state.fine == false) ? 2 : 8)) / totalWidth * (dir == '+' ? 1 : -1)
+        var samples = CLIENT.getValue('LA_TOTAL_SAMPLES')
+        if (!samples) return
+        var pos = (LA.region_samples.start + LA.region_samples.end) / 2 / samples
+        var viewWidth = (LA.region_samples.end - LA.region_samples.start) / samples
+        var moveDelta = viewWidth / ((LA.state.fine == false) ? 2 : 8) * (dir == '+' ? 1 : -1)
         const clamp = (value, min, max) => {
             if (value < min) return min;
             if (value > max) return max;
@@ -467,31 +452,20 @@
         return undefined;
     };
 
-    // Changes X zoom/scale for all signals
-    LA.changeXZoom = function(direction, curr_scale, send_changes) {
-        // Calculate time per division
-        var samplerate = CLIENT.getValue("LA_CUR_FREQ")
-        var scale = CLIENT.getValue("LA_SCALE")
+    // Changes the time scale: '+' zooms in, '-' zooms out, within the limits of the capture
+    LA.changeXZoom = function(direction) {
+        var limits = LA.timePerDivLimits()
+        var current = LA.getTimePerDiv()
+        if (limits === undefined || current === undefined) return false;
 
-        if (samplerate !== undefined && scale !== undefined){
-            var newScaleMul = 1;
+        var step = (LA.state.fine == false) ? 2 : 1.1
+        var value = direction == '+' ? current / step : current * step
+        value = Math.min(Math.max(value, limits.min), limits.max)
+        if (value === current) return false;
 
-            if (direction == '+') {
-                newScaleMul = scale * ((LA.state.fine == false) ? 2 : 1.1);
-                if (newScaleMul >= 1000) newScaleMul = 1000
-            } else if (direction == '-') {
-                newScaleMul = scale / ((LA.state.fine == false) ? 2 : 1.1);
-                if (newScaleMul < 0.005) newScaleMul = 0.005
-            } else if (direction == '1') {
-                newScaleMul = 1;
-            }
-            if (newScaleMul !== CLIENT.getValue("LA_SCALE")){
-                CLIENT.parametersCache["LA_SCALE"] = { value : newScaleMul }
-                CLIENT.sendParameters();
-                return true;
-            }
-        }
-        return false;
+        CLIENT.parametersCache["LA_TIME_PER_DIV"] = { value : value }
+        CLIENT.sendParameters();
+        return true;
     };
 
     LA.getPoltRect = function(){
@@ -585,6 +559,23 @@
     }
 
 
+    // Packets of the view to draw. Of the packets narrower than a pixel only the first in
+    // each pixel is kept: a view of a whole capture may hold hundreds of thousands.
+    LA.visiblePackets = function(packets){
+        var min = LA.region_samples.start
+        var max = LA.region_samples.end
+        var pxPerSample = LA.calculateScale()
+        var lastPx = -1
+        return packets.filter(p => {
+            if (p.s + p.l < min || p.s > max) return false
+            if (p.l * pxPerSample >= 1) return true
+            var px = Math.floor((p.s - min) * pxPerSample)
+            if (px === lastPx) return false
+            lastPx = px
+            return true
+        })
+    }
+
     LA.drawSeries = function(idx_decoder, plot, canvascontext) {
 
         var data = LA.decodedData[idx_decoder]
@@ -604,14 +595,15 @@
                 var offset = LA.calculateOffset(sel_idx + 1)
                 if (offset == -1) continue;
                 if (enable_din != true) continue;
+                var packets = LA.visiblePackets(data.values[line])
                 if (data.name == 'CAN'){
-                    CAN.drawDecoded(plot, canvascontext, offset, data.values[line]);
+                    CAN.drawDecoded(plot, canvascontext, offset, packets);
                 }else if (data.name == 'I2C'){
-                    I2C.drawDecoded(plot, canvascontext, offset, data.values[line]);
+                    I2C.drawDecoded(plot, canvascontext, offset, packets);
                 }else if (data.name == 'SPI'){
-                    SPI.drawDecoded(plot, canvascontext, offset, data.values[line]);
+                    SPI.drawDecoded(plot, canvascontext, offset, packets);
                 }else if (data.name == 'UART'){
-                    UART.drawDecoded(plot, canvascontext, offset, data.values[line]);
+                    UART.drawDecoded(plot, canvascontext, offset, packets);
                 }
             }
         }

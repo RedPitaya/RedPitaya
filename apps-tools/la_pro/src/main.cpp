@@ -46,8 +46,10 @@ CStringParameter dins_name[8] = INIT8("LA_DIN_NAME_", "", CBaseParameter::RW, ""
 CIntParameter dins_trigger[8] = INIT8("LA_DIN_", "_TRIGGER", CBaseParameter::RW, 0, 0, 0, 5, CONFIG_VAR);
 CFloatParameter dins_position[8] = INIT8("LA_DIN_", "_POS", CBaseParameter::RW, -1, 0, 0, 9, CONFIG_VAR);
 
-CIntParameter decimate("LA_DECIMATE", CBaseParameter::RW, 1, 0, 0, 1024, CONFIG_VAR);
-CDoubleParameter timeScale("LA_SCALE", CBaseParameter::RW, 1, 0, 0.005, 1000, CONFIG_VAR);
+CIntParameter decimate("LA_DECIMATE", CBaseParameter::RW, 1, 0, 1, 1024, CONFIG_VAR);
+// ns per division, the page limits it to the shown capture. Nanoseconds: the JSON of the
+// parameters keeps 6 digits after the point
+CDoubleParameter timePerDiv("LA_TIME_PER_DIV", CBaseParameter::RW, 1e6, 0, 0.001, 1e18, CONFIG_VAR);
 // milliseconds with a microsecond step; the maximum follows the capture limit, see maxSamplesPerSide()
 CDoubleParameter preSampleBufMs("LA_PRE_TRIGGER_BUFFER_MS", CBaseParameter::RW, 1, 0, 0.001, 360000, CONFIG_VAR);
 CDoubleParameter postSampleBufMs("LA_POST_TRIGGER_BUFFER_MS", CBaseParameter::RW, 1, 0, 0.001, 360000, CONFIG_VAR);
@@ -116,6 +118,16 @@ const char* rp_app_desc(void) {
     return (const char*)"Red Pitaya Logic analizer application.\n";
 }
 
+// The trigger as a part of the capture. std::to_string keeps 6 digits: 100 samples off in a long capture
+static auto viewPortPos(uint64_t preSamples, uint64_t numSamples) -> std::string {
+    if (numSamples == 0) {
+        return "0.5";
+    }
+    char text[32];
+    snprintf(text, sizeof(text), "%.12f", (double)preSamples / (double)numSamples);
+    return text;
+}
+
 void CLACallbackHandler::captureStatus(rp_la::CLAController* controller, bool isTimeout, uint32_t numBytes, uint64_t numSamples, uint64_t preSamples, uint64_t postSamples) {
     if (isTimeout == false) {
         if (numSamples) {
@@ -133,8 +145,10 @@ void CLACallbackHandler::captureStatus(rp_la::CLAController* controller, bool is
         postSampleCount.SendValue(postSamples);
         sampleCount.SendValue(numSamples);
         measureState.SendValue(LA_APP_DONE);
-        view_port_pos.SendValue(std::to_string((double)preSamples / (double)numSamples));
+        view_port_pos.SendValue(viewPortPos(preSamples, numSamples));
         cur_freq.SendValue(max_freq.Value() / g_la_controller->getDecimation());
+        // the saved rate must match the saved capture, both are used at the next start
+        g_config_changed = true;
         controller->printRLE(false);
         TRACE("Done")
     } else {
@@ -160,7 +174,7 @@ void CLACallbackHandler::decodeStatus(rp_la::CLAController* controller, uint32_t
     postSampleCount.SendValue(postSamples);
     sampleCount.SendValue(numSamples);
     measureState.SendValue(LA_APP_DONE);
-    view_port_pos.SendValue(std::to_string((double)preSamples / (double)numSamples));
+    view_port_pos.SendValue(viewPortPos(preSamples, numSamples));
     controller->printRLE(false);
     TRACE("Done")
 }
@@ -436,12 +450,11 @@ void updateFromFront(bool force) {
 
     if (IS_NEW(decimate) || force) {
         decimate.Update();
-        g_la_controller->setDecimation(decimate.Value());
         reqRecalcPresample = true;
     }
 
-    if (IS_NEW(timeScale) || force) {
-        timeScale.Update();
+    if (IS_NEW(timePerDiv) || force) {
+        timePerDiv.Update();
     }
 
     if (IS_NEW(preSampleBufMs) || IS_NEW(postSampleBufMs) || force || reqRecalcPresample) {
@@ -456,9 +469,6 @@ void updateFromFront(bool force) {
         postSampleBufMs.SetMax(maxValue);
         preSampleBufMs.SendValue(preSampleBufMs.Value());
         postSampleBufMs.SendValue(postSampleBufMs.Value());
-
-        g_la_controller->setPreTriggerSamples(std::llround(preSampleBufMs.Value() / 1000.0 * freq));
-        g_la_controller->setPostTriggerSamples(std::llround(postSampleBufMs.Value() / 1000.0 * freq));
     }
 
     for (size_t i = 0; i < 8; i++) {
@@ -561,7 +571,9 @@ void updateFromFront(bool force) {
     bool needRunCapture = false;
     if (IS_NEW(inRun)) {
         inRun.Update();
-        if (inRun.Value() == 3) {
+        const int command = inRun.Value();
+        const bool captureRun = g_la_controller->isCaptureRun();
+        if (command == 3) {
             // loadFromFileAndDecode decodes by itself; a redecode on top would join its
             // thread here, in the parameter thread (no progress sent), and decode twice
             for (int i = 0; i < 4; i++) {
@@ -569,20 +581,33 @@ void updateFromFront(bool force) {
             }
             g_la_controller->loadFromFileAndDecode(FILE_NAME, true, 0);
         }
-        if (inRun.Value() == 2) {
+        if (command == 2) {
             needRedecode = true;
         }
-        if (inRun.Value() == 1) {
+        if (command == 1) {
             needRunCapture = true;
         }
-        if (inRun.Value() == 0) {
+        if (command == 0) {
             g_la_controller->softwareTrigger();
             measureState.SendValue(LA_APP_STOP);
+        }
+        if (command == 2 || command == 3) {
+            // 2 and 3 are requests, not states: a value left here would hide the next equal
+            // request, and with no decoder enabled decodeDone() does not reset it
+            inRun.SendValue(captureRun ? 1 : 0);
         }
     }
 
     if (needRunCapture) {
         g_needUpdateSignals = false;
+        // Only here: the values changed while a capture waits for its trigger belong to the
+        // next one, the results of the running one are described by the values it started with
+        if (!g_la_controller->isCaptureRun()) {
+            double freq = max_freq.Value() / decimate.Value();
+            g_la_controller->setDecimation(decimate.Value());
+            g_la_controller->setPreTriggerSamples(std::max(1ll, std::llround(preSampleBufMs.Value() / 1000.0 * freq)));
+            g_la_controller->setPostTriggerSamples(std::max(1ll, std::llround(postSampleBufMs.Value() / 1000.0 * freq)));
+        }
         for (int i = 0; i < 4; i++) {
             auto freq = max_freq.Value() / g_la_controller->getDecimation();
             g_la_controller->setDecoderSettingsUInt(std::to_string(i), "acq_speed", freq);

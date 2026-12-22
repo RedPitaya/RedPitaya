@@ -326,8 +326,7 @@
     LA.setCurrentFreq = function(new_params) {
         // Calculate time per division
         var samplerate = CLIENT.getValue("LA_CUR_FREQ")
-        var scale = CLIENT.getValue("LA_SCALE")
-        if (samplerate !== undefined && scale !== undefined){
+        if (samplerate !== undefined){
 
             var param_name = "LA_CUR_FREQ"
             var field = $('#' + param_name);
@@ -356,15 +355,9 @@
     }
 
     LA.updateTimeScale = function(){
-        var samplerate = CLIENT.getValue("LA_CUR_FREQ")
-        var plot = LA.getPlot()
-        if (plot !== undefined && samplerate !== undefined){
-            var axes = plot.getAxes();
-            var mul = 1000;
-            var dev_num = 10;
-            var plot_samples = axes.xaxis.max - axes.xaxis.min
-            var timePerWInMs = ((plot_samples  / samplerate) * mul) / dev_num;
-            $('#LA_TIME_SCALE').text(COMMON.convertTime(timePerWInMs));
+        var timePerDiv = LA.getTimePerDiv()
+        if (timePerDiv !== undefined){
+            $('#LA_TIME_SCALE').text(COMMON.convertTime(timePerDiv / 1e6));
         }
     }
 
