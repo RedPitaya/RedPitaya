@@ -12,6 +12,19 @@ project(e3_controller)
 set(e3_led e3_led_controller)
 set(e3_i2c e3_i2c_controller)
 
+option(BUILD_UNIT_TESTS "Build and run the unit tests (host only)" OFF)
+
+## On the board (ARM) the tools are built, on the build host only the unit tests of the protocol
+if(NOT ${CMAKE_SYSTEM_PROCESSOR} MATCHES "arm")
+    if(BUILD_UNIT_TESTS AND NOT CMAKE_CROSSCOMPILING)
+        enable_testing()
+        add_subdirectory(tests)
+    else()
+        message(STATUS "e3_controller: nothing to build on ${CMAKE_SYSTEM_PROCESSOR} without BUILD_UNIT_TESTS")
+    endif()
+    return()
+endif()
+
 if(NOT DEFINED INSTALL_DIR)
     message(FATAL_ERROR,"Installation path not set.")
 endif()
@@ -65,13 +78,10 @@ add_compile_options($<$<CONFIG:Debug>:-DTRACE_ENABLE>)
 add_compile_options(-Wall -Wpedantic -Wno-unused-result -Wextra -DVERSION=${VERSION} -DREVISION=${REVISION} $<$<CONFIG:Debug>:-g3> $<$<CONFIG:Release>:-Os>  -ffunction-sections -fdata-sections)
 
 add_executable(${e3_led} "./src/e3_led_controller.cpp")
-add_executable(${e3_i2c} "./src/e3_i2c_controller.cpp")
+add_executable(${e3_i2c} "./src/e3_i2c_controller.cpp" "./src/e3_i2c_cli.cpp" "./src/e3_protocol.cpp")
 
 target_link_directories(${e3_led} PRIVATE ${INSTALL_DIR}/lib)
 target_link_libraries(${e3_led} PRIVATE rp-hw-profiles.a pthread ${GPIOD_LIB})
-
-target_link_directories(${e3_i2c} PRIVATE ${INSTALL_DIR}/lib)
-target_link_libraries(${e3_i2c} PRIVATE rp-hw-profiles.a pthread)
 
 install(TARGETS ${e3_led} RUNTIME DESTINATION ${INSTALL_DIR}/bin)
 install(TARGETS ${e3_i2c} RUNTIME DESTINATION ${INSTALL_DIR}/bin)

@@ -16,6 +16,7 @@
 #include <mutex>
 #include <vector>
 
+#include "e3_bus.h"
 #include "rp_hw-profiles.h"
 
 using namespace std;
@@ -27,8 +28,6 @@ using namespace std;
     SYS(X, __VA_ARGS__);
 
 #define OVERLAY_PATH "/sys/kernel/config/device-tree/overlays/Led"
-#define I2C_SLAVE_FORCE 0x0706
-#define EXPANDER_ADDR 0x10
 #define VALUE_MAX 40
 #define RP_GPIO_IN 0
 #define RP_GPIO_OUT 1
@@ -94,24 +93,14 @@ int loadOverlay() {
 }
 
 bool checkExtensionModuleConnection(bool _muteWarnings) {
-    int status;
-    int fd;
     char buf[2];
 
-    // Open the device.
-    fd = open("/dev/i2c-0", O_RDWR);
+    // under the lock: this read would take the reply to a command of e3_i2c_controller
+    int fd = e3OpenLocked();
     if (fd < 0) {
-        if (!_muteWarnings)
-            printWithLog(LOG_ERR, stderr, "Cannot open the I2C device: %d\n", fd);
-        return false;
-    }
-
-    // set slave address
-    status = ioctl(fd, I2C_SLAVE_FORCE, EXPANDER_ADDR);
-    if (status < 0) {
-        close(fd);
-        if (!_muteWarnings)
-            printWithLog(LOG_ERR, stderr, "Unable to set the I2C address: %d\n", status);
+        if (!_muteWarnings) {
+            printWithLog(LOG_ERR, stderr, fd == -1 ? "Cannot open the I2C device: %d\n" : "Unable to set the I2C address: %d\n", fd);
+        }
         return false;
     }
 
@@ -296,7 +285,7 @@ void usage(const char* args) {
         "Optional parameter:\n"
         "    Value = [0 | 1]  Sets the value on the GPIO in OUT mode\n";
 
-    fprintf(stderr, format, args, EXPANDER_ADDR);
+    fprintf(stderr, format, args, E3_I2C_ADDR);
 }
 
 int main(int argc, char** argv) {
