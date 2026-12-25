@@ -13,6 +13,10 @@
 
 using namespace uio_lib;
 
+// The FIFOs of both channels fill in a few microseconds. After this time the channels are released
+// anyway: they start as each FIFO fills, a start never hangs on the alignment.
+constexpr uint32_t START_ALIGN_TIMEOUT_US = 5000;
+
 void* MmapNumberGen(int _fd, size_t _size, size_t _number) {
     const size_t offset = _number * getpagesize();
     return mmap(nullptr, _size, PROT_READ | PROT_WRITE, MAP_SHARED, _fd, offset);
@@ -251,8 +255,21 @@ auto CGenerator::setDataSize(uint32_t size) -> void {
 auto CGenerator::start(bool enableCh1, bool enableCh2) -> void {
     const std::lock_guard lock(m_waitLock);
     if (m_Map != nullptr) {
+        // Without the trigger mode a channel starts as soon as its own FIFO is full, so one of the
+        // two can start about a microsecond late. Both are armed instead and released by one
+        // register write; no trigger is fired and the sources are off until then.
+        const bool align = enableCh1 && enableCh2 && !m_trigMode[0] && !m_trigMode[1];
+        if (align) {
+            setRegister(m_Map, &(m_Map->trig_mask), 0, "Trigger sources off");
+            setRegister(m_Map, &(m_Map->trig_mode), 0x3, "Arm both channels");
+        }
         setRegister(m_Map, &(m_Map->event_status), 0x2, "Start event");
         setRegister(m_Map, &(m_Map->dma_control), (enableCh1 ? 0x1 : 0) | (enableCh2 ? 0x100 : 0), "Start DMA");
+        if (align) {
+            waitArmed(0x3, START_ALIGN_TIMEOUT_US);
+            setRegister(m_Map, &(m_Map->trig_mode), 0, "Release both channels");
+            setRegister(m_Map, &(m_Map->trig_mask), m_trigMask, "Trigger sources");
+        }
         m_running = true;
     } else {
         FATAL("Memory map not initialized")
@@ -288,6 +305,15 @@ auto CGenerator::setTriggerMode(bool chA, bool chB) -> bool {
 
 auto CGenerator::getArmed() -> uint8_t {
     return (m_Map->trig_mode >> 8) & 0x3;
+}
+
+auto CGenerator::waitArmed(uint8_t mask, uint32_t timeoutUs) -> bool {
+    const auto end = std::chrono::steady_clock::now() + std::chrono::microseconds(timeoutUs);
+    while ((getArmed() & mask) != mask) {
+        if (std::chrono::steady_clock::now() >= end)
+            return false;
+    }
+    return true;
 }
 
 auto CGenerator::setTriggerSources(uint32_t mask) -> bool {

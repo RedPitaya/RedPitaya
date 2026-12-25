@@ -118,6 +118,7 @@ class CGenerator {
     auto setDataSize(uint32_t size) -> void;
     auto setDataBits(bool is8BitCh1, bool is8BitCh2) -> void;
     auto setCalibration(int32_t ch1_offset, float ch1_gain, int32_t ch2_offset, float ch2_gain) -> void;
+    // Two channels without the trigger mode start on the same DAC clock
     auto start(bool enableCh1, bool enableCh2) -> void;
     auto stop() -> void;
     auto printReg() -> void;
@@ -152,6 +153,7 @@ class CGenerator {
     CGenerator& operator=(const CGenerator&&) = delete;
 
     auto setReg(volatile GeneratorMapT* _OscMap) -> void;
+    auto waitArmed(uint8_t mask, uint32_t timeoutUs) -> bool;
 
     bool m_Channel1;
     bool m_Channel2;
