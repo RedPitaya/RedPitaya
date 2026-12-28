@@ -247,7 +247,8 @@ TEST(DataChannel, TheClientRingIsEmptyAfterTheStream) {
         ASSERT_TRUE(server.net->sendSyncData(server.tx.prepare(id)));
     ASSERT_TRUE(WaitFor([&] { return client.packs == 100; }));
     EXPECT_TRUE(client.rx.ring->isEmpty()) << "every published pack was read";
-    EXPECT_EQ(client.rx.ring->fullPercent(), 1.f / 8) << "only the buffer taken for the next pack is in use";
+    // The receiver takes that buffer after the handler of the last pack returns, that is after packs == 100.
+    EXPECT_TRUE(WaitFor([&] { return client.rx.ring->fullPercent() == 1.f / 8; })) << "only the buffer taken for the next pack is in use";
     EXPECT_EQ(client.broken, 0);
 }
 
